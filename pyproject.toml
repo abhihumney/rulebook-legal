@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rulebook"
+version = "0.2.0b0"
+description = "Open-source, privacy-first B2B legal contract redlining engine with negotiation trajectory mining, contract dependency graphs, surgical OOXML track changes, and human-approved Living Playbook PRs."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+authors = [
+    { name = "Rulebook Contributors" },
+]
+keywords = ["legal-ai", "contract-review", "docx", "ooxml", "redlining", "playbook", "b2b"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business",
+]
+dependencies = [
+    "httpx>=0.27",
+    "lxml>=5.3",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.5",
+    "pypdf>=5.0",
+    "pyyaml>=6.0",
+    "rich>=13.9",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+]
+drive = [
+    "google-api-python-client>=2.150",
+    "google-auth>=2.35",
+    "google-auth-oauthlib>=1.2",
+]
+web = [
+    "fastapi>=0.115",
+    "python-multipart>=0.0.12",
+    "uvicorn[standard]>=0.32",
+]
+
+[project.scripts]
+rulebook = "rulebook.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rulebook"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]

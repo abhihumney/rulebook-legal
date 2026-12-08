@@ -1,0 +1,55 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - rulebook_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/overview', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        RULEBOOK_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - RULEBOOK_API_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+
+  word-proxy:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        RULEBOOK_API_URL: http://api:8000
+    command: ["node", "scripts/word-https-proxy.mjs"]
+    ports:
+      - "127.0.0.1:3443:3443"
+    environment:
+      - WORD_PROXY_HOST=0.0.0.0
+      - WORD_PROXY_PORT=3443
+      - WORD_TARGET_HOST=web
+      - WORD_TARGET_PORT=3000
+    volumes:
+      - rulebook_certs:/root/.rulebook-word-certs
+    depends_on:
+      - web
+
+volumes:
+  rulebook_data:
+  rulebook_certs:

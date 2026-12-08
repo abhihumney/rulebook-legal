@@ -1,0 +1,125 @@
+"""Configuration settings for Rulebook loaded from environment and .env."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class RulebookSettings(BaseSettings):
+    """Runtime settings for LLM providers, author attribution, and thresholds."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        populate_by_name=True,
+    )
+
+    provider: Literal["openrouter", "openai", "anthropic", "gemini", "ollama"] = Field(
+        default="openrouter",
+        validation_alias="RULEBOOK_PROVIDER",
+    )
+    model: str = Field(
+        default="google/gemini-2.5-flash",
+        validation_alias="RULEBOOK_MODEL",
+    )
+    triage_model: str = Field(
+        default="",
+        validation_alias="RULEBOOK_TRIAGE_MODEL",
+    )
+
+    openrouter_api_key: str | None = Field(
+        default=None,
+        validation_alias="OPENROUTER_API_KEY",
+    )
+    openrouter_zdr: bool = Field(
+        default=True,
+        validation_alias="OPENROUTER_ZDR",
+    )
+    reasoning_effort: str = Field(
+        default="low",
+        validation_alias="RULEBOOK_REASONING_EFFORT",
+    )
+    openrouter_max_tokens: int = Field(
+        default=8192,
+        validation_alias="RULEBOOK_OPENROUTER_MAX_TOKENS",
+    )
+
+    anthropic_api_key: str | None = Field(
+        default=None,
+        validation_alias="ANTHROPIC_API_KEY",
+    )
+    openai_api_key: str | None = Field(
+        default=None,
+        validation_alias="OPENAI_API_KEY",
+    )
+    gemini_api_key: str | None = Field(
+        default=None,
+        validation_alias="GEMINI_API_KEY",
+    )
+    ollama_base_url: str = Field(
+        default="http://localhost:11434",
+        validation_alias="OLLAMA_BASE_URL",
+    )
+
+    agent_author: str = Field(
+        default="Rulebook AI",
+        validation_alias="RULEBOOK_AGENT_AUTHOR",
+    )
+    company_author: str = Field(
+        default="Legal Team",
+        validation_alias="RULEBOOK_COMPANY_AUTHOR",
+    )
+    company_name: str = Field(
+        default="",
+        validation_alias="RULEBOOK_COMPANY_NAME",
+    )
+    file_markers: str = Field(
+        default="",
+        validation_alias="RULEBOOK_FILE_MARKERS",
+    )
+
+    max_diff_ratio: float = 0.35
+    pr_repeat_threshold: int = 2
+    pr_auto_accept_threshold: int = 3
+
+    # Google Drive folder sync
+    drive_auth_mode: Literal["auto", "service_account", "oauth"] = Field(
+        default="auto",
+        validation_alias="RULEBOOK_DRIVE_AUTH_MODE",
+    )
+    drive_root_folder_id: str = Field(
+        default="",
+        validation_alias="RULEBOOK_DRIVE_ROOT_FOLDER_ID",
+    )
+    drive_service_account_file: str = Field(
+        default="",
+        validation_alias="GOOGLE_SERVICE_ACCOUNT_FILE",
+    )
+    drive_oauth_client_secrets: str = Field(
+        default="",
+        validation_alias="GOOGLE_OAUTH_CLIENT_SECRETS",
+    )
+    drive_oauth_token_file: str = Field(
+        default="runs/drive_token.json",
+        validation_alias="GOOGLE_OAUTH_TOKEN_FILE",
+    )
+    drive_cache_dir: str = Field(
+        default="runs/drive_cache",
+        validation_alias="RULEBOOK_DRIVE_CACHE_DIR",
+    )
+    drive_poll_interval: int = Field(
+        default=60,
+        validation_alias="RULEBOOK_DRIVE_POLL_INTERVAL",
+    )
+    drive_max_files_per_cycle: int = Field(
+        default=5,
+        validation_alias="RULEBOOK_DRIVE_MAX_FILES_PER_CYCLE",
+    )
+    drive_max_spend_usd: float = Field(
+        default=5.0,
+        validation_alias="RULEBOOK_DRIVE_MAX_SPEND_USD",
+    )

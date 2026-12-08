@@ -1,0 +1,144 @@
+version: "0.1.0"
+name: "B2B SaaS Vendor Standard Playbook (Example)"
+our_role: vendor
+updated_at: "2026-12-04T00:00:00Z"
+rules:
+  - clause_id: limitation_of_liability
+    title: Limitation of Liability
+    our_role: vendor
+    lock_state: approved
+    favorable_direction: "Lower dollar cap on Provider liability, mutual consequential damages waiver, or shorter lookback period favors Provider."
+    preferred_position: "Aggregate liability of each party capped at twelve (12) months of fees paid or payable preceding the claim; mutual exclusion of indirect and consequential damages."
+    acceptable_range:
+      - condition: "deal_value < 100000"
+        position: "12 months fees cap (mutual)"
+        max_limit: "12 months fees"
+      - condition: "deal_value >= 100000"
+        position: "24 months fees cap or 2x annual fees"
+        max_limit: "24 months fees"
+    walk_away_red_lines:
+      - "Uncapped general liability for Provider"
+      - "Asymmetric consequential damages exposure only on Provider"
+    surgical_exemplars:
+      - before_span: "Provider's total liability under this Agreement shall be unlimited."
+        after_span: "Provider's aggregate liability under this Agreement shall not exceed the fees paid by Customer in the twelve (12) months preceding the claim."
+        diff_words: 14
+        source_deal: "synthetic_example_01"
+        notes: "Replace uncapped liability with standard 12-month fee cap."
+    precedents: []
+
+  - clause_id: indemnification
+    title: Indemnification
+    our_role: vendor
+    lock_state: approved
+    favorable_direction: "Narrower Provider indemnity scope (IP infringement only) or broader Customer indemnity favors Provider."
+    preferred_position: "Provider indemnifies Customer only against third-party IP infringement claims arising from authorized use of the Service, subject to standard notice, defense control, and mitigation remedies."
+    acceptable_range:
+      - condition: "any"
+        position: "Mutual breach of confidentiality or gross negligence/willful misconduct indemnity subject to liability cap"
+        max_limit: "Supercap up to 2x annual fees for IP/confidentiality"
+    walk_away_red_lines:
+      - "Uncapped general breach indemnity by Provider"
+      - "Indemnity for Customer modifications or third-party data"
+    surgical_exemplars: []
+    precedents: []
+
+  - clause_id: ip_ownership
+    title: Intellectual Property Ownership
+    our_role: vendor
+    lock_state: locked
+    favorable_direction: "Explicit reservation of all Provider Platform IP, improvements, and anonymized telemetry favors Provider."
+    preferred_position: "Provider retains all right, title, and interest in the Platform, software, documentation, and aggregated usage insights; Customer retains all ownership of Customer Data."
+    acceptable_range:
+      - condition: "any"
+        position: "Grant Customer a non-exclusive license to deliverables strictly incorporating Customer Data"
+        max_limit: "No ownership transfer of underlying Platform IP"
+    walk_away_red_lines:
+      - "Work-made-for-hire or assignment of core SaaS platform IP to Customer"
+    surgical_exemplars: []
+    precedents: []
+
+  - clause_id: data_privacy_security
+    title: Data Privacy & Security
+    our_role: vendor
+    lock_state: approved
+    favorable_direction: "Reasonable commercial security standards (SOC 2) and 72-hour breach notice after confirmation favor Provider."
+    preferred_position: "Provider maintains industry-standard administrative, technical, and physical safeguards (e.g., SOC 2 Type II) and notifies Customer without undue delay (and within 72 hours) upon confirming a Security Incident."
+    acceptable_range:
+      - condition: "any"
+        position: "48 hours after confirmation of breach affecting Customer Personal Data"
+        max_limit: "48 hours post-confirmation"
+    walk_away_red_lines:
+      - "Immediate or <24h notice upon mere suspicion of an event"
+      - "Unlimited Customer audit rights at Provider's expense"
+    surgical_exemplars: []
+    precedents: []
+
+  - clause_id: payment_terms
+    title: Payment Terms & Taxes
+    our_role: vendor
+    lock_state: approved
+    favorable_direction: "Shorter payment window (e.g., Net 15 or Net 30) or upfront annual billing favors Provider."
+    preferred_position: "Fees are invoiced annually in advance and payable Net 30 from invoice date, exclusive of taxes."
+    acceptable_range:
+      - condition: "deal_value >= 100000"
+        position: "Net 45"
+        max_limit: "Net 45"
+      - condition: "deal_value >= 250000"
+        position: "Net 60"
+        max_limit: "Net 60"
+    walk_away_red_lines:
+      - "Payment contingent on Customer end-client acceptance"
+      - "Net 90+ payment terms"
+    surgical_exemplars:
+      - before_span: "Customer shall pay undisputed invoices within ninety (90) days of receipt."
+        after_span: "Customer shall pay undisputed invoices within thirty (30) days of receipt."
+        diff_words: 2
+        source_deal: "synthetic_example_02"
+        notes: "Minimal word swap on payment window."
+    precedents: []
+
+  - clause_id: term_and_termination
+    title: Term & Termination
+    our_role: vendor
+    lock_state: approved
+    favorable_direction: "Committed initial term without termination for convenience and 30-day cure period favor Provider."
+    preferred_position: "Initial subscription term as set forth in the Order Form; termination permitted only for uncured material breach after thirty (30) days written notice; no termination for convenience."
+    acceptable_range:
+      - condition: "any"
+        position: "Termination for convenience only with full payment of remaining committed fees"
+        max_limit: "No pro-rata refund on convenience termination"
+    walk_away_red_lines:
+      - "Termination for convenience with pro-rata refund of annual fees"
+    surgical_exemplars: []
+    precedents: []
+
+  - clause_id: warranties
+    title: Warranties & Disclaimers
+    our_role: vendor
+    lock_state: approved
+    favorable_direction: "Limited documentation conformance warranty and full implied-warranty disclaimer favor Provider."
+    preferred_position: "Provider warrants the Service will materially conform to Documentation during the Subscription Term; all other implied warranties (merchantability, fitness) are disclaimed."
+    acceptable_range:
+      - condition: "any"
+        position: "Add standard mutual authority and anti-malware warranty"
+        max_limit: "Sole remedy is re-performance or pro-rata refund for non-conforming period"
+    walk_away_red_lines:
+      - "Unqualified error-free or uninterrupted operation warranty"
+    surgical_exemplars: []
+    precedents: []
+
+  - clause_id: governing_law
+    title: Governing Law & Venue
+    our_role: vendor
+    lock_state: approved
+    favorable_direction: "Provider home state (Delaware/California) or mutually neutral venue favors Provider."
+    preferred_position: "Governed by the laws of the State of Delaware without regard to conflict-of-laws principles."
+    acceptable_range:
+      - condition: "any"
+        position: "New York or California governing law for US enterprise counterparties"
+        max_limit: "Neutral US commercial state"
+    walk_away_red_lines:
+      - "Mandatory foreign local court venue for routine US SaaS deals"
+    surgical_exemplars: []
+    precedents: []

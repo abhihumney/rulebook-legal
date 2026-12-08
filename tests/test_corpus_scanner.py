@@ -1,0 +1,115 @@
+"""Tests for corpus date parsing, file role classification, and triplet grouping."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from rulebook.corpus.scanner import parse_date_from_filename, scan_corpus
+from rulebook.corpus.trajectory import auto_detect_internal_authors, mine_playbook
+from rulebook.llm.client import MockLLMClient
+from rulebook.models import ClauseDisposition, DealFileRole, DealTriplet, SurgicalEdit
+from rulebook.ooxml.redliner import apply_surgical_redlines
+from rulebook.review.benchmark import benchmark_against_ground_truth
+from tests.conftest import build_synthetic_docx
+
+
+def test_parse_date_from_filename_formats() -> None:
+    assert parse_date_from_filename("2026.03.17 - Vendor Agreement.docx") == "2026-03-17"
+    assert parse_date_from_filename("Agreement DB Redline 10.31.2024.docx") == "2024-10-31"
+    assert parse_date_from_filename("Agreement Edits 02.May.25.docx") == "2025-05-02"
+    assert parse_date_from_filename("Agreement (00B) 11-14-2024.docx") == "2024-11-14"
+
+
+def test_scan_corpus_groups_customer_and_our_paper_triplets(tmp_path: Path) -> None:
+    cust_deal = tmp_path / "Customer Paper" / "AcmeCorp"
+    build_synthetic_docx(cust_deal / "Acme SaaS Agreement 04.24.25.docx", [{"text": "1. Scope."}])
+    build_synthetic_docx(
+        cust_deal / "Acme SaaS Agreement (Vendor Redline 10-22-25).docx",
+        [{"text": "1. Scope revised."}],
+    )
+    build_synthetic_docx(cust_deal / "Acme SaaS Agreement FINAL.docx", [{"text": "1. Scope final."}])
+
+    triplets = scan_corpus(tmp_path)
+    assert len(triplets) == 1
+    t = triplets[0]
+    assert t.deal_name == "AcmeCorp"
+    assert t.paper_type == "customer_paper"
+    assert t.initial_file is not None and t.initial_file.role == DealFileRole.INITIAL_V0
+    assert t.final_file is not None and t.final_file.role == DealFileRole.CLEAN_FINAL
+    assert len(t.negotiation_rounds) == 1
+
+
+def test_auto_detect_authors_exclude_deals_and_benchmark(tmp_path: Path) -> None:
+    triplets = [
+        DealTriplet(deal_name="DealA", paper_type="customer_paper", all_authors=["Alice Counsel", "Counterparty1"]),
+        DealTriplet(deal_name="DealB", paper_type="our_paper", all_authors=["Alice Counsel", "Author", "Counterparty2"]),
+        DealTriplet(deal_name="HoldoutDeal", paper_type="customer_paper", all_authors=["Bob Holdout"]),
+    ]
+    detected = auto_detect_internal_authors(triplets, min_deals=2)
+    assert detected == {"Alice Counsel"}
+
+    # Verify exclude_deals filters out HoldoutDeal before mining
+    v0 = tmp_path / "Holdout_v0.docx"
+    gt = tmp_path / "Holdout_gt.docx"
+    ai_v1 = tmp_path / "Holdout_AI_v1.docx"
+    build_synthetic_docx(
+        v0,
+        [
+            {"text": "2. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of receipt."},
+            {"text": "9. Limitation of Liability. Provider's aggregate liability shall be unlimited under this Agreement."},
+        ],
+    )
+    apply_surgical_redlines(
+        v0,
+        gt,
+        [
+            SurgicalEdit(
+                paragraph_index=0,
+                section="2",
+                clause_id="payment_terms",
+                disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+                target_span="ninety (90) days",
+                replacement_span="thirty (30) days",
+            )
+        ],
+        author="Alice Counsel",
+    )
+    manifest = apply_surgical_redlines(
+        v0,
+        ai_v1,
+        [
+            SurgicalEdit(
+                paragraph_index=0,
+                section="2",
+                clause_id="payment_terms",
+                disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+                target_span="ninety (90) days",
+                replacement_span="thirty (30) days",
+                diff_ratio=0.33,
+            )
+        ],
+        author="Rulebook AI",
+    )
+
+    seen_prompts: list[str] = []
+
+    def _mock_mine(sys_p: str, usr_p: str) -> str:
+        seen_prompts.append(usr_p)
+        return json.dumps({"rules": []})
+
+    pb = mine_playbook(
+        [
+            DealTriplet(deal_name="HoldoutDeal", paper_type="customer_paper"),
+            DealTriplet(deal_name="TrainDeal", paper_type="customer_paper"),
+        ],
+        MockLLMClient(handler=_mock_mine),
+        exclude_deals={"HoldoutDeal"},
+    )
+    assert pb.rules == []
+    assert all("HoldoutDeal" not in p for p in seen_prompts)
+
+    bench = benchmark_against_ground_truth(v0, ai_v1, manifest, gt, our_authors={"Alice Counsel"})
+    assert bench["topic_recall"] == 1.0
+    assert bench["ai_edited_clauses"] == 1
+    assert bench["ground_truth_edited_paragraphs"] == 1
