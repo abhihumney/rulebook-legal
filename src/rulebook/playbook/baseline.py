@@ -966,7 +966,6 @@ def build_cold_start_playbook(profile: CompanyProfile) -> Playbook:
         ]
 
     return Playbook(
-        version="0.1.0",
         name=pb_name,
         our_role=role,
         updated_at=_utc_now(),

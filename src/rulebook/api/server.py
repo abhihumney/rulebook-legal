@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from rulebook import __version__
 from rulebook.config import RulebookSettings
 from rulebook.corpus.onboarding import (
     determine_onboarding_tier,
@@ -180,7 +181,6 @@ def _load_or_default_playbook(playbook_path: Path) -> Playbook:
     if playbook_path.exists():
         return load_playbook(playbook_path)
     return Playbook(
-        version="0.1.0",
         name="Rulebook Living Playbook",
         our_role="vendor",
         updated_at=_utc_now(),
@@ -432,7 +432,7 @@ def create_app(
 
     api = FastAPI(
         title="Rulebook Legal API",
-        version="0.2.0-beta.1",
+        version=__version__,
         description="Privacy-first B2B legal contract redlining & Living Playbook API.",
     )
     jobs_lock = threading.Lock()

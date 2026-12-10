@@ -11,6 +11,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from rulebook import __version__
 from rulebook.config import RulebookSettings
 from rulebook.corpus.scanner import scan_corpus
 from rulebook.corpus.templates import (
@@ -51,6 +52,26 @@ app.add_typer(template_app, name="template")
 app.add_typer(drive_app, name="drive")
 
 console = Console()
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(f"rulebook {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main_callback(
+    version: Optional[bool] = typer.Option(
+        None,
+        "--version",
+        "-v",
+        is_eager=True,
+        callback=_version_callback,
+        help="Show the Rulebook version and exit.",
+    ),
+) -> None:
+    """Rulebook command group entry point (version flag only)."""
 
 
 @app.command("inspect-corpus")
