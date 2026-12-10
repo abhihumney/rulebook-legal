@@ -7,6 +7,7 @@ import difflib
 import re
 import uuid
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -384,7 +385,7 @@ def _register_comment_hyperlink(comments_rels_xml: etree._Element, url: str) -> 
     existing_nums: list[int] = []
     for el in comments_rels_xml.findall(f"{{{REL_NS}}}Relationship"):
         if el.attrib.get("Type") == HYPERLINK_REL_TYPE and el.attrib.get("Target") == url:
-            return el.attrib.get("Id", "rId1")
+            return str(el.attrib.get("Id", "rId1"))
         rid = el.attrib.get("Id", "")
         m = re.match(r"rId(\d+)", rid)
         if m:
@@ -468,7 +469,7 @@ def _apply_span_diff_to_paragraph(
     replacement_span: str,
     author: str,
     date_iso: str,
-    next_id_fn,
+    next_id_fn: Callable[[], int],
 ) -> tuple[list[str], etree._Element | None, etree._Element | None]:
     """Splice minimal word-level <w:ins>/<w:del> elements into p_el.
 
@@ -588,12 +589,12 @@ def _apply_span_diff_to_paragraph(
     anchor_nodes: list[etree._Element] = []
     old_char_cursor = 0
 
-    for tag, i1, i2, j1, j2 in merged_ops:
+    for op_tag, i1, i2, j1, j2 in merged_ops:
         old_seg = "".join(old_tokens[i1:i2])
         new_seg = "".join(new_tokens[j1:j2])
         seg_rpr = rpr_at(old_char_cursor)
 
-        if tag == "equal":
+        if op_tag == "equal":
             # Split equal segment by counterparty <w:ins> provenance if needed.
             seg_len = len(old_seg)
             sub_start = 0
@@ -626,7 +627,7 @@ def _apply_span_diff_to_paragraph(
                 new_nodes.append(node)
                 anchor_nodes.append(node)
                 sub_start = sub_end
-        elif tag in ("delete", "replace"):
+        elif op_tag in ("delete", "replace"):
             if old_seg:
                 del_id = str(next_id_fn())
                 revision_ids.append(del_id)
@@ -637,7 +638,7 @@ def _apply_span_diff_to_paragraph(
                 del_el.append(_make_run(old_seg, seg_rpr, deleted=True))
                 new_nodes.append(del_el)
                 anchor_nodes.append(del_el)
-            if tag == "replace" and new_seg:
+            if op_tag == "replace" and new_seg:
                 ins_id = str(next_id_fn())
                 revision_ids.append(ins_id)
                 ins_el = etree.Element(f"{W}ins")
@@ -647,7 +648,7 @@ def _apply_span_diff_to_paragraph(
                 ins_el.append(_make_run(new_seg, seg_rpr, deleted=False))
                 new_nodes.append(ins_el)
                 anchor_nodes.append(ins_el)
-        elif tag == "insert" and new_seg:
+        elif op_tag == "insert" and new_seg:
             ins_id = str(next_id_fn())
             revision_ids.append(ins_id)
             ins_el = etree.Element(f"{W}ins")
@@ -690,7 +691,7 @@ def _attach_comments_around(
     edit: SurgicalEdit,
     author: str,
     date_iso: str,
-    next_id_fn,
+    next_id_fn: Callable[[], int],
     comments_rels_xml: etree._Element | None = None,
 ) -> list[str]:
     """Attach ONE unified comment bubble combining customer rationale and internal notes."""

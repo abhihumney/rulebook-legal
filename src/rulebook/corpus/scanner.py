@@ -43,11 +43,11 @@ def parse_date_from_filename(filename: str) -> str | None:
     m_named = NAMED_MONTH_RE.search(filename)
     if m_named:
         d = int(m_named.group(1))
-        mo = MONTH_MAP.get(m_named.group(2)[:3].lower())
+        mo_named = MONTH_MAP.get(m_named.group(2)[:3].lower())
         y_raw = int(m_named.group(3))
         y = y_raw if y_raw >= 100 else 2000 + y_raw
-        if mo and 1 <= d <= 31:
-            return f"{y:04d}-{mo:02d}-{d:02d}"
+        if mo_named and 1 <= d <= 31:
+            return f"{y:04d}-{mo_named:02d}-{d:02d}"
 
     matches = list(NUMERIC_DMY_MDY_RE.finditer(filename))
     for match in reversed(matches):

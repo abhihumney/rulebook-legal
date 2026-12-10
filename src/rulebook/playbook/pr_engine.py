@@ -42,7 +42,7 @@ def apply_playbook_pr(
     auto_accepted: bool = False,
 ) -> Playbook:
     """Apply an approved or auto-accepted PlaybookPR patch to an in-memory Playbook copy."""
-    updated = playbook.model_copy(deep=True)
+    updated: Playbook = playbook.model_copy(deep=True)
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     rule = next((r for r in updated.rules if r.clause_id == pr.rule_id), None)
     patch = pr.proposed_patch or {}
@@ -175,7 +175,7 @@ def revert_playbook_pr(
     if pr.status not in {"auto_accepted", "approved"}:
         raise ValueError(f"PR '{pr.pr_id}' is '{pr.status}' and cannot be reverted.")
 
-    updated = playbook.model_copy(deep=True)
+    updated: Playbook = playbook.model_copy(deep=True)
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     meta = pr.revert_meta or {}
     patch = pr.proposed_patch or {}
@@ -224,8 +224,8 @@ def revert_playbook_pr(
             b_span = str(meta.get("before_span") or patch.get("before_span") or "")
             a_span = str(meta.get("after_span") or patch.get("after_span") or "")
             for idx in range(len(rule.surgical_exemplars) - 1, -1, -1):
-                item = rule.surgical_exemplars[idx]
-                if item.before_span == b_span and item.after_span == a_span:
+                exemplar_item = rule.surgical_exemplars[idx]
+                if exemplar_item.before_span == b_span and exemplar_item.after_span == a_span:
                     rule.surgical_exemplars.pop(idx)
                     break
         elif kind == "red_line":
@@ -291,7 +291,7 @@ def maybe_auto_accept_prs(
     threshold: int = 3,
 ) -> tuple[Playbook, list[PlaybookPR]]:
     """Auto-accept pending PRs seen >= threshold times across distinct deals (skipping locked/reverted)."""
-    updated = playbook.model_copy(deep=True)
+    updated: Playbook = playbook.model_copy(deep=True)
     auto_accepted: list[PlaybookPR] = []
 
     for pr in prs:

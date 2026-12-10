@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from rulebook.llm.client import LLMClient
+from rulebook.llm.client import LLMClient, complete_json_with_options
 
 TOPIC_LABELS: dict[str, str] = {
     "limitation_of_liability": "Limitation of Liability",
@@ -696,7 +696,8 @@ def llm_confirm_semantic_merges(
     )
     user_prompt = "\n".join(lines)
     try:
-        resp = llm_client.complete_json(
+        resp = complete_json_with_options(
+            llm_client,
             sys_prompt,
             user_prompt,
             _SemanticMergeBatchResponse,

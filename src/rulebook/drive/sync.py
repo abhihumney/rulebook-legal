@@ -166,9 +166,9 @@ def _is_file_unchanged(meta: DriveFileMeta, existing: dict[str, Any] | None) -> 
     if existing is None or existing.get("status") != "processed":
         return False
     if meta.md5_checksum and existing.get("md5_checksum"):
-        return meta.md5_checksum == existing["md5_checksum"]
+        return bool(meta.md5_checksum == existing["md5_checksum"])
     if meta.modified_time and existing.get("modified_time"):
-        return meta.modified_time == existing["modified_time"]
+        return bool(meta.modified_time == existing["modified_time"])
     return False
 
 
@@ -364,21 +364,21 @@ class DriveSyncEngine:
         active_tpl_ids = {f.file_id for f in template_files}
         prev_tpl_items = self.db.list_drive_items(folder_role="templates", status="processed")
 
-        for prev in prev_tpl_items:
-            if prev["file_id"] not in active_tpl_ids:
+        for prev_tpl in prev_tpl_items:
+            if prev_tpl["file_id"] not in active_tpl_ids:
                 report.templates_removed += 1
                 report.actions.append(
                     DriveSyncAction(
                         folder="templates",
                         action="would_remove" if dry_run else "removed",
-                        filename=prev["name"],
-                        detail=f"Removed template {prev.get('linked_id', '')}".strip(),
+                        filename=prev_tpl["name"],
+                        detail=f"Removed template {prev_tpl.get('linked_id', '')}".strip(),
                     )
                 )
                 if not dry_run:
-                    if prev.get("linked_id"):
-                        self.db.delete_template(prev["linked_id"])
-                    self.db.mark_drive_item_deleted(prev["file_id"])
+                    if prev_tpl.get("linked_id"):
+                        self.db.delete_template(prev_tpl["linked_id"])
+                    self.db.mark_drive_item_deleted(prev_tpl["file_id"])
 
         for f in template_files:
             prev = self.db.get_drive_item(f.file_id)
@@ -875,21 +875,25 @@ class DriveSyncEngine:
 
             inbox_meta = matched_inbox.get("meta") or {}
             run_id = str(inbox_meta.get("run_id") or matched_inbox.get("linked_id") or "")
-            manifest = self.db.get_manifest(run_id) if run_id else None
-            if manifest is None and inbox_meta.get("manifest_local_path"):
+            matched_manifest = self.db.get_manifest(run_id) if run_id else None
+            if matched_manifest is None and inbox_meta.get("manifest_local_path"):
                 m_path = Path(str(inbox_meta["manifest_local_path"]))
                 if m_path.exists():
-                    manifest = ReviewManifest.model_validate_json(
+                    matched_manifest = ReviewManifest.model_validate_json(
                         m_path.read_text(encoding="utf-8")
                     )
-            if manifest is None:
+            if matched_manifest is None:
                 report.errors.append(
                     f"Matched '{f.name}' to inbox run '{run_id}', but manifest was missing."
                 )
                 continue
 
-            orig_local = Path(str(inbox_meta.get("original_local_path") or manifest.source_docx))
-            ai_v1_local = Path(str(inbox_meta.get("ai_v1_local_path") or manifest.output_docx))
+            orig_local = Path(
+                str(inbox_meta.get("original_local_path") or matched_manifest.source_docx)
+            )
+            ai_v1_local = Path(
+                str(inbox_meta.get("ai_v1_local_path") or matched_manifest.output_docx)
+            )
             deal_label = str(
                 inbox_meta.get("stem") or inbox_meta.get("deal_name") or Path(f.name).stem
             )
@@ -897,14 +901,14 @@ class DriveSyncEngine:
             fb_items, prs = analyze_feedback(
                 orig_local,
                 ai_v1_local,
-                manifest,
+                matched_manifest,
                 local_lawyer_v2,
                 playbook,
                 db=self.db,
                 deal_name=deal_label,
-                deal_value=manifest.deal_value,
+                deal_value=matched_manifest.deal_value,
                 repeat_threshold=self.settings.pr_repeat_threshold,
-                run_id=manifest.run_id,
+                run_id=matched_manifest.run_id,
             )
             playbook, _ = maybe_auto_accept_prs(
                 playbook,
@@ -965,7 +969,7 @@ class DriveSyncEngine:
                 md5_checksum=f.md5_checksum,
                 local_path=str(local_lawyer_v2),
                 status="processed",
-                linked_id=manifest.run_id,
+                linked_id=matched_manifest.run_id,
                 meta={
                     "matched_inbox_file_id": matched_inbox["file_id"],
                     "feedback_count": len(fb_items),

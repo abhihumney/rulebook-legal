@@ -79,6 +79,7 @@ mock LLM client, so it spends no API credits.
 | Check | Command | When to run |
 | :--- | :--- | :--- |
 | Python tests | `uv run pytest -q` | On every Python change |
+| Type checking | `uv run mypy src/rulebook` | On every Python change; runs in CI (WC-12) |
 | Version consistency | `uv run python scripts/check_versions.py` | On any change touching versions; CI fails on drift |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
@@ -127,11 +128,12 @@ Style expectations today:
   `word-addin/manifest.xml`, or `examples/sample_playbook.yaml`; run
   `uv run python scripts/check_versions.py` and fix drift the way WC-02 set up.
 
-Lint and type gates are landing as separate tracked items: Ruff configuration
-and formatting are WC-11, type checking is WC-12, and web lint fixes are
-WC-36 in `docs/WORLD_CLASS_PLAN.md`. Until those land in CI, match the style of
-the surrounding code and rely on the $0 gates in section 3. When a gate lands,
-this file will be updated with its exact command.
+Ruff configuration and formatting landed in WC-11 (`uvx ruff check src tests`
+and `uvx ruff format --check src tests`; CI wiring for Ruff is WC-13), and
+mypy type checking landed in WC-12 (`uv run mypy src/rulebook`, run in CI).
+Web lint fixes are still pending as WC-36 in `docs/WORLD_CLASS_PLAN.md`.
+Until a gate lands in CI, match the style of the surrounding code and rely
+on the $0 gates in section 3.
 
 ## 5. Pull request expectations
 
