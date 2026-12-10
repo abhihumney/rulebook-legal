@@ -44,7 +44,7 @@ drive = [
 web = [
     "fastapi>=0.115",
     "python-multipart>=0.0.12",
-    "uvicorn[standard]>=0.32",
+    "uvicorn[standard]>=0.56.0",
 ]
 
 [project.scripts]
