@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/abhihumney/rulebook-legal/security/advisories/new
+    about: Do not open a public issue for a suspected vulnerability. Use GitHub private vulnerability reporting instead, following SECURITY.md.
+  - name: Ask a question or start a discussion
+    url: https://github.com/abhihumney/rulebook-legal/discussions
+    about: Use Discussions for questions, show and tell, and early ideas that are not yet concrete bug reports or feature requests.

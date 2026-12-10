@@ -1,0 +1,91 @@
+name: Bug Report
+description: Report a reproducible problem using a synthetic sample only
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please use a synthetic reproduction only:
+        never attach a real contract, a real playbook, real names, or API
+        keys, and remove secrets and contract text from logs before pasting
+        them here. See `CONTRIBUTING.md` for the privacy boundary.
+
+        If this is a suspected security vulnerability, do not open a public
+        issue. Use [GitHub private vulnerability
+        reporting](https://github.com/abhihumney/rulebook-legal/security/advisories/new)
+        instead, following `SECURITY.md`.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: |
+        Numbered steps against the synthetic sample agreement
+        (`examples/`) or a minimal synthetic `.docx` you created for this
+        report. Include the exact command or UI flow used.
+      placeholder: |
+        1. Ran `uv run rulebook ...` with ...
+        2. Opened ... in the web UI and ...
+        3. Saw ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected and actual behavior
+      value: |
+        Expected:
+
+        Actual:
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI
+        - Web UI
+        - Word add-in taskpane
+        - FastAPI API
+        - Redlining or OOXML output (`.docx`, comments, sanitizer)
+        - Playbook or Playbook PRs
+        - Google Drive sync
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Output of `uv run rulebook --version`, your Python, Node, and
+        `pnpm` versions, your operating system, and the provider setup in
+        use (provider name only, never a key).
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: $0 gate output and redacted logs
+      description: |
+        Paste relevant output from `uv run pytest -q` or the command you
+        ran, with secrets, keys, tokens, and contract text removed.
+      render: shell
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I only used synthetic or anonymized data in this report, with no real contract, names, or deal filenames
+          required: true
+        - label: I removed API keys, tokens, and contract text from any logs included above
+          required: true
+        - label: I searched existing issues and did not find a duplicate

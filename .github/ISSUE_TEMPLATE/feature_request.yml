@@ -1,0 +1,64 @@
+name: Feature Request
+description: Suggest an improvement or new capability
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement. Please describe the user need
+        without attaching real contracts or real names: synthetic examples
+        only, following `CONTRIBUTING.md`. For large work, check
+        [`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md)
+        and [`ROADMAP.md`](https://github.com/abhihumney/rulebook-legal/blob/main/ROADMAP.md)
+        first, since the request may already be a tracked WC item.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or user need
+      description: What are you trying to do, and what blocks you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: The change you would like, and how you would use it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds you use today, or other approaches you considered.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI
+        - Web UI
+        - Word add-in taskpane
+        - FastAPI API
+        - Redlining or OOXML output (`.docx`, comments, sanitizer)
+        - Playbook or Playbook PRs
+        - Google Drive sync
+        - Documentation
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: |
+        Links, synthetic examples, or related issues. No real contract
+        text, real names, or keys.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I only used synthetic or anonymized examples, with no real contract data or secrets
+          required: true
+        - label: I checked `docs/WORLD_CLASS_PLAN.md` and `ROADMAP.md` for an existing tracked item
