@@ -50,6 +50,12 @@ web = [
 [project.scripts]
 rulebook = "rulebook.cli:app"
 
+[project.urls]
+Homepage = "https://github.com/abhihumney/rulebook-legal"
+Repository = "https://github.com/abhihumney/rulebook-legal"
+"Bug Tracker" = "https://github.com/abhihumney/rulebook-legal/issues"
+Documentation = "https://github.com/abhihumney/rulebook-legal#readme"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/rulebook"]
 
