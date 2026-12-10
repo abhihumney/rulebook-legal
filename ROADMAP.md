@@ -2,6 +2,8 @@
 
 Commercial & technical milestones toward making Rulebook an indispensable daily tool for Series A startups and in-house legal teams.
 
+> Open source readiness (releases, CI, security hardening, docs, community health) is tracked separately in [`docs/WORLD_CLASS_PLAN.md`](docs/WORLD_CLASS_PLAN.md). New sessions: read that plan's session protocol and Session Log before starting OSS readiness work.
+
 ## Near-Term (Zero-Silent-Miss Trust & Architecture)
 - [x] **Pillar 1 - Whole-Document Semantic Routing:** Replace leaky regex-only gatekeeping with full-document semantic routing that assigns unmatched clauses and corrects misrouted clauses (e.g., security/BYOK clauses mentioning "warrants").
 - [x] **Pillar 2 - First-Class Table Redlining:** Send adjacent OOXML table cells with their `paragraph_index` to rule batches so conflicting SLA, security, and Order Schedule table cells are redlined directly in native Track Changes.

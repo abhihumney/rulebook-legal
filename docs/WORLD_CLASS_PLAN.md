@@ -1,0 +1,651 @@
+# Rulebook: World-Class Open Source Plan
+
+Status source of truth for taking Rulebook from a strong beta to a world-class
+open source project. `ROADMAP.md` stays the product roadmap. This file tracks
+the engineering, release, security, documentation, and community work needed
+for open source readiness.
+
+Last updated: 2026-12-10
+Baseline commit audited: `bbb6b8c` (tag `v0.2.0-beta`)
+Maintainer review state: audit complete, fixes not yet started
+
+---
+
+## How to use this file in a new session
+
+1. Read `AGENTS.md`, then this file, then `docs/HANDOVER.md` and
+   `docs/IMPLEMENTATION_PLAN.md`, in that order.
+2. Find the first unchecked item in the current phase. Do not skip ahead
+   unless the item is blocked, and if blocked record the blocker next to it.
+3. Before changing code, run the $0 verification commands listed in the
+   "Baseline evidence" section and confirm the starting state still matches.
+4. Implement one item, or one small group of closely related items, per
+   session where practical. Keep commits atomic per item or per group.
+5. Verify with the commands written on that item. Record the actual output
+   (pass counts, numbers) in the Session Log at the bottom of this file.
+6. In the same commit as the fix (or the next docs commit for settings-only
+   work), tick the checkbox and fill in the commit/PR reference.
+7. Never tick a box without verification evidence. "Looks right" does not count.
+8. Cost rule from `AGENTS.md` still applies: any step that spends paid LLM API
+   credits needs an estimate and explicit user approval first. Almost every
+   item in this plan is $0.
+
+Suggested prompt for a new session:
+
+```text
+Read AGENTS.md and docs/WORLD_CLASS_PLAN.md. Implement the next unchecked
+P0 item (WC-xx), run its verification commands, update the checkboxes and
+the Session Log in the same commit, and push. Stop and ask before any step
+that spends API credits or changes GitHub repository settings.
+```
+
+Settings-only items (GitHub UI/API toggles) cannot be committed to git. For
+those, tick the box in a follow-up docs commit that records the date, the
+setting changed, and how it was verified (for example `gh api ...` output).
+
+---
+
+## Baseline evidence (audit, 2026-12-10, commit `bbb6b8c`)
+
+Re-run these before starting Phase 1. If results differ materially, update
+this section and note it in the Session Log.
+
+| Check | Command | Baseline result |
+| :--- | :--- | :--- |
+| Python tests | `uv run pytest -q` | 83 passed, 3 warnings |
+| Python coverage | `uv run --with pytest-cov pytest -q --cov=src/rulebook --cov-report=term` | 80% total. Weakest: `cli.py` 35%, `benchmark.py` 63%, `llm/client.py` 68%, `playbook/pr_engine.py` 68% |
+| Lint probe | `uvx ruff check src tests` | 251 errors with default rules (see WC-11 for breakdown) |
+| Web types | `cd web && pnpm exec tsc --noEmit` | Pass |
+| Web build | `cd web && pnpm build` | Pass, 6 routes |
+| CI on GitHub | `gh run list --repo abhihumney/rulebook-legal` | Green, but Python 3.12 + pytest only |
+| Community health | `gh api repos/abhihumney/rulebook-legal/community/profile` | 28%. Present: README, LICENSE file. Missing: code of conduct, contributing, issue template, PR template |
+| License detection | `gh api repos/abhihumney/rulebook-legal/license` | `spdx_id: NOASSERTION`, name "Other" (see WC-01) |
+| Releases | `gh release list --repo abhihumney/rulebook-legal` | None. Tag `v0.2.0-beta` exists with no release |
+| Repo metadata | `gh repo view abhihumney/rulebook-legal --json description,homepageUrl,repositoryTopics` | All empty/null. 0 stars, 0 forks, 0 issues |
+| Branch protection | `gh api repos/abhihumney/rulebook-legal/branches/main/protection` | 404, not protected |
+| Security features | `gh api .../secret-scanning/alerts`, `.../vulnerability-alerts` | Both disabled |
+| Frontend tests | `web/package.json` scripts | No test script. No ESLint or Prettier config in `web/` |
+
+Known strengths to protect while fixing the gaps below:
+
+- Lockfiles are committed and used (`uv.lock`, `web/pnpm-lock.yaml`).
+- Docker Compose binds to `127.0.0.1` because the API has no auth. Keep this
+  default until auth exists.
+- Offline test suite passes at $0 with `MockLLMClient`.
+- `.gitignore` covers `.env`, `runs/`, databases, and Drive token files.
+- Anonymous/synthetic fixtures only in `tests/` and `examples/` (per `AGENTS.md`).
+
+---
+
+## Phase 1 (P0): Launch blockers
+
+Goal: safe to promote publicly, safe for outside contributors, and green CI
+that actually covers the whole project. Everything in this phase is $0.
+
+### 1.1 License and version identity
+
+- [ ] **WC-01 Replace `LICENSE` with the verbatim Apache-2.0 text.**
+  Problem: the current file is 11,275 bytes vs 11,358 canonical, with
+  paraphrased clauses (for example section 4(d) and section 8 wording), so
+  GitHub classifies it as "Other" / NOASSERTION instead of Apache-2.0.
+  Fix: copy the canonical text from https://www.apache.org/licenses/LICENSE-2.0.txt,
+  keep the appendix copyright line `Copyright 2026 Rulebook Contributors`,
+  and add a short `NOTICE` file with the project name and copyright.
+  Acceptance: `gh api repos/abhihumney/rulebook-legal/license` returns
+  `spdx_id: Apache-2.0` after push.
+  Verify: `diff LICENSE` against the canonical download shows only the
+  appendix copyright line differing.
+
+- [ ] **WC-02 Unify version numbers to a single source of truth.**
+  Problem: five different values today. `pyproject.toml` `0.2.0b0`,
+  `src/rulebook/__init__.py` `0.1.0`, `web/package.json` `0.2.0-beta.1`,
+  `word-addin/manifest.xml` `<Version>0.1.5.0</Version>`,
+  `examples/sample_playbook.yaml` `version: "0.1.0"`. Also
+  `.env.example` disagrees with `config.py` defaults
+  (`RULEBOOK_REASONING_EFFORT=max` and `RULEBOOK_OPENROUTER_MAX_TOKENS=32768`
+  vs `low` / `8192` in code).
+  Fix: decide the scheme (recommend: Python package version reads from
+  `pyproject.toml` via `importlib.metadata`, delete the hardcoded
+  `__version__`; web and manifest versions bumped by a small release script
+  or documented manual checklist in `docs/RELEASING.md`, see WC-20).
+  Acceptance: one release command/check updates all five places, and a CI
+  step fails if they drift.
+  Verify: `rulebook --version` (add if missing), `python -c "import
+  rulebook; print(rulebook.__version__)"`, and manifest/package versions
+  all print the same release.
+
+- [ ] **WC-03 Add `[project.urls]` to `pyproject.toml`.**
+  Problem: no Homepage, Repository, Issues, or Documentation URLs, which
+  PyPI shows prominently and reviewers check.
+  Fix: add Homepage (repo until a docs site exists, then the docs site),
+  Repository, Bug Tracker, Documentation.
+  Verify: `uv build` succeeds and the built metadata contains the URLs.
+
+### 1.2 Community health (target: 100%)
+
+- [ ] **WC-04 Add `CONTRIBUTING.md`.** Dev setup (`uv sync`, `pnpm install`),
+  the $0 test commands, the privacy boundary from `AGENTS.md` in contributor
+  terms (synthetic fixtures only, never commit `runs/` or `.env`), coding
+  style once WC-11/12 land, PR expectations, and the cost-approval rule for
+  paid LLM runs. Link to this plan for larger work.
+
+- [ ] **WC-05 Add `CODE_OF_CONDUCT.md`.** Use the Contributor Covenant 2.1
+  text verbatim with a maintainer contact method (a GitHub security advisory
+  or a dedicated email, not a personal address if avoidable).
+
+- [ ] **WC-06 Add `SECURITY.md`.** Supported versions (latest beta plus
+  `main`), how to report privately (GitHub private vulnerability reporting),
+  what to include (affected endpoint/file, malicious `.docx` sample handling),
+  and the disclosure timeline maintainers aim for. Note explicitly that
+  pre-1.0 the API has no built-in auth and must stay behind localhost/VPN
+  until WC-33 lands.
+
+- [ ] **WC-07 Add issue and PR templates.**
+  `.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`,
+  `config.yml` (disable blank issues or keep with guidance, link Discussions
+  and security reporting), and `.github/PULL_REQUEST_TEMPLATE.md` with
+  checklist: tests pass, $0 gate run, no secrets or real contract data,
+  Word behavior checked where relevant, docs updated.
+  Verify: `gh api .../community/profile` health rises; missing items should
+  only remain until WC-01 license detection refreshes.
+
+- [ ] **WC-08 Enable GitHub security features and Dependabot.**
+  Settings: secret scanning, Dependabot alerts, Dependabot security updates,
+  private vulnerability reporting. Repo files:
+  `.github/dependabot.yml` covering `pip` (via uv lockfile ecosystem
+  settings), `npm` for `web/` (pnpm), `docker` for both Dockerfiles, and
+  `github-actions`. Group minor updates weekly.
+  Verify: APIs return enabled state; first Dependabot PRs appear within a day.
+
+- [ ] **WC-09 Fill repo metadata and enable Discussions.**
+  Description (one sentence, value first), 5 to 10 topics, homepage URL
+  (repo or docs site once live), custom social preview image (1200x630,
+  generated from the demo screenshot, uploaded in Settings since there is no
+  API for it), enable Discussions with categories: Announcements, Show and
+  tell, Q&A, Ideas, General.
+  Verify: `gh repo view ... --json description,repositoryTopics,hasDiscussionsEnabled`.
+
+- [ ] **WC-10 Protect `main`.**
+  Require a PR, required status checks (the CI jobs from WC-13), require
+  branches to be up to date where practical, dismiss stale approvals on push,
+  block force pushes and deletions, enable delete-branch-on-merge, keep
+  squash-merge only (single-commit history is already the project style).
+  Verify: `gh api .../branches/main/protection` returns the rule set.
+
+### 1.3 CI and code quality
+
+- [ ] **WC-11 Fix the latent crash, then add a tuned Ruff config.**
+  First fix the real bug: `src/rulebook/review/redline_agent.py:1922` uses
+  undefined `is_standalone_banner` in the cross-section new-edits path (the
+  name is defined at line 2213 inside a different function). Define it in
+  scope in the same style as line 2213, and add a regression test that drives
+  that path with an edit whose accepted text becomes empty.
+  Then add `[tool.ruff]` / `[tool.ruff.lint]` to `pyproject.toml`. Baseline
+  with default rules was 251 errors: 77 B008 (FastAPI `Depends`/`File` in
+  defaults, configure per-file or allowlist), 58 UP045, 26 BLE001 blind
+  `except` (review each: log-and-continue is used deliberately in batch
+  paths, so prefer targeted `noqa` with a reason over blanket fixes),
+  18 I001, 7 F401, 6 S110. Add `ruff format` checking too.
+  Acceptance: `uvx ruff check src tests` and `uvx ruff format --check src tests`
+  pass in CI. Do not mass-reformat unrelated code in the same commit as the
+  F821 fix.
+
+- [ ] **WC-12 Add type checking.**
+  Pick one (recommend `mypy` given the size, or `pyright --strict` scoped to
+  `src/rulebook` if the team prefers). Baseline the current error count,
+  set `ignore_missing_imports` style options only where justified, and gate
+  CI on "no new errors" first, then ratchet to fully clean.
+  Verify: type checker command passes locally and in CI.
+
+- [ ] **WC-13 Expand CI to cover the whole project.**
+  Add jobs to `.github/workflows/ci.yml`:
+  (a) Python matrix 3.12 and 3.13, `uv sync --extra dev --extra drive --extra web`,
+  pytest with coverage upload and a floor (start at 75% total since baseline
+  is 80%, raise later; per-file floors for `cli.py` are covered by WC-15);
+  (b) Ruff check and format check;
+  (c) type check (WC-12);
+  (d) web job: `pnpm install --frozen-lockfile`, `pnpm exec tsc --noEmit`,
+  `pnpm build`;
+  (e) Docker job: `docker build` for `Dockerfile` and `web/Dockerfile`.
+  Pin actions by major version at minimum, preferably by full SHA
+  (`actions/checkout@v4` and `astral-sh/setup-uv@v5` are floating today).
+  Verify: breaking the web build or a Dockerfile on a test branch turns CI red.
+
+- [ ] **WC-14 Add CodeQL and dependency review workflows.**
+  `.github/workflows/codeql.yml` for Python and JavaScript/TypeScript on
+  push, PR, and weekly schedule. Optional but recommended:
+  `actions/dependency-review-action` on PRs.
+  Verify: CodeQL runs appear in the Actions tab and complete.
+
+- [ ] **WC-15 Close the worst coverage holes.**
+  `src/rulebook/cli.py` at 35% is the biggest gap. Add CLI integration tests
+  that invoke `rulebook init-saas`, `graph`, `review` (MockLLM), `sanitize`,
+  and `benchmark` against the synthetic example at $0. Also add missing
+  cases for `review/benchmark.py` alignment helpers.
+  Acceptance: `cli.py` above 70%, total coverage stays at or above 80%,
+  and the floor from WC-13 is enforced.
+
+### 1.4 Security hardening for untrusted documents
+
+Threat note: users will open `.docx` files from counterparties. That file is
+attacker-controlled input. This section is the security core of the plan.
+
+- [ ] **WC-16 Cap upload size and count everywhere.**
+  Problem: `src/rulebook/api/server.py` checks only the `.docx` suffix, then
+  reads the whole upload into memory (`await file.read()` near lines 556,
+  718, 1062, 1268, 1469). No size limit, no decompressed-size limit.
+  Fix: configurable max upload (suggest 25 MB default, documented),
+  enforced while streaming reads, returning 413 with a plain-English error.
+  Enforce the same cap in onboarding and template uploads, not just reviews.
+  Add tests: oversized file rejected, valid sample still accepted.
+
+- [ ] **WC-17 Harden XML parsing in the OOXML layer.**
+  Problem: `src/rulebook/ooxml/parser.py` uses `etree.fromstring(...)` with
+  the default parser (lines 230 and 233 area) on document and comments XML,
+  and `redliner.py`/`sanitizer.py` load every zip entry into memory.
+  Fix: one shared parser factory
+  `etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)`,
+  used in parser, redliner, and sanitizer. Cap total uncompressed zip size
+  and entry count before reading entries (zip-bomb guard). Keep the existing
+  `word/document.xml` presence check and error messages.
+  Tests: entity-expansion fixture rejected or safely handled, zip with many
+  large entries rejected with a clear error, existing redliner tests unchanged.
+
+- [ ] **WC-18 Add `.github/workflows/security-scan.yml` (or extend CI).**
+  Run a Python dependency audit (`pip-audit` against a venv is
+  awkward with uv; use `uv export` to requirements then `pip-audit`, or
+  `osv-scanner` on `uv.lock`) and `pnpm audit` for `web/`. Fail PRs on new
+  critical findings, warn on others.
+  Verify: workflow runs and the audit step is green on current deps.
+
+- [ ] **WC-19 Record the OpenRouter key-rotation and demo gate as done or not.**
+  `docs/HANDOVER.md` and `AGENTS.md` both flag rotating the dev
+  `OPENROUTER_API_KEY` before public promotion. The repo is already public,
+  so record the outcome here: rotated (date, spend cap set) or accepted risk
+  with a cap and expiry. This is a maintainer action, not a code change.
+  Also correct the stale HANDOVER next-actions list (see WC-24).
+
+### 1.5 First real release
+
+- [ ] **WC-20 Write `docs/RELEASING.md` and `CHANGELOG.md`.**
+  `CHANGELOG.md` in Keep a Changelog format, seeded retrospectively from
+  `docs/IMPLEMENTATION_PLAN.md` milestones (v0.1.0 through v0.1.4 described
+  there never shipped as GitHub releases, so mark them as pre-GitHub-release
+  history honestly rather than inventing release pages).
+  `docs/RELEASING.md`: version bump checklist covering every file from
+  WC-02, tag naming, release notes template, and the settings steps that
+  cannot be automated.
+
+- [ ] **WC-21 Create the GitHub Release for the current tag and automate the next one.**
+  Create a release page for `v0.2.0-beta` with notes, known limitations
+  (no auth, localhost binding, Word add-in is localhost manifest), and the
+  demo video as an asset (see WC-28). Then add
+  `.github/workflows/release.yml`: on tag push, build wheel and sdist with
+  `uv build`, build and push Docker images to GHCR (needs repo variable or
+  owner decision on image names), attach checksums, publish the GitHub
+  Release with generated notes plus the changelog section.
+  Verify: a test tag on a branch produces all artifacts (use a prerelease tag
+  such as `v0.2.0-beta.2` for the first automated run).
+
+- [ ] **WC-22 Shrink the demo asset in git.**
+  `docs/demo.gif` is 7.5 MB of an 18 MB clone. Replace the in-repo GIF with a
+  compressed mp4/webm hosted as a release asset or GitHub user attachment,
+  linked from the README, with a lightweight poster image in the repo.
+  Removing the GIF from history needs a deliberate maintainer decision
+  (history rewrite); until then, just stop growing it and link the hosted
+  video. Record the decision here.
+
+### 1.6 Documentation truthfulness pass
+
+- [ ] **WC-23 Add the legal and privacy trust block to the README.**
+  Short, plain-English section near the top: Rulebook is not legal advice
+  and a lawyer must review every redline; where documents go per provider
+  (OpenRouter with ZDR on vs off, direct Anthropic/OpenAI/Gemini, fully local
+  Ollama); what is stored locally (SQLite, uploads folder) and how to delete
+  it; the no-auth localhost warning already in the Docker section, repeated
+  once near the top. Link a fuller `docs/PRIVACY_AND_SECURITY.md` (WC-25).
+
+- [ ] **WC-24 Clean up stale internal docs.**
+  `docs/HANDOVER.md` references commit `eb5fe9c` which is not in public
+  history (public history is the single squashed commit `bbb6b8c`) and lists
+  a pre-release gate that has already happened. Either archive HANDOVER as a
+  dated snapshot under `docs/internal/` or rewrite it as a current-state doc.
+  `docs/IMPLEMENTATION_PLAN.md` stays as historical record but gains a banner
+  pointing to this plan for OSS readiness. Update `AGENTS.md` read-first list
+  to include this file (done when this plan lands) and fix any broken
+  references between the three docs.
+  Verify: every commit hash and milestone claim in public docs resolves to
+  something a reader can check, or is clearly marked as pre-public history.
+
+- [ ] **WC-25 Write `docs/PRIVACY_AND_SECURITY.md` (threat model, short).**
+  Assets (contracts, playbook, API keys), trust boundaries (browser, Word
+  taskpane, localhost API, LLM provider, Google Drive), the controls that
+  exist today (ZDR toggle, sanitizer stripping `[INTERNAL]` notes, suffix
+  checks) and the known gaps tracked in WC-16/17/33. One page, updated when
+  WC-16/17/33 land.
+
+### Phase 1 exit criteria
+
+- [ ] GitHub community health is 100% (or the only missing item is explained
+  in the Session Log).
+- [ ] `gh api .../license` shows `Apache-2.0`.
+- [ ] CI covers Python (2 versions), Ruff, format, types, coverage floor,
+  web typecheck and build, Docker builds, and CodeQL.
+- [ ] Upload and XML hardening merged with regression tests.
+- [ ] A GitHub Release exists with assets, and `CHANGELOG.md` is current.
+- [ ] The $0 checks from Baseline evidence still pass, with the new numbers
+  recorded in the Session Log.
+
+---
+
+## Phase 2 (P1): Trust, distribution, and contributor readiness
+
+Goal: a stranger can evaluate, install, and contribute without asking the
+maintainer questions. Most items $0 except the optional live benchmark run,
+which needs cost approval like any paid LLM run.
+
+### 2.1 Reproducible evaluation (ROADMAP Pillar 4)
+
+- [ ] **WC-26 Ship the SEC benchmark as a runnable script.**
+  Problem: README cites three SEC EDGAR MSAs with edit counts, costs
+  ($0.101 to $0.147), and zero corruptions, but the repo contains no script,
+  dataset references, model settings, or prompts needed to reproduce them.
+  ROADMAP Pillar 4 (multi-MSA regression rubric) is still unchecked.
+  Fix: add `scripts/eval_sec_msas.py` (or `rulebook benchmark` extension)
+  that (1) downloads the three filings from SEC EDGAR by accession/company
+  search and records source URLs and retrieval date, (2) runs the review
+  with a pinned model name and settings recorded in the output, defaulting
+  to `MockLLMClient` mode for $0 smoke runs, (3) asserts the four universal
+  invariants already claimed (no corruptions, no cross-section
+  contradictions on the checked pairs, favorable clauses untouched count,
+  batch completion), and (4) writes a JSON + Markdown report with cost from
+  `LLMUsage` telemetry.
+  Acceptance: a fresh clone can run the MockLLM smoke path at $0, and the
+  live path reproduces the README table within stated tolerance (model
+  drift is real, so record model ID and date and update the table with a
+  footnote, do not silently edit numbers).
+  Live runs need the usual spend approval with an estimate first.
+
+- [ ] **WC-27 Add an offline regression rubric for synthetic MSAs.**
+  Extend the synthetic fixtures in `tests/conftest.py` into a small suite of
+  named trap cases (unlimited liability, asymmetric indemnity, M&A
+  assignment contradiction, SLA table mismatch, inverted super-cap) that run
+  in CI at $0 with MockLLM and assert the expected dispositions. This is the
+  always-green complement to the SEC script in WC-26.
+
+### 2.2 Distribution
+
+- [ ] **WC-28 Replace the demo GIF workflow.**
+  Record or re-encode a 60 to 90 second captioned demo (web dashboard flow
+  plus Word add-in flow), export mp4 (H.264, faststart) plus webm, poster
+  frame as PNG in the repo, video hosted as a release asset (WC-21) or
+  GitHub attachment. Update README with the responsive embed pattern GitHub
+  supports and alt text. Keep total repo growth under ~1 MB for images.
+
+- [ ] **WC-29 Publish to PyPI.**
+  After WC-03 and WC-21: configure PyPI trusted publishing from the release
+  workflow (OIDC, no stored token), decide the distribution name (check
+  availability of `rulebook`, likely taken, so `rulebook-legal` or
+  `rulebook-playbook`), test upload to TestPyPI first.
+  Acceptance: `pipx run rulebook --help` works from a clean environment.
+  Note: the `web` and `drive` extras mean the base install is CLI-first;
+  document that honestly in the PyPI long description (short version of the
+  README quickstart, not the whole README).
+
+- [ ] **WC-30 Pin and slim the container images.**
+  Pin base images by digest: `python:3.12-slim`, `ghcr.io/astral-sh/uv:latest`
+  (in `Dockerfile`), `node:22-alpine` (in `web/Dockerfile`). Run both images
+  as a non-root user with a writable `/data` volume. Add `web/.dockerignore`
+  (`node_modules`, `.next`) so `COPY . .` in the builder stage cannot smuggle
+  local build artifacts. Rebuild via updated CI (WC-13) and smoke test
+  `docker compose up` reaching `/onboarding`.
+  Depends on a Docker-capable environment for the smoke test; CI covers the
+  build half.
+
+- [ ] **WC-31 Production Word add-in path.**
+  Today `word-addin/manifest.xml` points at `https://localhost:3443` and the
+  roadmap lists "Production Word Manifest + AppSource Packaging" as pending.
+  Steps: (a) parameterize or document the production manifest (real HTTPS
+  domain, production icons already in `web/public/word-icons/`, support URL),
+  (b) document sideloading for admins (Microsoft 365 admin center steps),
+  (c) track AppSource submission as its own checklist with Microsoft's
+  certification requirements. Keep the localhost manifest as the dev path.
+  Some steps (domain, Microsoft partner account) are maintainer actions;
+  record them in the Session Log.
+
+### 2.3 Documentation site and guides
+
+- [ ] **WC-32 Publish a docs site.**
+  Decision needed (record in Decision Log): MkDocs Material (Python-native,
+  pairs with `mkdocstrings` for the `rulebook` package API) vs VitePress.
+  Recommendation: MkDocs Material. Structure: Quickstart (Docker and local),
+  Concepts (Living Playbook, trajectory mining, PRs, contract graph),
+  CLI reference (generated from Typer where practical), HTTP API (link the
+  FastAPI OpenAPI page and note the endpoints), Playbook YAML schema
+  (from `models.py`), Providers and privacy (link WC-25), Google Drive sync,
+  Word add-in, Deployment (reverse proxy/TLS/SSO guidance extending the
+  current localhost warning), Troubleshooting (Word sideload failures,
+  Ollama connection, Drive OAuth, cost overruns), FAQ.
+  Publish via GitHub Pages from `docs/` or a `site/` workflow on `main`.
+  Update `[project.urls]` Documentation (WC-03) and the repo homepage.
+
+- [ ] **WC-32a Add an architecture page with a diagram.**
+  One diagram: user surfaces (Next.js web, Word taskpane, CLI, Drive watch)
+  to FastAPI/CLI core (parser, redline agent gates, LLM client, playbook
+  store/SQLite) to outputs (docx track changes, sanitizer, playbook PRs).
+  Plus an honest "known limits" note: single-instance SQLite, in-memory job
+  registry in `api/server.py`, thread-locked playbook writes. This sets
+  expectations and prevents misuse reports.
+
+- [ ] **WC-32b Add a compatibility matrix.**
+  Word desktop (Microsoft 365 and Office 2021/2024 where known), Word for
+  Mac, Word for the web, browsers for the dashboard, Python 3.12/3.13,
+  Node/pnpm versions, and explicit non-goals (LibreOffice and Google Docs
+  taskpane support, PDF redlining output). Mark anything untested as
+  untested rather than implying support.
+
+### 2.4 API production readiness (precondition for hosted pilots)
+
+- [ ] **WC-33 Design and add optional API authentication.**
+  Decision needed (record in Decision Log): single shared API key via header
+  for self-hosted team deployments first (smallest step that removes the
+  "no auth, localhost only" ceiling), SSO/OIDC later for hosted. Wire it as
+  a FastAPI dependency that is a no-op when no key is configured (preserving
+  today's local UX), and enforce when configured. Update WC-06 supported
+  guidance and the deployment docs when it lands. Tests for both modes.
+
+- [ ] **WC-34 Add a real health endpoint and structured logging.**
+  `GET /healthz` returning liveness only, cheap enough for the compose
+  healthcheck (today it hits `/api/overview`, which loads the playbook and
+  DB). Add structured logging (`logging` with JSON formatter or `structlog`
+  decision) with run IDs threaded through `api/server.py`, the redline
+  agent batch paths, and Drive sync. No payload content in logs (contract
+  text must never be logged) and state that rule in code review template.
+
+- [ ] **WC-35 Rate limiting and request guards.**
+  Per-IP or per-key limits on expensive endpoints (`/api/reviews/start`,
+  onboarding start, Drive watch triggers) using an in-process limiter first
+  (single-instance reality), with the limit configurable and the budget-cap
+  behavior (existing daily spend cap) documented alongside. Return 429 with
+  a plain-English message the web UI can show.
+
+### 2.5 Frontend quality
+
+- [ ] **WC-36 Fix the web lint setup.**
+  `web/package.json` has `"lint": "next lint"`, which is removed/deprecated
+  in Next 15. Add ESLint flat config (`eslint.config.mjs`) with
+  `eslint-config-next`, a `lint` script calling `eslint .`, and Prettier
+  config (or leave formatting to ESLint only, decide and document).
+  Wire into CI (WC-13 web job).
+
+- [ ] **WC-37 Add frontend tests and a browser smoke test.**
+  Unit/component tests for the pure logic first (`web/src/lib/wordDiff.ts`,
+  `wordBridge.ts` helpers, `format.ts`) with Vitest. Then one Playwright
+  smoke spec: onboarding redirect on empty DB, upload the synthetic sample,
+  estimate endpoint responds, playbook page renders rules. Mock the API in
+  Playwright where needed so CI stays $0 and LLM-free. Office.js itself
+  cannot run headless easily; keep Word bridge logic tested at the unit
+  level (as `tests/test_word_addin.py` does from the Python side today).
+
+- [ ] **WC-38 Accessibility pass.**
+  Run axe-core (via Playwright) or Lighthouse against the five routes, fix
+  violations (focus states, labels on icon buttons, color contrast on risk
+  badges, keyboard operability of drag-and-drop upload with a file-picker
+  alternative). Publish the result (WCAG target statement) in the docs based
+  on measured results, not aspirations.
+
+### Phase 2 exit criteria
+
+- [ ] A stranger can run the $0 offline demo and the SEC MockLLM smoke eval
+  from the README alone.
+- [ ] `pipx run rulebook` and the GHCR images install the current release.
+- [ ] Docs site is live and linked from the repo homepage and PyPI.
+- [ ] API can run behind a key on a private network without the localhost
+  limitation, with `/healthz` and rate limits in place.
+- [ ] Web lint, unit tests, Playwright smoke, and a11y checks run in CI.
+
+---
+
+## Phase 3 (P2): Best-in-class differentiators
+
+Goal: the signals maintainers of top projects in this space carry. Higher
+effort, schedule after Phase 2, pick items opportunistically.
+
+- [ ] **WC-40 OpenSSF Scorecard.** Add the scorecard workflow
+  (`.github/workflows/scorecard.yml`), publish the badge with its current
+  score, and work the findings down (pinned deps helps, branch protection
+  from WC-10 helps, signed releases next).
+
+- [ ] **WC-41 Signed releases and provenance.** Sign git tags/commits,
+  generate SLSA provenance for wheels and container images in the release
+  workflow, cosign GHCR images, attach an SBOM (CycloneDX via
+  `uv export` or `syft`) to each GitHub Release.
+
+- [ ] **WC-42 Split the god files, guided by tests.**
+  Largest first: `src/rulebook/review/redline_agent.py` (3,726 lines) split
+  by gate (triage, batch review, cross-section, partner audit, readability
+  QA), `src/rulebook/api/server.py` (1,726) split into routers per resource
+  (reviews, playbook, prs, onboarding, templates), `src/rulebook/cli.py`
+  (1,065) split by command group, `web/src/app/word/page.tsx` (1,929) split
+  into components and hooks under `web/src/components/word/`.
+  Rule: no behavior change in split PRs, coverage must not drop, this is
+  the natural moment to add the WC-15 CLI tests first.
+
+- [ ] **WC-43 Architecture decision records.** Add `docs/adr/` with short
+  records for: SQLite as the store and its scaling ceiling, in-memory jobs,
+  thread-locked playbook writes, BYO-LLM provider abstraction, OpenRouter
+  ZDR default, the privacy boundary around local contract corpora
+  (`AGENTS.md` section 2). New ADRs required for WC-33 (auth) and WC-44 (database future).
+
+- [ ] **WC-44 Database migration path.** Add schema versioning to the SQLite
+  store now (version table, migration functions, tests that migrate an
+  old-version DB fixture). Decide and document the trigger for Postgres
+  (multi-instance hosting) without building it prematurely.
+
+- [ ] **WC-45 Coverage ratchet.** Raise per-file floors: `cli.py` to 85%,
+  `benchmark.py` to 80%, `llm/client.py` PR paths covered with recorded
+  provider fixtures (no live calls in CI), total floor to 85% and rising
+  once per release.
+
+- [ ] **WC-46 Community cadence.** Monthly release notes post in
+  Discussions, `good first issue` scoped issues kept groomed, contributor
+  recognition (all-contributors bot optional, `.all-contributorsrc`), and
+  a `MAINTAINERS.md` naming review responsibilities as the team grows
+  beyond one person.
+
+- [ ] **WC-47 Sustainability statement.** `.github/FUNDING.yml` (GitHub
+  Sponsors if enabled) plus a short docs page: what is community-supported,
+  what paid support/hosting covers, license clarification that Apache-2.0
+  covers the code with no warranty (link WC-01 text). Written by the
+  maintainer, tracked here so it exists before companies ask.
+
+- [ ] **WC-48 i18n readiness (assess only).** Inventory hardcoded UI strings
+  in `web/src`, pick a lightweight approach if localization becomes a goal
+  (next-intl later), and document en-US-only status until then. Do not
+  build full i18n speculatively.
+
+### Phase 3 exit criteria
+
+- [ ] Scorecard badge published and score trending up per release.
+- [ ] Releases are signed with provenance and SBOM attached.
+- [ ] No source file over ~1,500 lines without a documented reason.
+- [ ] ADRs cover every hard-to-reverse decision made since the audit.
+
+---
+
+## Phase 4: Per-release checklist (repeat every release)
+
+Copy into each release PR and tick there (this section itself stays unticked).
+
+- [ ] Versions unified (WC-02 mechanism) and `CHANGELOG.md` updated.
+- [ ] $0 gates green: pytest, ruff, format, types, web lint/types/build/tests.
+- [ ] Offline demo and MockLLM eval smoke still pass; live benchmarks only
+  re-run with spend approval.
+- [ ] Docker compose smoke test (`/onboarding` reachable) in CI or locally.
+- [ ] Release workflow artifacts verified (wheel, sdist, images, checksums).
+- [ ] GitHub Release published with notes and known limitations.
+- [ ] README/docs reflect any new surface, env var, or compatibility change.
+- [ ] Session Log below updated with release tag and verification numbers.
+
+---
+
+## Decision log
+
+Record decisions here with date and rationale. Open decisions block the
+items that reference them.
+
+| Date | Decision | Status |
+| :--- | :--- | :--- |
+| 2026-12-10 | This file is the OSS readiness tracker; ROADMAP.md remains the product roadmap | Done (this commit) |
+| TBD | Docs framework: MkDocs Material vs VitePress (WC-32). Recommendation: MkDocs Material | Open |
+| TBD | Auth approach for self-hosted teams: shared API key first vs OIDC immediately (WC-33). Recommendation: shared key first | Open |
+| TBD | Structured logging library: stdlib logging vs structlog (WC-34) | Open |
+| TBD | Type checker: mypy vs pyright (WC-12) | Open |
+| TBD | PyPI distribution name availability check (WC-29) | Open |
+| TBD | Hosted demo video location: release asset vs external host (WC-22/WC-28) | Open |
+| TBD | Whether to rewrite git history to remove the 7.5 MB GIF (WC-22). Default: no, not without a forcing reason | Open |
+
+## Session log
+
+Append one row per working session. Include verification numbers, not just
+"worked on X". Newest session notes go here; old rows are the audit trail.
+
+| Date | Session | Items completed | Verification (actual output) | Commit / PR |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-10 | Initial audit + this plan | Baseline evidence recorded; WC-01 to WC-48 defined | pytest 83 passed; coverage 80%; ruff 251 errors (default rules); tsc pass; next build pass; community health 28% | Plan commit on `docs/world-class-plan` |
+| (next) | | | | |
+
+## Progress tracker
+
+Update these counts in the same commit whenever items tick. Compute checked
+items per phase by searching this file for `- [x]`.
+
+| Phase | Items | Done at plan creation |
+| :--- | :--- | :--- |
+| Phase 1 (P0 launch blockers) | WC-01 to WC-25 | 0 |
+| Phase 2 (P1 trust and distribution) | WC-26 to WC-38 | 0 |
+| Phase 3 (P2 differentiators) | WC-40 to WC-48 | 0 |
+| Phase 4 (per-release) | Recurring | n/a |
+
+## Definition of "world class" for this project
+
+Rulebook can call itself world class when all of the following are true and
+verifiable from the repo or GitHub at any time:
+
+- GitHub community health 100%, Apache-2.0 detected, protected `main`,
+  secret scanning and Dependabot on, CodeQL and Scorecard badges in README.
+- Every PR is gated by tests, lint, types, coverage floor, web build, and
+  Docker build, all at $0, all visible in CI.
+- A new user goes from clone to a reviewed synthetic MSA offline at $0 in
+  under 5 minutes, or with one `pipx run` / `docker compose up`.
+- Headline quality and cost numbers are reproducible by a third party from
+  a pinned script (WC-26), with model and date recorded.
+- Confidential-document handling is documented honestly: data flow,
+  retention, threat model, hardening, and the auth story for team hosting.
+- Releases are signed, checksummed, and published automatically with a
+  changelog, PyPI package, and container images.
+- Docs site covers onboarding, architecture, API, deployment,
+  troubleshooting, and compatibility, and stays in sync because docs
+  changes ride in the same PR as code changes.
+- More than one maintainer can review, release, and respond to security
+  reports without a single point of failure.
