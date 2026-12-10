@@ -1,0 +1,7 @@
+# pnpm settings for the web package. pnpm 11 no longer reads the
+# "pnpm" field in package.json, so overrides live here.
+# postcss is overridden to a patched range because next@15 pins
+# postcss 8.4.31 exactly, which carries four Dependabot alerts
+# (patched in 8.5.10 to 8.5.23; see the WC-14 alert triage PR).
+overrides:
+  postcss: ^8.5.23

@@ -39,8 +39,12 @@ from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
 from rulebook.review.feedback import analyze_feedback
 from rulebook.review.redline_agent import review_document
 
+# Possessive separator quantifiers keep the engine from repartitioning
+# separator runs in a crafted filename (WC-14 CodeQL py/redos x2). The
+# version groups require a digit so a separator is never consumed and
+# then handed back, which preserves the pre-fix stripping semantics.
 _WORKFLOW_SUFFIX_RE = re.compile(
-    r"(?:[_\-\s]+(?:lawyer[_\-\s]*v?\d*|reviewed|ai[_\-\s]*v?\d*|customer[_\-\s]*ready|legal|edits|final|redline[sd]?|clean|v\d+))+$",
+    r"(?:[_\-\s]++(?:lawyer(?:[_\-\s]++v\d*|[_\-\s]++\d+|v\d+|\d+)?|ai(?:[_\-\s]++v\d*|[_\-\s]++\d+|v\d+|\d+)?|reviewed|customer[_\-\s]*+ready|legal|edits|final|redline[sd]?|clean|v\d+))+$",
     re.IGNORECASE,
 )
 _DEAL_VALUE_CURRENCY_RE = re.compile(
