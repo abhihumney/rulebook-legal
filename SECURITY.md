@@ -1,0 +1,107 @@
+# Security Policy
+
+Rulebook processes contracts, so security reports are taken seriously.
+Please report vulnerabilities privately, using the process below, rather
+than opening a public issue.
+
+## Supported versions
+
+Rulebook is pre-1.0 and currently ships as betas.
+
+| Version | Supported |
+| :--- | :--- |
+| `main` (development branch) | Yes. Fixes land here first. |
+| Latest beta release (currently package `0.2.0b0`, tag `v0.2.0-beta`) | Yes. Security fixes are included in the next beta release. |
+| Older beta releases | No. Upgrade to the latest beta or run `main` to receive fixes. |
+
+## Reporting a vulnerability
+
+Use GitHub private vulnerability reporting for this repository:
+
+<https://github.com/abhihumney/rulebook-legal/security/advisories/new>
+
+Do not open a public issue, pull request, or discussion for a suspected
+vulnerability, and do not attach a suspected malicious sample to any
+public location. There is no public security contact email for this
+project, so the private advisory form above is the reporting channel.
+
+## What to include
+
+A useful report includes as much of the following as you can provide:
+
+- Affected version or commit, affected endpoint, file, or command, and
+  the surface involved (web UI, Word add-in taskpane, CLI, or API).
+- Step-by-step reproduction steps, with expected and actual behavior.
+- The impact you were able to demonstrate, and any limits on it (for
+  example, local access required, specific configuration required).
+- A synthetic or minimal reproduction. Use fabricated contract text
+  only: never include a real customer contract, real names, or real
+  deal documents (see `CONTRIBUTING.md` for the privacy boundary).
+- Relevant logs or error output, with secrets, API keys, tokens, and
+  contract text removed first.
+- A suggested fix, if you have one.
+
+### Handling malicious `.docx` samples
+
+Rulebook opens `.docx` files supplied by other parties, so a crafted
+document is an expected attack input, not an edge case.
+
+- Build the smallest synthetic sample that reproduces the problem,
+  for example by starting from `examples/` sample files or by
+  generating a document programmatically. Do not send a real contract.
+- Treat the sample as untrusted: handle it in an isolated virtual
+  machine or disposable environment, and do not enable macros or
+  external content while inspecting it.
+- Share the sample only inside the private advisory, never in a public
+  issue. Include its SHA-256 hash and file size so either side can
+  confirm integrity, and describe how the sample was generated (which
+  zip entries or XML parts were added or changed) so it can be rebuilt.
+- If a sample cannot be shared safely, describe its structure in the
+  advisory (entry names, uncompressed sizes, entity declarations, and
+  similar details) and the maintainer will ask for the specific part
+  needed to reproduce the issue.
+
+## What happens next
+
+These are the timelines maintainers aim for. Rulebook is pre-1.0 and
+maintained on a best-effort basis, so they are targets, not guarantees.
+
+| Step | Aim |
+| :--- | :--- |
+| Acknowledgement of the report | Within 3 business days |
+| Initial triage and severity assessment | Within 7 business days of acknowledgement |
+| Progress updates | At least weekly while the report is open |
+| Fix for confirmed vulnerabilities | As soon as practical; aim for 30 days for high or critical severity after confirmation |
+
+Once a fix is ready, the maintainer will agree a disclosure date with
+the reporter, publish a GitHub security advisory describing the issue
+and the fixed version, and credit the reporter unless they prefer to
+remain anonymous. Please do not disclose details publicly before that
+agreed date. If a report is closed as not a vulnerability or out of
+scope, the advisory thread will explain why.
+
+## Scope and known limitations
+
+In scope examples include: unsafe handling of uploaded documents
+(including XML parser or zip handling flaws), path traversal or
+arbitrary file access, injection flaws, server-side request forgery,
+leakage of API keys, tokens, or contract content, and flaws in the
+Word add-in or web UI that expose local data.
+
+Known limitations that are not, by themselves, vulnerabilities:
+
+- **No built-in API authentication (pre-1.0).** Until optional API
+  authentication lands (tracked as WC-33 in
+  `docs/WORLD_CLASS_PLAN.md`), the API must stay bound to localhost or
+  a private network (for example `127.0.0.1` in Docker Compose, or a
+  VPN). Do not expose the API directly to the public internet.
+- Issues that require prior compromise of the machine running Rulebook
+  or theft of its local `.env` keys are out of scope, although reports
+  of keys being exposed by Rulebook itself are in scope.
+- Vulnerabilities in third-party LLM providers or other external
+  services should be reported to those providers. A Rulebook flaw that
+  sends data to a provider contrary to the configured provider and
+  privacy settings is in scope.
+
+Keep local secrets (`.env`, API keys, Drive tokens) out of tracked
+files, and rotate any key you believe has been exposed.
