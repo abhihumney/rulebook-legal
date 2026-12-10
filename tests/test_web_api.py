@@ -741,3 +741,279 @@ def test_word_inline_feedback_revert_endpoint_and_empty_boot_and_artifacts(tmp_p
     assert rev.json()["pr"]["status"] == "dismissed"
     assert rev.json()["pr"]["dismiss_reason"] == "Reverted by counsel"
     assert len(load_playbook(pb_path).rules[0].surgical_exemplars) == 0
+
+
+# ---------------------------------------------------------------------------
+# WC-16: upload size and count caps (413 on oversized uploads)
+# ---------------------------------------------------------------------------
+
+
+def test_read_upload_capped_accepts_exact_cap_and_rejects_one_byte_over() -> None:
+    import asyncio
+    import io
+
+    import pytest
+    from fastapi import HTTPException as FastAPIHTTPException
+    from fastapi import UploadFile
+
+    from rulebook.api.server import _read_upload_capped
+
+    exact = UploadFile(filename="exact.docx", file=io.BytesIO(b"x" * 2048))
+    assert asyncio.run(_read_upload_capped(exact, "exact.docx", 2048)) == b"x" * 2048
+
+    over = UploadFile(filename="over.docx", file=io.BytesIO(b"x" * 2049))
+    with pytest.raises(FastAPIHTTPException) as excinfo:
+        asyncio.run(_read_upload_capped(over, "over.docx", 2048))
+    assert excinfo.value.status_code == 413
+    assert "too large" in str(excinfo.value.detail)
+    assert "over.docx" in str(excinfo.value.detail)
+
+
+def test_stream_upload_capped_writes_valid_and_removes_partial_on_reject(
+    tmp_path: Path,
+) -> None:
+    import asyncio
+    import io
+
+    import pytest
+    from fastapi import HTTPException as FastAPIHTTPException
+    from fastapi import UploadFile
+
+    from rulebook.api.server import _stream_upload_capped
+
+    ok_dest = tmp_path / "ok.docx"
+    ok_file = UploadFile(filename="ok.docx", file=io.BytesIO(b"y" * 100))
+    assert asyncio.run(_stream_upload_capped(ok_file, ok_dest, "ok.docx", 2048)) == 100
+    assert ok_dest.read_bytes() == b"y" * 100
+
+    big_dest = tmp_path / "big.docx"
+    big_file = UploadFile(filename="big.docx", file=io.BytesIO(b"y" * 3000))
+    with pytest.raises(FastAPIHTTPException) as excinfo:
+        asyncio.run(_stream_upload_capped(big_file, big_dest, "big.docx", 2048))
+    assert excinfo.value.status_code == 413
+    assert not big_dest.exists()
+
+
+def test_upload_caps_reject_oversized_estimate_template_and_onboarding(
+    tmp_path: Path,
+) -> None:
+    pb_path = tmp_path / "playbook.yaml"
+    db_path = tmp_path / "rulebook.db"
+    uploads_dir = tmp_path / "uploads"
+    save_playbook(
+        Playbook(
+            name="WC-16 Cap Test",
+            our_role="vendor",
+            rules=[
+                PlaybookRule(
+                    clause_id="payment_terms",
+                    title="Payment Terms",
+                    lock_state="approved",
+                    preferred_position="Net 30 from invoice date.",
+                )
+            ],
+        ),
+        pb_path,
+    )
+    small = create_app(
+        playbook_path=pb_path,
+        db_path=db_path,
+        uploads_dir=uploads_dir,
+        settings=RulebookSettings(_env_file=None, max_upload_bytes=1024),
+        llm_factory=_build_mock_llm,
+        triage_llm_factory=lambda: None,
+    )
+    client = TestClient(small)
+    oversized = b"x" * 2048
+
+    est = client.post(
+        "/api/reviews/estimate",
+        files={"file": ("Big_MSA.docx", oversized, "application/octet-stream")},
+        data={"paper_type": "auto"},
+    )
+    assert est.status_code == 413, est.text
+    assert "too large" in est.json()["detail"]
+
+    tpl = client.post(
+        "/api/templates/upload",
+        files={"file": ("Big_Template.docx", oversized, "application/octet-stream")},
+        data={"name": "Big Template", "our_role": "vendor"},
+    )
+    assert tpl.status_code == 413, tpl.text
+    assert "too large" in tpl.json()["detail"]
+    assert not list((uploads_dir / "templates").glob("*Big_Template*"))
+
+    ob = client.post(
+        "/api/onboarding/complete",
+        files=[("files", ("Big_Deal.docx", oversized, "application/octet-stream"))],
+    )
+    assert ob.status_code == 413, ob.text
+    assert "too large" in ob.json()["detail"]
+
+    # A valid synthetic sample under the default cap is still accepted.
+    default_api = create_app(
+        playbook_path=pb_path,
+        db_path=tmp_path / "rulebook_default.db",
+        uploads_dir=tmp_path / "uploads_default",
+        settings=RulebookSettings(_env_file=None),
+        llm_factory=_build_mock_llm,
+        triage_llm_factory=lambda: None,
+    )
+    default_client = TestClient(default_api)
+    sample = tmp_path / "Sample_MSA.docx"
+    build_synthetic_docx(
+        sample,
+        [
+            {"text": 'Between VendorCo ("Provider") and Acme ("Customer").'},
+            {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days."},
+        ],
+    )
+    with sample.open("rb") as fh:
+        ok_est = default_client.post(
+            "/api/reviews/estimate",
+            files={
+                "file": (
+                    "Sample_MSA.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
+            data={"paper_type": "auto"},
+        )
+    assert ok_est.status_code == 200, ok_est.text
+
+
+def test_onboarding_upload_count_cap_rejects_batch_over_limit(tmp_path: Path) -> None:
+    api = create_app(
+        playbook_path=tmp_path / "playbook.yaml",
+        db_path=tmp_path / "rulebook.db",
+        uploads_dir=tmp_path / "uploads",
+        settings=RulebookSettings(_env_file=None, max_upload_files=2),
+        llm_factory=_build_mock_llm,
+        triage_llm_factory=lambda: None,
+    )
+    client = TestClient(api)
+
+    too_many = client.post(
+        "/api/onboarding/complete",
+        files=[
+            ("files", ("Deal_One.docx", b"x" * 16, "application/octet-stream")),
+            ("files", ("Deal_Two.docx", b"x" * 16, "application/octet-stream")),
+            ("files", ("Deal_Three.docx", b"x" * 16, "application/octet-stream")),
+        ],
+    )
+    assert too_many.status_code == 413, too_many.text
+    assert "Too many files" in too_many.json()["detail"]
+
+    # At or under the count limit with a valid synthetic document, onboarding completes.
+    sample = tmp_path / "Vendor_Template.docx"
+    build_synthetic_docx(
+        sample,
+        [
+            {"text": 'Standard SaaS Agreement between VendorCo ("Provider") and Customer.'},
+            {
+                "text": "2. Payment Terms. Customer shall pay undisputed invoices within "
+                "thirty (30) days."
+            },
+        ],
+    )
+    with sample.open("rb") as fh:
+        ok = client.post(
+            "/api/onboarding/complete",
+            files=[
+                (
+                    "files",
+                    (
+                        "Vendor_Template.docx",
+                        fh,
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    ),
+                )
+            ],
+        )
+    assert ok.status_code == 200, ok.text
+
+
+def test_feedback_upload_cap_boundary_accepts_at_cap_rejects_over(tmp_path: Path) -> None:
+    pb_path = tmp_path / "playbook.yaml"
+    db_path = tmp_path / "rulebook.db"
+    uploads_dir = tmp_path / "uploads"
+    save_playbook(
+        Playbook(
+            name="WC-16 Feedback Cap Test",
+            our_role="vendor",
+            rules=[
+                PlaybookRule(
+                    clause_id="payment_terms",
+                    title="Payment Terms",
+                    lock_state="approved",
+                    preferred_position="Net 30 from invoice date.",
+                )
+            ],
+        ),
+        pb_path,
+    )
+    incoming = tmp_path / "Acme_MSA_$250k.docx"
+    build_synthetic_docx(
+        incoming,
+        [
+            {"text": 'Between VendorCo ("Provider") and Acme ("Customer").'},
+            {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days."},
+        ],
+    )
+    lawyer = tmp_path / "Lawyer_v2.docx"
+    build_synthetic_docx(
+        lawyer,
+        [
+            {"text": 'Between VendorCo ("Provider") and Acme ("Customer").'},
+            {"text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days."},
+        ],
+    )
+    cap = max(incoming.stat().st_size, lawyer.stat().st_size)
+    api = create_app(
+        playbook_path=pb_path,
+        db_path=db_path,
+        uploads_dir=uploads_dir,
+        settings=RulebookSettings(_env_file=None, max_upload_bytes=cap),
+        llm_factory=_build_mock_llm,
+        triage_llm_factory=lambda: None,
+    )
+    client = TestClient(api)
+
+    with incoming.open("rb") as fh:
+        up = client.post(
+            "/api/reviews/upload",
+            files={
+                "file": (
+                    "Acme_MSA_$250k.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
+            data={"paper_type": "auto"},
+        )
+    assert up.status_code == 200, up.text
+    run_id = up.json()["run_id"]
+
+    lawyer_bytes = lawyer.read_bytes()
+    oversized = lawyer_bytes + b"x" * (cap + 1 - len(lawyer_bytes))
+    assert len(oversized) == cap + 1
+    fb_over = client.post(
+        f"/api/reviews/{run_id}/feedback",
+        files={"file": ("Lawyer_v2.docx", oversized, "application/octet-stream")},
+    )
+    assert fb_over.status_code == 413, fb_over.text
+    assert "too large" in fb_over.json()["detail"]
+
+    with lawyer.open("rb") as fh:
+        fb_ok = client.post(
+            f"/api/reviews/{run_id}/feedback",
+            files={
+                "file": (
+                    "Lawyer_v2.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
+        )
+    assert fb_ok.status_code == 200, fb_ok.text

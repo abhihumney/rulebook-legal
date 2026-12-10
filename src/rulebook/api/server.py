@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 import threading
 import uuid
@@ -145,6 +146,58 @@ def _utc_now() -> str:
 def _safe_filename(raw_name: str | None, default_name: str = "agreement.docx") -> str:
     name = Path(raw_name or default_name).name.strip()
     return name or default_name
+
+
+_UPLOAD_CHUNK_BYTES = 1024 * 1024
+
+
+def _upload_limit_detail(filename: str, max_bytes: int) -> str:
+    mib = max_bytes / (1024 * 1024)
+    limit = f"{mib:g} MB" if mib == int(mib) else f"{max_bytes} bytes"
+    return (
+        f"File '{filename}' is too large. "
+        f"The maximum allowed upload size is {limit}. Please upload a smaller file."
+    )
+
+
+async def _read_upload_capped(file: UploadFile, filename: str, max_bytes: int) -> bytes:
+    """Read an upload in chunks, aborting with HTTP 413 past ``max_bytes`` (WC-16)."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(_UPLOAD_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(status_code=413, detail=_upload_limit_detail(filename, max_bytes))
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+async def _stream_upload_capped(file: UploadFile, dest: Path, filename: str, max_bytes: int) -> int:
+    """Stream an upload to ``dest`` in chunks, aborting with HTTP 413 past ``max_bytes`` (WC-16).
+
+    The partial destination file is removed on rejection so oversized uploads
+    never leave files behind in the uploads folder.
+    """
+    total = 0
+    try:
+        with dest.open("wb") as fh:
+            while True:
+                chunk = await file.read(_UPLOAD_CHUNK_BYTES)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise HTTPException(
+                        status_code=413, detail=_upload_limit_detail(filename, max_bytes)
+                    )
+                fh.write(chunk)
+    except HTTPException:
+        dest.unlink(missing_ok=True)
+        raise
+    return total
 
 
 def _parse_optional_float(raw: str | None) -> float | None:
@@ -546,7 +599,7 @@ def create_app(
         parsed_max_clauses = _parse_optional_int(max_clauses)
 
         playbook = _load_or_default_playbook(pb_path)
-        raw_bytes = await file.read()
+        raw_bytes = await _read_upload_capped(file, filename, cfg.max_upload_bytes)
         with tempfile.TemporaryDirectory() as td:
             tmp_docx = Path(td) / filename
             tmp_docx.write_bytes(raw_bytes)
@@ -708,7 +761,11 @@ def create_app(
         run_folder = uploads_root / f"run_{uuid.uuid4().hex[:10]}"
         run_folder.mkdir(parents=True, exist_ok=True)
         in_path = run_folder / filename
-        in_path.write_bytes(await file.read())
+        try:
+            await _stream_upload_capped(file, in_path, filename, cfg.max_upload_bytes)
+        except HTTPException:
+            shutil.rmtree(run_folder, ignore_errors=True)
+            raise
 
         stem = Path(filename).stem
         out_path = run_folder / f"{stem}_AI_v1.docx"
@@ -1054,7 +1111,7 @@ def create_app(
         if Path(filename).suffix.lower() != ".docx":
             raise HTTPException(status_code=400, detail="Lawyer_v2 must be a .docx file.")
 
-        raw_bytes = await file.read()
+        raw_bytes = await _read_upload_capped(file, filename, cfg.max_upload_bytes)
         with _open_db() as db:
             manifest = db.get_manifest(run_id)
             if manifest is None:
@@ -1067,7 +1124,13 @@ def create_app(
                     detail="Original or AI_v1 .docx file is missing on disk for this run.",
                 )
 
-            fb_dir = uploads_root / f"feedback_{run_id}"
+            # Containment check (WC-16, deferred from WC-14 CodeQL triage): the
+            # manifest lookup above already rejects unknown run ids, and this
+            # resolved-path guard keeps even a crafted stored run id from
+            # writing the feedback upload outside the uploads folder.
+            fb_dir = (uploads_root / f"feedback_{run_id}").resolve()
+            if not fb_dir.is_relative_to(uploads_root.resolve()):
+                raise HTTPException(status_code=400, detail="Invalid review run id.")
             fb_dir.mkdir(parents=True, exist_ok=True)
             lawyer_path = fb_dir / filename
             lawyer_path.write_bytes(raw_bytes)
@@ -1260,7 +1323,7 @@ def create_app(
         tpl_dir = uploads_root / "templates"
         tpl_dir.mkdir(parents=True, exist_ok=True)
         local_path = tpl_dir / f"{uuid.uuid4().hex[:8]}_{filename}"
-        local_path.write_bytes(await file.read())
+        await _stream_upload_capped(file, local_path, filename, cfg.max_upload_bytes)
 
         profile = build_template_profile(
             local_path,
@@ -1446,25 +1509,41 @@ def create_app(
         staged: list[tuple[Path, str, Literal["template", "deal"]]] = []
         if not files:
             return staged
+        if len(files) > cfg.max_upload_files:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"Too many files in one upload ({len(files)}). "
+                    f"The maximum is {cfg.max_upload_files} files per request. "
+                    "Please split the upload into smaller batches."
+                ),
+            )
         ob_dir = uploads_root / "onboarding" / f"batch_{uuid.uuid4().hex[:8]}"
         ob_dir.mkdir(parents=True, exist_ok=True)
-        for uf in files:
-            orig_name = _safe_filename(uf.filename, "")
-            if not orig_name:
-                continue
-            ext = Path(orig_name).suffix.lower()
-            if ext not in {".docx", ".pdf"}:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Unsupported file '{orig_name}'. Only .docx and .pdf files are supported.",
-                )
-            content = await uf.read()
-            if not content:
-                continue
-            dest = ob_dir / f"{uuid.uuid4().hex[:6]}_{orig_name}"
-            dest.write_bytes(content)
-            kind = file_kinds.get(orig_name) or guess_doc_kind(orig_name)
-            staged.append((dest, orig_name, kind))
+        try:
+            for uf in files:
+                orig_name = _safe_filename(uf.filename, "")
+                if not orig_name:
+                    continue
+                ext = Path(orig_name).suffix.lower()
+                if ext not in {".docx", ".pdf"}:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            f"Unsupported file '{orig_name}'. "
+                            "Only .docx and .pdf files are supported."
+                        ),
+                    )
+                content = await _read_upload_capped(uf, orig_name, cfg.max_upload_bytes)
+                if not content:
+                    continue
+                dest = ob_dir / f"{uuid.uuid4().hex[:6]}_{orig_name}"
+                dest.write_bytes(content)
+                kind = file_kinds.get(orig_name) or guess_doc_kind(orig_name)
+                staged.append((dest, orig_name, kind))
+        except HTTPException:
+            shutil.rmtree(ob_dir, ignore_errors=True)
+            raise
         return staged
 
     def _run_onboarding_pipeline(

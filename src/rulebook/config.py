@@ -123,3 +123,17 @@ class RulebookSettings(BaseSettings):
         default=5.0,
         validation_alias="RULEBOOK_DRIVE_MAX_SPEND_USD",
     )
+
+    # Upload limits for the web API (WC-16): per-file size cap enforced while
+    # streaming reads, and a per-request file count cap for multi-file
+    # endpoints such as onboarding. Oversized uploads get HTTP 413.
+    max_upload_bytes: int = Field(
+        default=25 * 1024 * 1024,
+        validation_alias="RULEBOOK_MAX_UPLOAD_BYTES",
+        gt=0,
+    )
+    max_upload_files: int = Field(
+        default=50,
+        validation_alias="RULEBOOK_MAX_UPLOAD_FILES",
+        gt=0,
+    )
