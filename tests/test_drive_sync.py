@@ -22,7 +22,7 @@ from rulebook.drive.client import (
     GoogleDriveClient,
     LocalDriveBackend,
 )
-from rulebook.drive.sync import DriveSyncEngine, parse_deal_value_from_filename
+from rulebook.drive.sync import DriveSyncEngine, _clean_deal_stem, parse_deal_value_from_filename
 from rulebook.llm.client import MockLLMClient
 from rulebook.models import (
     ClauseDisposition,
@@ -803,3 +803,23 @@ def test_parse_deal_value_from_filename_and_customer_ready_strip(tmp_path: Path)
         assert not any("$250k" in p.name for p in (drive_root / "ready-to-send").iterdir())
     finally:
         db.close()
+
+
+def test_clean_deal_stem_strips_workflow_suffixes_without_redos() -> None:
+    # Normal workflow suffixes keep the pre-fix stripping behaviour,
+    # including multi-token suffixes.
+    assert _clean_deal_stem("Acme_MSA_Lawyer_v2.docx") == "acme_msa"
+    assert _clean_deal_stem("Acme_MSA_Lawyer_Final.docx") == "acme_msa"
+    assert _clean_deal_stem("Acme_AI_v1_Reviewed.docx") == "acme"
+    assert _clean_deal_stem("Acme_MSA_reviewed.docx") == "acme_msa"
+    assert _clean_deal_stem("Acme_Customer Ready.docx") == "acme"
+    assert _clean_deal_stem("Acme_final_clean.docx") == "acme"
+    assert _clean_deal_stem("Acme_MSA.docx") == "acme_msa"
+
+    # WC-14 CodeQL py/redos regression: a tab-heavy crafted name made the
+    # old regex backtrack exponentially (213 chars exceeded a 3s timer).
+    # With a non-matching tail the suffix is left in place and normalized.
+    crafted = "\tlawyer" + "\t\tlawyer" * 30 + "!.docx"
+    assert _clean_deal_stem(crafted) == "_".join(["lawyer"] * 31)
+    # A fully matching tab-separated suffix still strips completely.
+    assert _clean_deal_stem("Acme" + "\tlawyer" * 30 + ".docx") == "acme"
