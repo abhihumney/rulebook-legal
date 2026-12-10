@@ -7,7 +7,7 @@
   xsi:type="TaskPaneApp">
 
   <Id>7c59ff32-7e9e-40af-9def-25cf66be2324</Id>
-  <Version>0.1.5.0</Version>
+  <Version>0.2.0.0</Version>
   <ProviderName>Rulebook Legal</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Rulebook Legal Review" />

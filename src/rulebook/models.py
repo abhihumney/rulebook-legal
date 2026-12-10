@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from rulebook import __version__
+
 
 # ---------------------------------------------------------------------------
 # OOXML / Document Models
@@ -263,7 +265,9 @@ class TemplateProfile(BaseModel):
 class Playbook(BaseModel):
     """The complete Living Playbook YAML schema."""
 
-    version: str = "0.1.0"
+    # Stamp newly created playbooks with the creating release (WC-02); the
+    # loaded YAML value is preserved on save, so existing files are untouched.
+    version: str = __version__
     name: str = "Rulebook Living Playbook"
     our_role: Literal["vendor", "customer"] = "vendor"
     updated_at: str = ""

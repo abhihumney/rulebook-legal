@@ -849,7 +849,6 @@ def mine_playbook(
             all_rules.append(rule)
 
     pb = Playbook(
-        version="0.1.0",
         name=playbook_name,
         our_role="customer" if our_role == "customer" else "vendor",
         updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

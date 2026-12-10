@@ -242,7 +242,6 @@ class DriveSyncEngine:
         if self.playbook_path.exists():
             return load_playbook(self.playbook_path)
         return Playbook(
-            version="0.1.0",
             name="Rulebook Living Playbook",
             our_role=our_role or "vendor",
             updated_at=_utc_now(),

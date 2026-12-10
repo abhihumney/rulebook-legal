@@ -14,6 +14,7 @@ from typing import Literal
 
 from lxml import etree
 
+from rulebook import __version__
 from rulebook.models import (
     ClauseDisposition,
     FailedBatchNote,
@@ -763,7 +764,7 @@ def apply_surgical_redlines(
     edits: list[SurgicalEdit],
     *,
     author: str = "Rulebook AI",
-    playbook_version: str = "0.1.0",
+    playbook_version: str = __version__,
     deal_value: float | None = None,
     our_role: str = "vendor",
     paper_type: Literal["customer_paper", "our_paper"] = "customer_paper",

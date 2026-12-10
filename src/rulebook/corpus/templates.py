@@ -256,7 +256,6 @@ def seed_playbook_from_template(
             all_rules.append(rule)
 
     pb = Playbook(
-        version="0.1.0",
         name=playbook_name,
         our_role=template.our_role,
         updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
