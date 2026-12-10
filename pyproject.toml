@@ -35,6 +35,8 @@ dependencies = [
 dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
+    "pytest-cov>=5.0",
+    "ruff>=0.9",
     "mypy>=1.11",
 ]
 drive = [
@@ -131,7 +133,7 @@ check_untyped_defs = true
 show_error_codes = true
 # Deliberately not `strict`: Typer and FastAPI decorators are untyped, so
 # `--strict` reports 158 baseline errors (mostly untyped-decorator/misc).
-# Tightening further is a ratchet decision for WC-13/WC-45, not this gate.
+# Tightening further is a WC-45 ratchet decision, not this gate.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
