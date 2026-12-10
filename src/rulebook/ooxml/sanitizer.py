@@ -9,7 +9,7 @@ from pathlib import Path
 from lxml import etree
 
 from rulebook.ooxml.parser import W, _extract_comment_text, parse_docx
-from rulebook.ooxml.redliner import HYPERLINK_REL_TYPE, R, REL_NS
+from rulebook.ooxml.redliner import HYPERLINK_REL_TYPE, REL_NS, R
 
 EXTERNAL_PREFIX_RE = re.compile(r"^\s*\[EXTERNAL\]\s*", re.IGNORECASE)
 INTERNAL_PREFIX_RE = re.compile(r"^\s*\[INTERNAL\]", re.IGNORECASE)
@@ -39,9 +39,7 @@ def sanitize_docx(
 
     doc_xml = etree.fromstring(zf_files["word/document.xml"])
     comments_xml = (
-        etree.fromstring(zf_files["word/comments.xml"])
-        if "word/comments.xml" in zf_files
-        else None
+        etree.fromstring(zf_files["word/comments.xml"]) if "word/comments.xml" in zf_files else None
     )
 
     removed_comment_ids: set[str] = set()
@@ -122,9 +120,7 @@ def sanitize_docx(
                 r_parent = ref.getparent()
                 if r_parent is not None and r_parent.tag == f"{W}r":
                     non_meta = [
-                        ch
-                        for ch in r_parent
-                        if ch.tag not in (f"{W}rPr", f"{W}commentReference")
+                        ch for ch in r_parent if ch.tag not in (f"{W}rPr", f"{W}commentReference")
                     ]
                     if not non_meta:
                         p_parent = r_parent.getparent()

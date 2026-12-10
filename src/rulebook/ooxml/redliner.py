@@ -8,7 +8,7 @@ import re
 import uuid
 import zipfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -23,7 +23,7 @@ from rulebook.models import (
     ReviewRevisionRecord,
     SurgicalEdit,
 )
-from rulebook.ooxml.parser import W, W_NS, XML_SPACE, _norm_ws, parse_docx
+from rulebook.ooxml.parser import W_NS, XML_SPACE, W, parse_docx
 
 CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -32,23 +32,15 @@ R = f"{{{R_NS}}}"
 COMMENTS_CONTENT_TYPE = (
     "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"
 )
-COMMENTS_REL_TYPE = (
-    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments"
-)
-HYPERLINK_REL_TYPE = (
-    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
-)
-STYLES_CONTENT_TYPE = (
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"
-)
+COMMENTS_REL_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments"
+HYPERLINK_REL_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
+STYLES_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"
 BAD_STYLES_CONTENT_TYPE = "application/vnd.openxmlformats-package.styles+xml"
 
 TOKEN_RE = re.compile(r"\S+|\s+")
 INTERNAL_DIVIDER = "--- INTERNAL (auto-removed before sending) ---"
 _LEGACY_TAG_RE = re.compile(r"^\s*\[(?:INTERNAL|EXTERNAL)\]\s*", re.IGNORECASE)
-_LINK_TOKEN_RE = re.compile(
-    r"\[([^\]]+)\]\((https?://[^\s)]+)\)|(https?://[^\s<>)\]]+)"
-)
+_LINK_TOKEN_RE = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)|(https?://[^\s<>)\]]+)")
 
 
 def compute_word_diff_ratio(before: str, after: str) -> float:
@@ -75,14 +67,15 @@ def _find_max_id(doc_xml: etree._Element, comments_xml: etree._Element | None) -
             if raw is not None:
                 try:
                     val = int(raw)
-                    if val > max_id:
-                        max_id = val
+                    max_id = max(max_id, val)
                 except ValueError:
                     pass
     return max_id
 
 
-def _make_run(text: str, r_pr: etree._Element | None = None, deleted: bool = False) -> etree._Element:
+def _make_run(
+    text: str, r_pr: etree._Element | None = None, deleted: bool = False
+) -> etree._Element:
     r = etree.Element(f"{W}r")
     if r_pr is not None:
         r.append(copy.deepcopy(r_pr))
@@ -222,20 +215,22 @@ def normalize_span_boundaries(
     full_text: str, span_start: int, span_end: int, replacement_span: str
 ) -> tuple[int, int, str]:
     """Adjust span boundaries and replacement spacing to avoid punctuation/whitespace artifacts."""
-    replacement_span = re.sub(
-        r"(?<=[A-Za-z0-9)\"']) +([,.;:])", r"\1", replacement_span
-    )
+    replacement_span = re.sub(r"(?<=[A-Za-z0-9)\"']) +([,.;:])", r"\1", replacement_span)
     replacement_span = re.sub(r" {2,}", " ", replacement_span)
 
-    if span_start > 0 and full_text[span_start - 1] in (" ", "\t"):
-        if replacement_span and replacement_span[0] in ",.;:)]}":
-            span_start -= 1
-        elif (
-            replacement_span == ""
-            and span_end < len(full_text)
-            and full_text[span_end] in " \t,.;:)]}"
-        ):
-            span_start -= 1
+    if (
+        span_start > 0
+        and full_text[span_start - 1] in (" ", "\t")
+        and (
+            (replacement_span and replacement_span[0] in ",.;:)]}")
+            or (
+                replacement_span == ""
+                and span_end < len(full_text)
+                and full_text[span_end] in " \t,.;:)]}"
+            )
+        )
+    ):
+        span_start -= 1
 
     if (
         replacement_span.endswith(" ")
@@ -261,16 +256,13 @@ def normalize_span_boundaries(
             next_ch = full_text[span_end]
             orig_last = full_text[span_end - 1] if span_end > span_start else ""
             needs_trailing_space = (
-                (
-                    next_ch.isalnum()
-                    and (replacement_span[-1].isalnum() or replacement_span[-1] in ")]}")
-                    and not (orig_last.isalnum() and next_ch.isalnum())
-                )
-                or (
-                    orig_last in (" ", "\t")
-                    and (next_ch.isalnum() or next_ch in "([{")
-                    and (replacement_span[-1].isalnum() or replacement_span[-1] in ")]},.;:")
-                )
+                next_ch.isalnum()
+                and (replacement_span[-1].isalnum() or replacement_span[-1] in ")]}")
+                and not (orig_last.isalnum() and next_ch.isalnum())
+            ) or (
+                orig_last in (" ", "\t")
+                and (next_ch.isalnum() or next_ch in "([{")
+                and (replacement_span[-1].isalnum() or replacement_span[-1] in ")]},.;:")
             )
             if needs_trailing_space:
                 replacement_span = f"{replacement_span} "
@@ -391,10 +383,7 @@ def _register_comment_hyperlink(comments_rels_xml: etree._Element, url: str) -> 
     """Register an external hyperlink relationship in word/_rels/comments.xml.rels."""
     existing_nums: list[int] = []
     for el in comments_rels_xml.findall(f"{{{REL_NS}}}Relationship"):
-        if (
-            el.attrib.get("Type") == HYPERLINK_REL_TYPE
-            and el.attrib.get("Target") == url
-        ):
+        if el.attrib.get("Type") == HYPERLINK_REL_TYPE and el.attrib.get("Target") == url:
             return el.attrib.get("Id", "rId1")
         rid = el.attrib.get("Id", "")
         m = re.match(r"rId(\d+)", rid)
@@ -522,9 +511,7 @@ def _apply_span_diff_to_paragraph(
     for seg in overlapping:
         if seg.el.tag == f"{W}ins":
             for child in list(seg.el):
-                if child.tag != f"{W}r":
-                    rescued_markers.append(child)
-                elif not _run_visible_text(child):
+                if child.tag != f"{W}r" or not _run_visible_text(child):
                     rescued_markers.append(child)
         p_el.remove(seg.el)
 
@@ -611,11 +598,17 @@ def _apply_span_diff_to_paragraph(
             seg_len = len(old_seg)
             sub_start = 0
             while sub_start < seg_len:
-                c_idx = min(len(char_ins_meta) - 1, old_char_cursor + sub_start) if char_ins_meta else 0
+                c_idx = (
+                    min(len(char_ins_meta) - 1, old_char_cursor + sub_start) if char_ins_meta else 0
+                )
                 cur_meta = char_ins_meta[c_idx] if char_ins_meta else None
                 sub_end = sub_start + 1
                 while sub_end < seg_len:
-                    nxt_idx = min(len(char_ins_meta) - 1, old_char_cursor + sub_end) if char_ins_meta else 0
+                    nxt_idx = (
+                        min(len(char_ins_meta) - 1, old_char_cursor + sub_end)
+                        if char_ins_meta
+                        else 0
+                    )
                     nxt_meta = char_ins_meta[nxt_idx] if char_ins_meta else None
                     if nxt_meta != cur_meta:
                         break
@@ -654,17 +647,16 @@ def _apply_span_diff_to_paragraph(
                 ins_el.append(_make_run(new_seg, seg_rpr, deleted=False))
                 new_nodes.append(ins_el)
                 anchor_nodes.append(ins_el)
-        elif tag == "insert":
-            if new_seg:
-                ins_id = str(next_id_fn())
-                revision_ids.append(ins_id)
-                ins_el = etree.Element(f"{W}ins")
-                ins_el.set(f"{W}id", ins_id)
-                ins_el.set(f"{W}author", author)
-                ins_el.set(f"{W}date", date_iso)
-                ins_el.append(_make_run(new_seg, seg_rpr, deleted=False))
-                new_nodes.append(ins_el)
-                anchor_nodes.append(ins_el)
+        elif tag == "insert" and new_seg:
+            ins_id = str(next_id_fn())
+            revision_ids.append(ins_id)
+            ins_el = etree.Element(f"{W}ins")
+            ins_el.set(f"{W}id", ins_id)
+            ins_el.set(f"{W}author", author)
+            ins_el.set(f"{W}date", date_iso)
+            ins_el.append(_make_run(new_seg, seg_rpr, deleted=False))
+            new_nodes.append(ins_el)
+            anchor_nodes.append(ins_el)
 
         old_char_cursor += len(old_seg)
 
@@ -725,7 +717,9 @@ def _attach_comments_around(
         end_idx = len(children)
     else:
         start_idx = children.index(first_anchor)
-        end_idx = (children.index(last_anchor) + 1) if (last_anchor in children) else (start_idx + 1)
+        end_idx = (
+            (children.index(last_anchor) + 1) if (last_anchor in children) else (start_idx + 1)
+        )
 
     for payload in comment_payloads:
         cid = str(next_id_fn())
@@ -784,7 +778,7 @@ def apply_surgical_redlines(
     output_docx = Path(output_docx)
     output_docx.parent.mkdir(parents=True, exist_ok=True)
 
-    date_iso = timestamp or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    date_iso = timestamp or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     with zipfile.ZipFile(input_docx, "r") as zf:
         zf_files = {name: zf.read(name) for name in zf.namelist()}
@@ -919,7 +913,11 @@ def apply_surgical_redlines(
     failed_list = list(failed_batches or [])
     if failed_list and p_elements:
         anchor_p = next(
-            (p for p in p_elements if "".join(seg.text for seg in _extract_visible_segments(p)).strip()),
+            (
+                p
+                for p in p_elements
+                if "".join(seg.text for seg in _extract_visible_segments(p)).strip()
+            ),
             p_elements[0],
         )
         skipped_names = list(

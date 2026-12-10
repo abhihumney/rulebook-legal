@@ -23,6 +23,7 @@ from rulebook.drive.sync import (
 )
 
 __all__ = [
+    "WATCHED_FOLDERS",
     "DriveBackend",
     "DriveFileMeta",
     "DriveSyncAction",
@@ -30,7 +31,6 @@ __all__ = [
     "DriveSyncReport",
     "GoogleDriveClient",
     "LocalDriveBackend",
-    "WATCHED_FOLDERS",
     "add_today_budget_bonus",
     "add_today_spend",
     "create_drive_backend",

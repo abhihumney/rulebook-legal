@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timezone
+from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -55,7 +56,7 @@ _VERSION_TOKEN_RE = re.compile(
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def determine_onboarding_tier(
@@ -235,18 +236,13 @@ def _deterministic_merge_deals(
         quote = (delta.after_text or delta.before_text).strip()[:280]
         if quote:
             prec_keys = {
-                (p.deal_id.strip().lower(), p.quote.strip()[:80].lower())
-                for p in rule.precedents
+                (p.deal_id.strip().lower(), p.quote.strip()[:80].lower()) for p in rule.precedents
             }
             pkey = (delta.deal_name.strip().lower(), quote[:80].lower())
             if pkey not in prec_keys:
                 outcome: Literal[
                     "held_preferred", "accepted_fallback", "conceded", "silent_accept"
-                ] = (
-                    "accepted_fallback"
-                    if delta.delta_type == "pushback"
-                    else "held_preferred"
-                )
+                ] = "accepted_fallback" if delta.delta_type == "pushback" else "held_preferred"
                 rule.precedents.insert(
                     0,
                     PrecedentRef(
@@ -264,8 +260,10 @@ def _deterministic_merge_deals(
 
     # Also extract executed clean clauses (newest-first) for precedents & optional 1-doc house style
     for triplet in triplets:
-        ref_file = triplet.final_file or triplet.initial_file or (
-            triplet.negotiation_rounds[-1] if triplet.negotiation_rounds else None
+        ref_file = (
+            triplet.final_file
+            or triplet.initial_file
+            or (triplet.negotiation_rounds[-1] if triplet.negotiation_rounds else None)
         )
         if ref_file is None:
             continue
@@ -344,10 +342,8 @@ def ingest_onboarding_documents(
 
     def _report(pct: int, msg: str) -> None:
         if progress_callback is not None:
-            try:
+            with suppress(Exception):
                 progress_callback(pct, msg)
-            except Exception:
-                pass
 
     _report(10, "Parsing uploaded agreements…")
     playbook = base_playbook.model_copy(deep=True)
@@ -365,7 +361,9 @@ def ingest_onboarding_documents(
             Path(orig_name).stem if doc_kind == "template" else normalize_deal_stem(orig_name)
         )
         clause_count = sum(
-            1 for p in doc_tree.paragraphs if len((p.text_accepted or p.text_original).strip()) >= 40
+            1
+            for p in doc_tree.paragraphs
+            if len((p.text_accepted or p.text_original).strip()) >= 40
         )
         ob_doc = OnboardingDocument(
             doc_id=f"ob-{uuid.uuid4().hex[:8]}",

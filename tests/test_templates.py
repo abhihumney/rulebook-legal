@@ -28,10 +28,18 @@ def test_template_fingerprinting_distinguishes_our_paper_vs_customer_paper(
     cust_paper = tmp_path / "customer_paper.docx"
 
     tpl_paras = [
-        {"text": 'This Software as a Service Agreement is entered into by Alpha Software ("Provider") and Customer.'},
-        {"text": "2. Payment Terms. Customer shall pay all undisputed invoices within thirty (30) days of invoice date."},
-        {"text": "5. Confidentiality. Each party shall keep Confidential Information strictly confidential and use reasonable care."},
-        {"text": "9. Limitation of Liability. Neither party shall be liable for consequential damages and aggregate liability shall not exceed twelve (12) months of fees."},
+        {
+            "text": 'This Software as a Service Agreement is entered into by Alpha Software ("Provider") and Customer.'
+        },
+        {
+            "text": "2. Payment Terms. Customer shall pay all undisputed invoices within thirty (30) days of invoice date."
+        },
+        {
+            "text": "5. Confidentiality. Each party shall keep Confidential Information strictly confidential and use reasonable care."
+        },
+        {
+            "text": "9. Limitation of Liability. Neither party shall be liable for consequential damages and aggregate liability shall not exceed twelve (12) months of fees."
+        },
     ]
     build_synthetic_docx(tpl_path, tpl_paras)
 
@@ -74,9 +82,15 @@ def test_silent_edit_detection_and_review_without_track_changes(
     ai_out = tmp_path / "AI_v1.docx"
 
     tpl_paras = [
-        {"text": 'This Agreement is entered into by Alpha Software ("Provider") and Client Co. ("Customer").'},
-        {"text": "2. Payment Terms. Customer shall pay all undisputed invoices within thirty (30) days of receipt."},
-        {"text": "9. Limitation of Liability. Provider's aggregate liability shall not exceed twelve (12) months of fees paid."},
+        {
+            "text": 'This Agreement is entered into by Alpha Software ("Provider") and Client Co. ("Customer").'
+        },
+        {
+            "text": "2. Payment Terms. Customer shall pay all undisputed invoices within thirty (30) days of receipt."
+        },
+        {
+            "text": "9. Limitation of Liability. Provider's aggregate liability shall not exceed twelve (12) months of fees paid."
+        },
     ]
     build_synthetic_docx(tpl_path, tpl_paras)
 
@@ -94,7 +108,9 @@ def test_silent_edit_detection_and_review_without_track_changes(
 
     db = RulebookDB(tmp_path / "rulebook.db")
     db.save_template(profile)
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
 
     def mock_handler(system_prompt: str, user_prompt: str) -> str:
         if "Identify which party labels" in system_prompt:
@@ -158,8 +174,12 @@ def test_enrich_playbook_with_template_and_day1_cold_start_seeding(
     build_synthetic_docx(
         tpl_path,
         [
-            {"text": "2. Payment Terms. Customer shall pay all undisputed invoices within thirty (30) days."},
-            {"text": "9. Limitation of Liability. Provider's aggregate liability shall not exceed twelve (12) months of fees."},
+            {
+                "text": "2. Payment Terms. Customer shall pay all undisputed invoices within thirty (30) days."
+            },
+            {
+                "text": "9. Limitation of Liability. Provider's aggregate liability shall not exceed twelve (12) months of fees."
+            },
         ],
     )
     profile = build_template_profile(tpl_path, name="Day-1 SaaS Template", our_role="vendor")

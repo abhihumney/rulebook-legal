@@ -93,15 +93,91 @@ THEME_LABELS: dict[str, str] = {
 _GENERIC_THEMES = {"", "other_general", "general"}
 
 _LEGAL_STOPWORDS = {
-    "a", "an", "the", "and", "or", "of", "to", "in", "for", "on", "by", "with", "at",
-    "from", "as", "is", "are", "be", "been", "being", "that", "this", "these", "those",
-    "such", "any", "all", "each", "no", "not", "nor", "but", "if", "so", "than", "then",
-    "into", "upon", "under", "within", "without", "between", "through", "during", "prior",
-    "after", "before", "may", "will", "shall", "must", "can", "could", "would", "should",
-    "hereby", "herein", "hereof", "hereto", "hereunder", "thereof", "thereto", "therein",
-    "party", "parties", "agreement", "section", "clause", "article", "exhibit", "schedule",
-    "customer", "supplier", "provider", "vendor", "company", "client", "contractor",
-    "services", "service", "software", "platform", "products", "product", "other",
+    "a",
+    "an",
+    "the",
+    "and",
+    "or",
+    "of",
+    "to",
+    "in",
+    "for",
+    "on",
+    "by",
+    "with",
+    "at",
+    "from",
+    "as",
+    "is",
+    "are",
+    "be",
+    "been",
+    "being",
+    "that",
+    "this",
+    "these",
+    "those",
+    "such",
+    "any",
+    "all",
+    "each",
+    "no",
+    "not",
+    "nor",
+    "but",
+    "if",
+    "so",
+    "than",
+    "then",
+    "into",
+    "upon",
+    "under",
+    "within",
+    "without",
+    "between",
+    "through",
+    "during",
+    "prior",
+    "after",
+    "before",
+    "may",
+    "will",
+    "shall",
+    "must",
+    "can",
+    "could",
+    "would",
+    "should",
+    "hereby",
+    "herein",
+    "hereof",
+    "hereto",
+    "hereunder",
+    "thereof",
+    "thereto",
+    "therein",
+    "party",
+    "parties",
+    "agreement",
+    "section",
+    "clause",
+    "article",
+    "exhibit",
+    "schedule",
+    "customer",
+    "supplier",
+    "provider",
+    "vendor",
+    "company",
+    "client",
+    "contractor",
+    "services",
+    "service",
+    "software",
+    "platform",
+    "products",
+    "product",
+    "other",
 }
 
 _SYNONYM_MAP = {
@@ -181,26 +257,32 @@ _NUMBER_WORDS = (
 
 _DURATION_DAYS_RE = re.compile(
     rf"\b(?:(?:{_NUMBER_WORDS})\s*(?:\(\s*\d+\s*\))?|\d+)\s*(?:calendar\s+|business\s+)?days?\b",
-    re.I,
+    re.IGNORECASE,
 )
 _DURATION_MONTHS_RE = re.compile(
     rf"\b(?:(?:{_NUMBER_WORDS})\s*(?:\(\s*\d+\s*\))?|\d+)\s*months?\b",
-    re.I,
+    re.IGNORECASE,
 )
 _DURATION_YEARS_RE = re.compile(
     rf"\b(?:(?:{_NUMBER_WORDS})\s*(?:\(\s*\d+\s*\))?|\d+)\s*years?\b",
-    re.I,
+    re.IGNORECASE,
 )
 _DURATION_HOURS_RE = re.compile(
     rf"\b(?:(?:{_NUMBER_WORDS})\s*(?:\(\s*\d+\s*\))?|\d+)\s*hours?\b",
-    re.I,
+    re.IGNORECASE,
 )
-_CURRENCY_RE = re.compile(r"\$\s*[\d,]+(?:\.\d+)?(?:\s*[kmb]\b|\s*(?:million|billion|thousand)\b)?", re.I)
-_LEADING_SECTION_HEADING_RE = re.compile(r"^\s*(?:section\s+)?\d+(?:\.\d+)*\.?\s+[A-Z]", re.I)
-_LEADING_SECTION_NUM_RE = re.compile(r"^\s*(?:section\s+\d+(?:\.\d+)*|(\d+(?:\.\d+)*)[.)])\s+", re.I)
+_CURRENCY_RE = re.compile(
+    r"\$\s*[\d,]+(?:\.\d+)?(?:\s*[kmb]\b|\s*(?:million|billion|thousand)\b)?", re.IGNORECASE
+)
+_LEADING_SECTION_HEADING_RE = re.compile(
+    r"^\s*(?:section\s+)?\d+(?:\.\d+)*\.?\s+[A-Z]", re.IGNORECASE
+)
+_LEADING_SECTION_NUM_RE = re.compile(
+    r"^\s*(?:section\s+\d+(?:\.\d+)*|(\d+(?:\.\d+)*)[.)])\s+", re.IGNORECASE
+)
 _BOILERPLATE_NOISE_RE = re.compile(
     r"(?:\b(?:IN WITNESS WHEREOF|AGREED TO AND ACCEPTED BY|Section Intentionally Not Used|Intentionally Omitted)\b|^\s*(?:By|Name|Title|Date)\s*:)",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -219,10 +301,17 @@ def truncate_on_word_boundary(text: str, max_len: int = 280) -> str:
 
 def clean_deal_label(raw_deal: str) -> str:
     """Turn a raw filename/deal label into a readable deal title without extension or value tags."""
-    s = re.sub(r"\.(?:docx|pdf)$", "", raw_deal.strip(), flags=re.I)
-    s = re.sub(r"(?:_AI_v\d+|_Customer_Ready|_Lawyer_v\d+)$", "", s, flags=re.I)
-    s = re.sub(r"(?:^|[\s_\-(\[])(?:\$|usd[\s_\-]*|acv[\s_\-]*)\d+(?:,\d{3})*(?:\.\d+)?\s*[km]?(?=$|[\s_\-)\].])", " ", s, flags=re.I)
-    s = re.sub(r"(?:^|[\s_\-(\[])\d+(?:\.\d+)?\s*[km](?=$|[\s_\-)\].])", " ", s, flags=re.I)
+    s = re.sub(r"\.(?:docx|pdf)$", "", raw_deal.strip(), flags=re.IGNORECASE)
+    s = re.sub(r"(?:_AI_v\d+|_Customer_Ready|_Lawyer_v\d+)$", "", s, flags=re.IGNORECASE)
+    s = re.sub(
+        r"(?:^|[\s_\-(\[])(?:\$|usd[\s_\-]*|acv[\s_\-]*)\d+(?:,\d{3})*(?:\.\d+)?\s*[km]?(?=$|[\s_\-)\].])",
+        " ",
+        s,
+        flags=re.IGNORECASE,
+    )
+    s = re.sub(
+        r"(?:^|[\s_\-(\[])\d+(?:\.\d+)?\s*[km](?=$|[\s_\-)\].])", " ", s, flags=re.IGNORECASE
+    )
     s = re.sub(r"[_]+", " ", s)
     s = re.sub(r"\s{2,}", " ", s).strip(" -_.")
     return s or "Recent Deal"
@@ -269,11 +358,7 @@ def humanize_condition(condition: str) -> str:
 def is_specific_theme(theme: str, rule_id: str = "") -> bool:
     """Return True if theme carries sub-topic signal rather than a generic fallback."""
     t = (theme or "").strip().lower()
-    if t in _GENERIC_THEMES:
-        return False
-    if rule_id and t == f"{rule_id.strip().lower()}_general":
-        return False
-    return True
+    return t not in _GENERIC_THEMES and not (rule_id and t == f"{rule_id.strip().lower()}_general")
 
 
 def build_plain_english_summary(
@@ -289,7 +374,9 @@ def build_plain_english_summary(
     """Build a lawyer-readable summary with zero snake_case identifiers or developer jargon."""
     topic = humanize_topic(rule_id)
     subtopic = humanize_theme(theme, rule_id=rule_id)
-    topic_label = f"{topic} ({subtopic})" if subtopic and subtopic.lower() != topic.lower() else topic
+    topic_label = (
+        f"{topic} ({subtopic})" if subtopic and subtopic.lower() != topic.lower() else topic
+    )
     deal_cnt = max(1, len({d.strip() for d in supporting_deals if d.strip()}))
     times_txt = f"{evidence_count} time" if evidence_count == 1 else f"{evidence_count} times"
     deals_txt = f"{deal_cnt} deal" if deal_cnt == 1 else f"{deal_cnt} deals"
@@ -343,14 +430,18 @@ def build_proposed_change_description(
         preview = f' "{pos[:160]}..."' if len(pos) > 160 else (f' "{pos}"' if pos else "")
         return f"Add approved fallback to {target} ({cond}):{preview}".strip()
     if change_type == "add_new_rule":
-        return f"Create new Playbook policy for {topic} using counsel's standard wording and example."
+        return (
+            f"Create new Playbook policy for {topic} using counsel's standard wording and example."
+        )
     if change_type == "update_preferred":
         pos = str(proposed_patch.get("preferred_position", "")).strip()
         preview = f' "{pos[:160]}..."' if len(pos) > 160 else (f' "{pos}"' if pos else "")
         return f"Update {topic} preferred position:{preview}".strip()
     if change_type == "tighten_red_line":
         rl = str(proposed_patch.get("walk_away_red_line", "")).strip()
-        return f"Add walk-away limit to {topic}: \"{rl}\"" if rl else f"Add walk-away limit to {topic}."
+        return (
+            f'Add walk-away limit to {topic}: "{rl}"' if rl else f"Add walk-away limit to {topic}."
+        )
     return f"Add counsel's preferred redline wording example to {target} for future contracts."
 
 
@@ -371,7 +462,12 @@ def canonicalize_clause_text(text: str) -> str:
     """Normalize legal wording into canonical tokens with bucketed durations and currency."""
     if not text:
         return ""
-    s = text.replace("\u2018", "'").replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
+    s = (
+        text.replace("\u2018", "'")
+        .replace("\u2019", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+    )
     s = _DURATION_DAYS_RE.sub(" NUM_DAYS ", s)
     s = _DURATION_MONTHS_RE.sub(" NUM_MONTHS ", s)
     s = _DURATION_YEARS_RE.sub(" NUM_YEARS ", s)
@@ -433,21 +529,14 @@ def semantic_similarity(
 
     toks_a = set(canon_a.split())
     toks_b = set(canon_b.split())
-    if toks_a or toks_b:
-        jaccard = len(toks_a & toks_b) / max(1, len(toks_a | toks_b))
-    else:
-        jaccard = 0.0
+    jaccard = len(toks_a & toks_b) / max(1, len(toks_a | toks_b)) if toks_a or toks_b else 0.0
 
     gram_a = _char_ngrams(canon_a or text_a, n=3)
     gram_b = _char_ngrams(canon_b or text_b, n=3)
     cos = _cosine_counter(gram_a, gram_b)
 
     theme_bonus = 0.0
-    if (
-        theme_a
-        and theme_a == theme_b
-        and is_specific_theme(theme_a, rule_id=rule_id)
-    ):
+    if theme_a and theme_a == theme_b and is_specific_theme(theme_a, rule_id=rule_id):
         theme_bonus = 0.08
 
     score = 0.46 * jaccard + 0.46 * cos + theme_bonus
@@ -464,7 +553,9 @@ def _pure_content_similarity(text_a: str, text_b: str) -> float:
     toks_a = set(canon_a.split())
     toks_b = set(canon_b.split())
     jaccard = len(toks_a & toks_b) / max(1, len(toks_a | toks_b)) if (toks_a or toks_b) else 0.0
-    cos = _cosine_counter(_char_ngrams(canon_a or text_a, n=3), _char_ngrams(canon_b or text_b, n=3))
+    cos = _cosine_counter(
+        _char_ngrams(canon_a or text_a, n=3), _char_ngrams(canon_b or text_b, n=3)
+    )
     return 0.50 * jaccard + 0.50 * cos
 
 
@@ -498,9 +589,7 @@ def are_semantically_similar(
     pure_sim = _pure_content_similarity(sig_a, sig_b)
 
     same_specific_theme = (
-        bool(theme_a)
-        and theme_a == theme_b
-        and is_specific_theme(theme_a, rule_id=rule_id)
+        bool(theme_a) and theme_a == theme_b and is_specific_theme(theme_a, rule_id=rule_id)
     )
     if same_specific_theme:
         return pure_sim >= 0.36
@@ -568,7 +657,9 @@ def is_degenerate_pr_noise(before_span: str, after_span: str, change_type: str) 
         canon_a = canonicalize_clause_text(a)
         toks_b = set(canon_b.split())
         toks_a = set(canon_a.split())
-        tok_jaccard = len(toks_b & toks_a) / max(1, len(toks_b | toks_a)) if (toks_b or toks_a) else 0.0
+        tok_jaccard = (
+            len(toks_b & toks_a) / max(1, len(toks_b | toks_a)) if (toks_b or toks_a) else 0.0
+        )
         char_cos = _cosine_counter(_char_ngrams(canon_b or b, n=3), _char_ngrams(canon_a or a, n=3))
         if tok_jaccard < 0.12 and char_cos < 0.26:
             return True
@@ -613,5 +704,5 @@ def llm_confirm_semantic_merges(
         )
         by_idx = {d.pair_index: d.same_legal_pattern for d in resp.decisions}
         return [bool(by_idx.get(i, False)) for i in range(len(candidates))]
-    except Exception:
+    except Exception:  # noqa: BLE001 - semantic merge confirmation is optional; treating pairs as unmerged is safe
         return [False for _ in candidates]

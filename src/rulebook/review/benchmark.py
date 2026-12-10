@@ -18,7 +18,7 @@ def _align_our_paper_paragraphs(
 ) -> list[tuple[ParagraphNode, ParagraphNode]]:
     """Align incoming counterparty-redlined paragraphs (v0) to our lawyer response (gt)."""
     if len(v0.paragraphs) == len(gt.paragraphs) and v0.paragraphs:
-        sample = list(zip(v0.paragraphs, gt.paragraphs))[:40]
+        sample = list(zip(v0.paragraphs, gt.paragraphs, strict=True))[:40]
         sim_hits = sum(
             1
             for p0, pg in sample
@@ -29,7 +29,7 @@ def _align_our_paper_paragraphs(
             >= 0.45
         )
         if sim_hits >= max(1, int(0.6 * len(sample))):
-            return list(zip(v0.paragraphs, gt.paragraphs))
+            return list(zip(v0.paragraphs, gt.paragraphs, strict=True))
 
     # Fuzzy alignment fallback when paragraphs were inserted/deleted between rounds.
     aligned: list[tuple[ParagraphNode, ParagraphNode]] = []
@@ -107,9 +107,7 @@ def benchmark_against_ground_truth(
 
             v0_comment_texts = {c.text.strip() for c in p0.comments if c.text.strip()}
             gt_new_comments = [
-                c
-                for c in pg.comments
-                if c.text.strip() and c.text.strip() not in v0_comment_texts
+                c for c in pg.comments if c.text.strip() and c.text.strip() not in v0_comment_texts
             ]
             if our_authors_norm is not None:
                 gt_new_comments = [
@@ -129,7 +127,9 @@ def benchmark_against_ground_truth(
                         "v0_paragraph_index": p0.index,
                         "section": p0.section_number or pg.section_number,
                         "topic": topic,
-                        "diff_ratio": compute_word_diff_ratio(v0_acc, gt_acc) if text_changed else 0.0,
+                        "diff_ratio": compute_word_diff_ratio(v0_acc, gt_acc)
+                        if text_changed
+                        else 0.0,
                         "before_excerpt": v0_acc[:160],
                         "after_excerpt": gt_acc[:160],
                         "comments": [c.text[:120] for c in gt_new_comments],
@@ -164,7 +164,10 @@ def benchmark_against_ground_truth(
                 orig_hash = hash_text(t_orig) if t_orig else p.text_hash
                 v0_idx = (
                     p.index
-                    if (p.index < len(v0.paragraphs) and _norm_ws(v0.paragraphs[p.index].text_accepted) == _norm_ws(t_orig))
+                    if (
+                        p.index < len(v0.paragraphs)
+                        and _norm_ws(v0.paragraphs[p.index].text_accepted) == _norm_ws(t_orig)
+                    )
                     else v0_by_hash.get(orig_hash, p.index)
                 )
                 gt_edits.append(
@@ -180,12 +183,13 @@ def benchmark_against_ground_truth(
                     }
                 )
             elif has_comment:
-                topic = classify_clause_topic(
-                    t_acc, p.heading, parent_heading=p.parent_heading
-                )
+                topic = classify_clause_topic(t_acc, p.heading, parent_heading=p.parent_heading)
                 v0_idx = (
                     p.index
-                    if (p.index < len(v0.paragraphs) and _norm_ws(v0.paragraphs[p.index].text_accepted) == _norm_ws(t_acc))
+                    if (
+                        p.index < len(v0.paragraphs)
+                        and _norm_ws(v0.paragraphs[p.index].text_accepted) == _norm_ws(t_acc)
+                    )
                     else v0_by_hash.get(p.text_hash, p.index)
                 )
                 gt_edits.append(
@@ -200,7 +204,11 @@ def benchmark_against_ground_truth(
                         "comments": [c.text[:120] for c in comments],
                     }
                 )
-            elif p.text_hash not in v0_hashes and our_authors_norm is None and len(gt.tracked_changes) == 0:
+            elif (
+                p.text_hash not in v0_hashes
+                and our_authors_norm is None
+                and len(gt.tracked_changes) == 0
+            ):
                 # Clean redline copy without OOXML track changes: check closest match in v0
                 best_r = 0.0
                 best_v0 = ""
@@ -208,15 +216,15 @@ def benchmark_against_ground_truth(
                 for pv in v0.paragraphs:
                     if len(pv.text_accepted.strip()) < 40:
                         continue
-                    r = difflib.SequenceMatcher(None, pv.text_accepted[:250], t_acc[:250]).quick_ratio()
+                    r = difflib.SequenceMatcher(
+                        None, pv.text_accepted[:250], t_acc[:250]
+                    ).quick_ratio()
                     if r > best_r:
                         best_r = r
                         best_v0 = pv.text_accepted.strip()
                         best_v0_idx = pv.index
                 if 0.5 <= best_r < 0.99:
-                    topic = classify_clause_topic(
-                        t_acc, p.heading, parent_heading=p.parent_heading
-                    )
+                    topic = classify_clause_topic(t_acc, p.heading, parent_heading=p.parent_heading)
                     gt_edits.append(
                         {
                             "paragraph_index": p.index,
@@ -235,9 +243,7 @@ def benchmark_against_ground_truth(
     matched_topics = sorted(set(ai_topics) & set(gt_topics))
     missed_topics = sorted(set(gt_topics) - set(ai_topics))
 
-    topic_recall = (
-        round(len(matched_topics) / len(gt_topics), 4) if gt_topics else 1.0
-    )
+    topic_recall = round(len(matched_topics) / len(gt_topics), 4) if gt_topics else 1.0
 
     ai_para_indices = {rec.edit.paragraph_index for rec in manifest.records}
     gt_para_indices = {e["v0_paragraph_index"] for e in gt_edits}
@@ -273,7 +279,8 @@ def benchmark_against_ground_truth(
             "excerpt": e["before_excerpt"],
         }
         for e in gt_edits
-        if e["topic"] in missed_topics or (not missed_topics and e["v0_paragraph_index"] not in ai_para_indices)
+        if e["topic"] in missed_topics
+        or (not missed_topics and e["v0_paragraph_index"] not in ai_para_indices)
     ][:5]
 
     return {

@@ -19,7 +19,6 @@ from rulebook.drive.client import (
     FOLDER_MIME,
     GOOGLE_DOC_MIME,
     WATCHED_FOLDERS,
-    DriveFileMeta,
     GoogleDriveClient,
     LocalDriveBackend,
 )
@@ -32,7 +31,7 @@ from rulebook.models import (
     PrecedentRef,
 )
 from rulebook.ooxml.parser import W, parse_docx
-from rulebook.ooxml.redliner import R, REL_NS
+from rulebook.ooxml.redliner import REL_NS, R
 from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
 from tests.conftest import build_synthetic_docx
 
@@ -67,10 +66,7 @@ def test_sqlite_precedents_migration_and_source_file_roundtrip(tmp_path: Path) -
 
     db = RulebookDB(db_path)
     try:
-        cols = {
-            r["name"]
-            for r in db.conn.execute("PRAGMA table_info(precedents)").fetchall()
-        }
+        cols = {r["name"] for r in db.conn.execute("PRAGMA table_info(precedents)").fetchall()}
         assert {"clause_heading", "source_file", "summary"} <= cols
 
         pb = Playbook(
@@ -119,7 +115,12 @@ def test_google_drive_client_mocked_service_operations(tmp_path: Path) -> None:
         # list_files(recursive=True) root page + subfolder page
         {
             "files": [
-                {"id": "sub-1", "name": "Customer Paper", "mimeType": FOLDER_MIME, "trashed": False},
+                {
+                    "id": "sub-1",
+                    "name": "Customer Paper",
+                    "mimeType": FOLDER_MIME,
+                    "trashed": False,
+                },
                 {
                     "id": "doc-1",
                     "name": "Master Agreement",
@@ -203,15 +204,11 @@ def test_google_drive_client_mocked_service_operations(tmp_path: Path) -> None:
         exported = client.download_file(listed[1], tmp_path / "dl" / "Master Agreement")
         assert exported.suffix == ".docx"
         assert exported.exists()
-        files_api.export_media.assert_called_once_with(
-            fileId="doc-1", mimeType=DOCX_MIME
-        )
+        files_api.export_media.assert_called_once_with(fileId="doc-1", mimeType=DOCX_MIME)
 
         downloaded = client.download_file(listed[0], tmp_path / "dl" / "Synthetic_Final.docx")
         assert downloaded.exists()
-        files_api.get_media.assert_called_once_with(
-            fileId="docx-2", supportsAllDrives=True
-        )
+        files_api.get_media.assert_called_once_with(fileId="docx-2", supportsAllDrives=True)
 
     # Test upload_file create & in-place update
     with patch("googleapiclient.http.MediaFileUpload", lambda p, **kw: SimpleNamespace(path=p)):
@@ -285,7 +282,11 @@ def test_drive_sync_engine_full_six_folder_workflow_and_clickable_precedents(
                             "favorable_direction": "Shorter payment windows (Net 15 or Net 30) favor Provider.",
                             "preferred_position": "Customer shall pay undisputed invoices within thirty (30) days.",
                             "acceptable_range": [
-                                {"condition": "deal_value >= 100000", "position": "Net 45", "max_limit": "Net 45"}
+                                {
+                                    "condition": "deal_value >= 100000",
+                                    "position": "Net 45",
+                                    "max_limit": "Net 45",
+                                }
                             ],
                             "walk_away_red_lines": ["Net 90+ payment terms"],
                             "surgical_exemplars": [],
@@ -367,8 +368,12 @@ def test_drive_sync_engine_full_six_folder_workflow_and_clickable_precedents(
         build_synthetic_docx(
             tpl_path,
             [
-                {"text": 'This Agreement is between VendorCo ("Provider") and Customer ("Customer").'},
-                {"text": "3. Payment Terms. Customer shall pay undisputed invoices within thirty (30) days of invoice date."},
+                {
+                    "text": 'This Agreement is between VendorCo ("Provider") and Customer ("Customer").'
+                },
+                {
+                    "text": "3. Payment Terms. Customer shall pay undisputed invoices within thirty (30) days of invoice date."
+                },
             ],
         )
 
@@ -376,13 +381,17 @@ def test_drive_sync_engine_full_six_folder_workflow_and_clickable_precedents(
         build_synthetic_docx(
             prec_dir / "SyntheticCorp_v0_2026-01-05.docx",
             [
-                {"text": "3. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of invoice date."},
+                {
+                    "text": "3. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of invoice date."
+                },
             ],
         )
         build_synthetic_docx(
             prec_dir / "SyntheticCorp_Final_2026-01-15.docx",
             [
-                {"text": "3. Payment Terms. Customer shall pay undisputed invoices within thirty (30) days of invoice date."},
+                {
+                    "text": "3. Payment Terms. Customer shall pay undisputed invoices within thirty (30) days of invoice date."
+                },
             ],
         )
 
@@ -416,8 +425,12 @@ def test_drive_sync_engine_full_six_folder_workflow_and_clickable_precedents(
         build_synthetic_docx(
             inbox_doc,
             [
-                {"text": 'This Agreement is entered into by VendorCo ("Provider") and BetaCorp ("Customer").'},
-                {"text": "3. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of receipt."},
+                {
+                    "text": 'This Agreement is entered into by VendorCo ("Provider") and BetaCorp ("Customer").'
+                },
+                {
+                    "text": "3. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of receipt."
+                },
             ],
         )
 
@@ -448,16 +461,22 @@ def test_drive_sync_engine_full_six_folder_workflow_and_clickable_precedents(
         with zipfile.ZipFile(ready_drive, "r") as zf:
             assert "word/_rels/comments.xml.rels" not in zf.namelist()
             assert prec_url not in zf.read("word/comments.xml").decode("utf-8")
-        assert parse_docx(ready_drive).comments[0].text == "Our standard terms require Net-30 payment."
+        assert (
+            parse_docx(ready_drive).comments[0].text == "Our standard terms require Net-30 payment."
+        )
 
         # 4. Drop generic-named Lawyer_v2.docx into /reviewed-by-legal (tests Tier-2 shingle match!)
         lawyer_v2 = drive_root / "reviewed-by-legal" / "Lawyer_v2.docx"
         build_synthetic_docx(
             lawyer_v2,
             [
-                {"text": 'This Agreement is entered into by VendorCo ("Provider") and BetaCorp ("Customer").'},
+                {
+                    "text": 'This Agreement is entered into by VendorCo ("Provider") and BetaCorp ("Customer").'
+                },
                 # Lawyer settled on Net 45 instead of AI's Net 30 -> ACCEPTED_MODIFIED -> Playbook PR!
-                {"text": "3. Payment Terms. Customer shall pay undisputed invoices within forty-five (45) days of receipt."},
+                {
+                    "text": "3. Payment Terms. Customer shall pay undisputed invoices within forty-five (45) days of receipt."
+                },
             ],
         )
 
@@ -629,7 +648,9 @@ def test_drive_sync_rate_limit_and_daily_spend_guardrails(tmp_path: Path) -> Non
                 drive_root / "inbox" / f"Deal_{idx}.docx",
                 [
                     {"text": 'Between VendorCo ("Provider") and Client ("Customer").'},
-                    {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days."},
+                    {
+                        "text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days."
+                    },
                 ],
             )
 
@@ -669,8 +690,14 @@ def test_parse_deal_value_from_filename_and_customer_ready_strip(tmp_path: Path)
     assert parse_deal_value_from_filename("Acme_MSA_USD75,000.docx") == (75000.0, "Acme_MSA")
     assert parse_deal_value_from_filename("Acme_MSA_ACV_300k.docx") == (300000.0, "Acme_MSA")
     assert parse_deal_value_from_filename("Acme_MSA_150k.docx") == (150000.0, "Acme_MSA")
-    assert parse_deal_value_from_filename("Acme_MSA_2026-04-24_v2.docx") == (None, "Acme_MSA_2026-04-24_v2")
-    assert parse_deal_value_from_filename("Section_9_Order_Form_100.docx") == (None, "Section_9_Order_Form_100")
+    assert parse_deal_value_from_filename("Acme_MSA_2026-04-24_v2.docx") == (
+        None,
+        "Acme_MSA_2026-04-24_v2",
+    )
+    assert parse_deal_value_from_filename("Section_9_Order_Form_100.docx") == (
+        None,
+        "Section_9_Order_Form_100",
+    )
     assert parse_deal_value_from_filename("$250k.docx") == (250000.0, "Contract")
 
     drive_root = tmp_path / "gdrive_val"
@@ -757,24 +784,22 @@ def test_parse_deal_value_from_filename_and_customer_ready_strip(tmp_path: Path)
 
         assert (drive_root / "for-legal-review" / "Acme_MSA_$250k_AI_v1.docx").exists()
         assert (drive_root / "ready-to-send" / "Acme_MSA_Customer_Ready.docx").exists()
-        assert not any(
-            "$250k" in p.name for p in (drive_root / "ready-to-send").iterdir()
-        )
+        assert not any("$250k" in p.name for p in (drive_root / "ready-to-send").iterdir())
 
         # Lawyer drops Acme_MSA_Lawyer_v2.docx (without $250k) -> matches & refreshes stripped Customer_Ready
         build_synthetic_docx(
             drive_root / "reviewed-by-legal" / "Acme_MSA_Lawyer_v2.docx",
             [
                 {"text": 'Between VendorCo ("Provider") and Acme ("Customer").'},
-                {"text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days."},
+                {
+                    "text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days."
+                },
             ],
         )
         rep2 = engine.sync_once()
         assert rep2.feedback_processed == 1
         assert rep2.prs_generated >= 1
         assert (drive_root / "ready-to-send" / "Acme_MSA_Customer_Ready.docx").exists()
-        assert not any(
-            "$250k" in p.name for p in (drive_root / "ready-to-send").iterdir()
-        )
+        assert not any("$250k" in p.name for p in (drive_root / "ready-to-send").iterdir())
     finally:
         db.close()

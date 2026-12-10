@@ -135,10 +135,7 @@ def _is_valid_section_token(
         has_punct_or_kw = (
             "." in matched_prefix
             or ")" in matched_prefix
-            or any(
-                k in matched_prefix.lower()
-                for k in ("article", "section", "clause")
-            )
+            or any(k in matched_prefix.lower() for k in ("article", "section", "clause"))
         )
         if "." not in sec and not has_punct_or_kw and not is_heading_style:
             first_word = (rest.split()[0].strip(".,;:%") if rest.split() else "").lower()
@@ -245,7 +242,7 @@ def parse_docx(path: str | Path) -> DocumentTree:
                     date=date,
                     text=ctext,
                     paragraph_index=None,
-                    is_internal=upper_c.startswith("[INTERNAL]") or upper_c.startswith("--- INTERNAL"),
+                    is_internal=upper_c.startswith(("[INTERNAL]", "--- INTERNAL")),
                 )
 
     body = doc_xml.find(f"{W}body")
@@ -319,7 +316,9 @@ def parse_docx(path: str | Path) -> DocumentTree:
             author = ins_el.attrib.get(f"{W}author", "")
             if author:
                 authors_set.add(author)
-            ins_text = "".join(_extract_run_text(r, deleted=False) for r in ins_el.findall(f".//{W}r"))
+            ins_text = "".join(
+                _extract_run_text(r, deleted=False) for r in ins_el.findall(f".//{W}r")
+            )
             tc = TrackedChange(
                 id=ins_el.attrib.get(f"{W}id", ""),
                 change_type="ins",

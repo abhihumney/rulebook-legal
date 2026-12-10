@@ -83,9 +83,7 @@ def test_env_example_matches_config_defaults() -> None:
     env_values = module._parse_env_example(REPO_ROOT)
     settings = RulebookSettings(_env_file=None)
     assert env_values["RULEBOOK_REASONING_EFFORT"] == settings.reasoning_effort
-    assert env_values["RULEBOOK_OPENROUTER_MAX_TOKENS"] == str(
-        settings.openrouter_max_tokens
-    )
+    assert env_values["RULEBOOK_OPENROUTER_MAX_TOKENS"] == str(settings.openrouter_max_tokens)
 
 
 def test_new_playbook_defaults_to_package_version() -> None:

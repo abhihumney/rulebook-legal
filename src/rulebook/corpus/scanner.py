@@ -29,9 +29,7 @@ MONTH_MAP = {
 
 YMD_RE = re.compile(r"(?<!\d)(20\d{2})[.\-_](\d{1,2})[.\-_](\d{1,2})(?!\d)")
 NUMERIC_DMY_MDY_RE = re.compile(r"(?<!\d)(\d{1,2})[.\-_](\d{1,2})[.\-_](20\d{2}|\d{2})(?!\d)")
-NAMED_MONTH_RE = re.compile(
-    r"(?<!\d)(\d{1,2})[.\-_]([A-Za-z]{3,9})[.\-_](20\d{2}|\d{2})(?!\d)"
-)
+NAMED_MONTH_RE = re.compile(r"(?<!\d)(\d{1,2})[.\-_]([A-Za-z]{3,9})[.\-_](20\d{2}|\d{2})(?!\d)")
 
 
 def parse_date_from_filename(filename: str) -> str | None:
@@ -60,9 +58,7 @@ def parse_date_from_filename(filename: str) -> str | None:
         # Disambiguate MM.DD vs DD.MM
         if a > 12 and 1 <= b <= 12:
             mo, d = b, a
-        elif b > 12 and 1 <= a <= 12:
-            mo, d = a, b
-        elif 1 <= a <= 12 and 1 <= b <= 31:
+        elif b > 12 and 1 <= a <= 12 or 1 <= a <= 12 and 1 <= b <= 31:
             mo, d = a, b
         else:
             continue
@@ -85,7 +81,10 @@ def _classify_file(
             return DealFileRole.ADDENDUM
         return DealFileRole.EXECUTED_PDF
 
-    if any(k in low for k in ("redundant", "annex", "baa ", "dpa", "addendum")) and "saas agreement" not in low:
+    if (
+        any(k in low for k in ("redundant", "annex", "baa ", "dpa", "addendum"))
+        and "saas agreement" not in low
+    ):
         return DealFileRole.ADDENDUM
 
     if "final" in low or ("clean" in low and tracked_count == 0 and "6.9.25" not in low):
@@ -105,8 +104,10 @@ def _classify_file(
     if any(k in low for k in our_markers):
         return DealFileRole.OUR_REDLINE
 
-    if tracked_count == 0 and comment_count == 0 and not any(
-        k in low for k in ("redline", "edit", "comment", "rh ")
+    if (
+        tracked_count == 0
+        and comment_count == 0
+        and not any(k in low for k in ("redline", "edit", "comment", "rh "))
     ):
         return DealFileRole.INITIAL_V0
 
@@ -114,7 +115,11 @@ def _classify_file(
         return DealFileRole.COUNTERPARTY_REDLINE
 
     if tracked_count > 0 or comment_count > 0 or "redline" in low or "edit" in low:
-        return DealFileRole.OUR_REDLINE if paper_type == "customer_paper" else DealFileRole.COUNTERPARTY_REDLINE
+        return (
+            DealFileRole.OUR_REDLINE
+            if paper_type == "customer_paper"
+            else DealFileRole.COUNTERPARTY_REDLINE
+        )
 
     return DealFileRole.UNKNOWN
 

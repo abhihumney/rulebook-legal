@@ -28,7 +28,9 @@ def test_scan_corpus_groups_customer_and_our_paper_triplets(tmp_path: Path) -> N
         cust_deal / "Acme SaaS Agreement (Vendor Redline 10-22-25).docx",
         [{"text": "1. Scope revised."}],
     )
-    build_synthetic_docx(cust_deal / "Acme SaaS Agreement FINAL.docx", [{"text": "1. Scope final."}])
+    build_synthetic_docx(
+        cust_deal / "Acme SaaS Agreement FINAL.docx", [{"text": "1. Scope final."}]
+    )
 
     triplets = scan_corpus(tmp_path)
     assert len(triplets) == 1
@@ -42,9 +44,19 @@ def test_scan_corpus_groups_customer_and_our_paper_triplets(tmp_path: Path) -> N
 
 def test_auto_detect_authors_exclude_deals_and_benchmark(tmp_path: Path) -> None:
     triplets = [
-        DealTriplet(deal_name="DealA", paper_type="customer_paper", all_authors=["Alice Counsel", "Counterparty1"]),
-        DealTriplet(deal_name="DealB", paper_type="our_paper", all_authors=["Alice Counsel", "Author", "Counterparty2"]),
-        DealTriplet(deal_name="HoldoutDeal", paper_type="customer_paper", all_authors=["Bob Holdout"]),
+        DealTriplet(
+            deal_name="DealA",
+            paper_type="customer_paper",
+            all_authors=["Alice Counsel", "Counterparty1"],
+        ),
+        DealTriplet(
+            deal_name="DealB",
+            paper_type="our_paper",
+            all_authors=["Alice Counsel", "Author", "Counterparty2"],
+        ),
+        DealTriplet(
+            deal_name="HoldoutDeal", paper_type="customer_paper", all_authors=["Bob Holdout"]
+        ),
     ]
     detected = auto_detect_internal_authors(triplets, min_deals=2)
     assert detected == {"Alice Counsel"}
@@ -56,8 +68,12 @@ def test_auto_detect_authors_exclude_deals_and_benchmark(tmp_path: Path) -> None
     build_synthetic_docx(
         v0,
         [
-            {"text": "2. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of receipt."},
-            {"text": "9. Limitation of Liability. Provider's aggregate liability shall be unlimited under this Agreement."},
+            {
+                "text": "2. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of receipt."
+            },
+            {
+                "text": "9. Limitation of Liability. Provider's aggregate liability shall be unlimited under this Agreement."
+            },
         ],
     )
     apply_surgical_redlines(

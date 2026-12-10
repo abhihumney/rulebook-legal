@@ -9,6 +9,7 @@ import sys
 import threading
 import warnings
 from collections.abc import Callable
+from contextlib import suppress
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -18,7 +19,6 @@ from rulebook.corpus.templates import (
     match_document_to_templates,
 )
 from rulebook.corpus.trajectory import (
-    classify_clause_topic,
     classify_clause_topics,
     split_inline_lead_in_and_body,
 )
@@ -222,7 +222,9 @@ def _format_plain_precedents(precedents: list[PrecedentRef], rule: PlaybookRule)
                 "conceded": "conceded on deal",
                 "silent_accept": "accepted as written",
             }
-            parts.append(f"{' '.join(label_bits)} ({heading}) - {outcome_map.get(pr.outcome, pr.outcome)}")
+            parts.append(
+                f"{' '.join(label_bits)} ({heading}) - {outcome_map.get(pr.outcome, pr.outcome)}"
+            )
     return "; ".join(parts)
 
 
@@ -287,12 +289,7 @@ def _fix_span_boundary_spacing(
             repl = orig[s_word:s_ws] + repl
             s = s_word
 
-    if (
-        s > 0
-        and orig[s - 1].isspace()
-        and not repl
-        and (e == len(orig) or orig[e] in ",;:.!?)")
-    ):
+    if s > 0 and orig[s - 1].isspace() and not repl and (e == len(orig) or orig[e] in ",;:.!?)"):
         s_ws = s
         while s_ws > 0 and orig[s_ws - 1].isspace():
             s_ws -= 1
@@ -307,12 +304,7 @@ def _fix_span_boundary_spacing(
     if repl.endswith(" ") and e < len(orig) and orig[e] in ",;:.!?)":
         repl = repl.rstrip()
 
-    if (
-        s > 0
-        and (orig[s - 1].isalnum() or orig[s - 1] in ")]}")
-        and repl
-        and repl[0].isalnum()
-    ):
+    if s > 0 and (orig[s - 1].isalnum() or orig[s - 1] in ")]}") and repl and repl[0].isalnum():
         s_word = s
         while s_word > 0 and not orig[s_word - 1].isspace():
             s_word -= 1
@@ -321,12 +313,7 @@ def _fix_span_boundary_spacing(
         s = s_word
         e = s + len(target_span)
 
-    if (
-        e < len(orig)
-        and repl
-        and repl[-1].isalnum()
-        and orig[e].isalnum()
-    ):
+    if e < len(orig) and repl and repl[-1].isalnum() and orig[e].isalnum():
         e_word = e
         while e_word < len(orig) and not orig[e_word].isspace():
             e_word += 1
@@ -467,7 +454,11 @@ def _format_internal_comment(
     why = eval_resp.internal_why.strip()
     if not why:
         bullets = [b.strip() for b in eval_resp.internal_bullets if b.strip()]
-        why = "; ".join(bullets[:2]) if bullets else f"{rule.title}: aligns clause with {rule.preferred_position[:140]}"
+        why = (
+            "; ".join(bullets[:2])
+            if bullets
+            else f"{rule.title}: aligns clause with {rule.preferred_position[:140]}"
+        )
     # Clean any accidental snake_case rule_id, section sign, or em-dash
     why = _clean_banned_chars(why.replace(rule.clause_id, rule.title))
 
@@ -485,7 +476,7 @@ def _format_internal_comment(
                 pattern = re.compile(rf"\b{re.escape(pr.deal_id)}\b", re.IGNORECASE)
                 m = pattern.search(past)
                 if m:
-                    past = f"{past[:m.start()]}[{m.group(0)}]({url}){past[m.end():]}"
+                    past = f"{past[: m.start()]}[{m.group(0)}]({url}){past[m.end() :]}"
                 else:
                     unmatched_links.append(f"[{pr.deal_id}]({url})")
             if unmatched_links:
@@ -498,9 +489,7 @@ def _format_internal_comment(
     return "\n".join(lines)
 
 
-def _global_consistency_warnings(
-    edits: list[SurgicalEdit], graph: ContractGraph
-) -> dict[int, str]:
+def _global_consistency_warnings(edits: list[SurgicalEdit], graph: ContractGraph) -> dict[int, str]:
     """Verify proposed edits do not introduce dangling Section references."""
     warnings_map: dict[int, str] = {}
     if not graph.section_map:
@@ -554,7 +543,7 @@ def _classify_batch_error(exc: Exception) -> tuple[str, str, bool]:
                     detail_msg = str(err_obj["message"]).strip()[:500]
                 elif body_json.get("detail"):
                     detail_msg = str(body_json["detail"]).strip()[:500]
-        except Exception:
+        except Exception:  # noqa: BLE001 - best effort error detail extraction; fall back to the raw response text
             raw_txt = getattr(resp, "text", "")
             if isinstance(raw_txt, str) and raw_txt.strip():
                 detail_msg = raw_txt.strip()[:500]
@@ -571,9 +560,7 @@ def _classify_batch_error(exc: Exception) -> tuple[str, str, bool]:
     return "error", (str(exc).strip()[:500] or exc.__class__.__name__), False
 
 
-def _is_heading_only_edit(
-    original_text: str, target_span: str, replacement_span: str
-) -> bool:
+def _is_heading_only_edit(original_text: str, target_span: str, replacement_span: str) -> bool:
     """Return True if an edit alters only the inline lead-in heading while leaving body intact."""
     if not target_span:
         return False
@@ -587,9 +574,7 @@ def _is_heading_only_edit(
     return accepted.strip() == orig_body.strip()
 
 
-def _adjacent_table_excerpt(
-    doc: DocumentTree, p_index: int, max_chars: int = 900
-) -> str:
+def _adjacent_table_excerpt(doc: DocumentTree, p_index: int, max_chars: int = 900) -> str:
     """Extract compact excerpt of an immediately following table within the same section."""
     if p_index < 0 or p_index >= len(doc.paragraphs):
         return ""
@@ -607,7 +592,12 @@ def _adjacent_table_excerpt(
             if not txt and (not nxt.section_number or nxt.section_number == anchor_sec):
                 continue
             break
-        if not started_table and anchor_sec and nxt.section_number and nxt.section_number != anchor_sec:
+        if (
+            not started_table
+            and anchor_sec
+            and nxt.section_number
+            and nxt.section_number != anchor_sec
+        ):
             break
         started_table = True
         if txt:
@@ -641,7 +631,12 @@ def _adjacent_table_cells(
             if not txt and (not nxt.section_number or nxt.section_number == anchor_sec):
                 continue
             break
-        if not started_table and anchor_sec and nxt.section_number and nxt.section_number != anchor_sec:
+        if (
+            not started_table
+            and anchor_sec
+            and nxt.section_number
+            and nxt.section_number != anchor_sec
+        ):
             break
         started_table = True
         if txt:
@@ -780,7 +775,10 @@ def _extract_our_notice_email_from_doc(
                 score += 4
             elif em_l.startswith(("privacy@", "security@", "csoc@", "soc@", "esg@", "support@")):
                 score -= 5
-            if score > best_score and (mentions_us or (in_notices and em_l.startswith(("legal@", "contracts@", "notices@")))):
+            if score > best_score and (
+                mentions_us
+                or (in_notices and em_l.startswith(("legal@", "contracts@", "notices@")))
+            ):
                 best_score = score
                 best_email = email
 
@@ -838,7 +836,8 @@ def _enforce_party_labels(
             (
                 lbl.strip()
                 for lbl in party_map.counterparty_labels
-                if lbl.strip() and lbl.strip().lower() not in {"customer", "client", "buyer", "company"}
+                if lbl.strip()
+                and lbl.strip().lower() not in {"customer", "client", "buyer", "company"}
             ),
             "",
         )
@@ -865,7 +864,11 @@ def _enforce_party_labels(
         orig = para_texts.get(edit.paragraph_index, "")
         updated = edit.replacement_span
 
-        if cp_primary and not re.search(r"\bCustomers?\b", orig) and not re.search(r"\bCustomers?\b", edit.target_span):
+        if (
+            cp_primary
+            and not re.search(r"\bCustomers?\b", orig)
+            and not re.search(r"\bCustomers?\b", edit.target_span)
+        ):
             updated = re.sub(
                 r"\bCustomer('s|s')?\b",
                 lambda m: f"{cp_primary}{m.group(1) or ''}",
@@ -874,7 +877,9 @@ def _enforce_party_labels(
 
         if us_primary:
             for gen in ("Vendor", "Supplier"):
-                if not re.search(rf"\b{gen}\b", orig) and not re.search(rf"\b{gen}\b", edit.target_span):
+                if not re.search(rf"\b{gen}\b", orig) and not re.search(
+                    rf"\b{gen}\b", edit.target_span
+                ):
                     updated = re.sub(
                         rf"\b{gen}('s|s')?\b",
                         lambda m: f"{us_primary}{m.group(1) or ''}",
@@ -938,9 +943,7 @@ def _flag_bracket_placeholders(edits: list[SurgicalEdit]) -> None:
         ]
         if placeholders:
             uniq = ", ".join(dict.fromkeys(placeholders))
-            warn_line = (
-                f"• Action needed: Fill in bracketed placeholder ({uniq}) before sending."
-            )
+            warn_line = f"• Action needed: Fill in bracketed placeholder ({uniq}) before sending."
             if warn_line not in edit.internal_comment:
                 edit.internal_comment = (
                     f"{edit.internal_comment}\n{warn_line}".strip()
@@ -962,8 +965,7 @@ def _reconcile_multi_rule_edits(
     ]
 
     para_texts = {
-        p.index: (p.text_accepted.strip() or p.text_original.strip())
-        for p in doc.paragraphs
+        p.index: (p.text_accepted.strip() or p.text_original.strip()) for p in doc.paragraphs
     }
     by_para: dict[int, list[SurgicalEdit]] = {}
     for edit in candidate_edits:
@@ -991,8 +993,7 @@ def _reconcile_multi_rule_edits(
         valid_spans = [(s, e, ed) for s, e, ed in with_offsets if s >= 0]
         valid_spans.sort(key=lambda item: (item[0], item[1]))
         all_disjoint = len(valid_spans) == len(group) and all(
-            valid_spans[i][1] <= valid_spans[i + 1][0]
-            for i in range(len(valid_spans) - 1)
+            valid_spans[i][1] <= valid_spans[i + 1][0] for i in range(len(valid_spans) - 1)
         )
         if all_disjoint:
             reconciled.extend(ed for _, _, ed in valid_spans)
@@ -1013,7 +1014,9 @@ def _reconcile_multi_rule_edits(
         merged_why_lines = [primary.internal_comment] if primary.internal_comment else []
         for sec in secondaries:
             if sec.internal_comment and sec.internal_comment not in merged_why_lines:
-                merged_why_lines.append(f"[{sec.clause_id.replace('_', ' ').title()}] {sec.internal_comment}")
+                merged_why_lines.append(
+                    f"[{sec.clause_id.replace('_', ' ').title()}] {sec.internal_comment}"
+                )
         combined_internal = "\n".join(merged_why_lines).strip()
 
         actionable_with_spans = [e for e in group_sorted if e.target_span and e.target_span in orig]
@@ -1051,7 +1054,7 @@ def _reconcile_multi_rule_edits(
                     primary.diff_ratio = compute_word_diff_ratio(orig, new_acc)
                     if rec_resp.external_rationale.strip():
                         primary.external_comment = _clean_banned_chars(rec_resp.external_rationale)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - reconciliation is skipped with a warning; the original edits are kept
                 warnings.warn(f"Multi-rule edit reconciliation skipped for p{p_idx}: {exc}")
 
         primary.internal_comment = combined_internal
@@ -1083,7 +1086,11 @@ def _resolve_qa_revision_spans(
 
     # Case 1: New span encloses old span -> verify it didn't silently revert old edit.
     if new_s <= old_s and new_e >= old_e:
-        if len(old_target) >= 25 and old_target in new_r and (not old_repl or old_repl not in new_r):
+        if (
+            len(old_target) >= 25
+            and old_target in new_r
+            and (not old_repl or old_repl not in new_r)
+        ):
             return None
         return new_t, new_r
 
@@ -1227,16 +1234,20 @@ def _review_accepted_readability(
     if doc is not None:
         edit_by_para = {e.paragraph_index: e for _, e in indexed_actionable}
         for p_node in doc.paragraphs:
-            orig_t = para_texts.get(p_node.index, (p_node.text_accepted or p_node.text_original).strip())
+            orig_t = para_texts.get(
+                p_node.index, (p_node.text_accepted or p_node.text_original).strip()
+            )
             ed_for_p = edit_by_para.get(p_node.index)
             accepted_by_idx[p_node.index] = (
-                _simulate_accepted_paragraph(orig_t, ed_for_p.target_span, ed_for_p.replacement_span)
+                _simulate_accepted_paragraph(
+                    orig_t, ed_for_p.target_span, ed_for_p.replacement_span
+                )
                 if ed_for_p is not None
                 else orig_t
             )
 
     def _run_qa_chunk(
-        chunk: list[tuple[int, SurgicalEdit]]
+        chunk: list[tuple[int, SurgicalEdit]],
     ) -> list[tuple[SurgicalEdit, _ReadabilityRevision]]:
         by_edit_idx = {edit_idx: e for edit_idx, e in chunk}
         by_para_idx: dict[int, SurgicalEdit] = {}
@@ -1280,11 +1291,7 @@ def _review_accepted_readability(
         )
         matched: list[tuple[SurgicalEdit, _ReadabilityRevision]] = []
         for rev in resp.revisions:
-            ed = (
-                by_edit_idx.get(rev.edit_index)
-                if rev.edit_index is not None
-                else None
-            )
+            ed = by_edit_idx.get(rev.edit_index) if rev.edit_index is not None else None
             if ed is None:
                 ed = by_para_idx.get(rev.paragraph_index)
             if ed is not None:
@@ -1297,7 +1304,7 @@ def _review_accepted_readability(
         for idx_qa, ch in enumerate(chunks, start=1):
             try:
                 all_revisions.extend(_run_qa_chunk(ch))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - readability QA chunk skipped with a warning; other chunks still apply
                 warnings.warn(f"Readability QA chunk skipped due to error: {exc}")
             if on_chunk_done is not None:
                 on_chunk_done(idx_qa, total_qa)
@@ -1305,17 +1312,19 @@ def _review_accepted_readability(
         qa_done = 1
         try:
             all_revisions.extend(_run_qa_chunk(chunks[0]))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - readability QA chunk skipped with a warning; other chunks still apply
             warnings.warn(f"Readability QA chunk skipped due to error: {exc}")
         if on_chunk_done is not None:
             on_chunk_done(qa_done, total_qa)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, max(1, len(chunks) - 1))) as pool:
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(6, max(1, len(chunks) - 1))
+        ) as pool:
             futs = [pool.submit(_run_qa_chunk, ch) for ch in chunks[1:]]
             for fut in concurrent.futures.as_completed(futs):
                 qa_done += 1
                 try:
                     all_revisions.extend(fut.result())
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - readability QA chunk skipped with a warning; other chunks still apply
                     warnings.warn(f"Readability QA chunk skipped due to error: {exc}")
                 if on_chunk_done is not None:
                     on_chunk_done(qa_done, total_qa)
@@ -1373,7 +1382,7 @@ def _is_mid_sentence_split(prev_p: ParagraphNode, next_p: ParagraphNode) -> bool
     if not prev_t or not next_t:
         return False
     return next_t[0].islower() or not prev_t.rstrip().endswith(
-        (".", ";", ":", "?", "!", ")", "\"", "'")
+        (".", ";", ":", "?", "!", ")", '"', "'")
     )
 
 
@@ -1582,8 +1591,10 @@ def _verify_numeric_and_logical_invariants(
         if not acc_p or not acc_next:
             continue
         orig_p = para_texts.get(p.index, (p.text_accepted or p.text_original).strip()).rstrip()
-        orig_next = para_texts.get(next_p.index, (next_p.text_accepted or next_p.text_original).strip()).lstrip()
-        orig_p_incomplete = not orig_p.endswith((".", ";", ":", "?", "!", ")", "\"", "'"))
+        orig_next = para_texts.get(
+            next_p.index, (next_p.text_accepted or next_p.text_original).strip()
+        ).lstrip()
+        orig_p_incomplete = not orig_p.endswith((".", ";", ":", "?", "!", ")", '"', "'"))
 
         lowercase_break = acc_p.endswith((".", "!", "?")) and acc_next[0].islower()
         unedited_second_half_orphan = (
@@ -1689,12 +1700,8 @@ def _collect_unedited_related_clauses(
             priority = 0
         elif p.index in linked_indices or (escrow_edited and "escrow" in txt.lower()):
             priority = 1
-        elif (
-            (maj and maj in edited_majors and maj != "1" and not is_def_heading)
-            or (
-                sec.startswith(("S", "Schedule", "Exhibit"))
-                and bool(topics_for_p & edited_topics)
-            )
+        elif (maj and maj in edited_majors and maj != "1" and not is_def_heading) or (
+            sec.startswith(("S", "Schedule", "Exhibit")) and bool(topics_for_p & edited_topics)
         ):
             priority = 2
         elif maj and maj in edited_majors:
@@ -1715,7 +1722,8 @@ def _resolve_cross_section_contradictions(
     party_map: PartyRoleMap | None = None,
     graph: ContractGraph | None = None,
     untouched_favorable: list[UntouchedClauseNote] | None = None,
-    grouped_paragraphs: dict[str, tuple[PlaybookRule, list[tuple[ParagraphNode, str]]]] | None = None,
+    grouped_paragraphs: dict[str, tuple[PlaybookRule, list[tuple[ParagraphNode, str]]]]
+    | None = None,
 ) -> int:
     """Audit redlined + related unedited clauses together to resolve cross-section contradictions."""
     indexed_actionable = [
@@ -1731,16 +1739,18 @@ def _resolve_cross_section_contradictions(
     unedited_related = _collect_unedited_related_clauses(
         candidate_edits, untouched_favorable, doc, graph, grouped_paragraphs
     )
-    invariant_violations = _verify_numeric_and_logical_invariants(
-        candidate_edits, para_texts, doc
-    )
+    invariant_violations = _verify_numeric_and_logical_invariants(candidate_edits, para_texts, doc)
     if invariant_violations:
         existing_u = {p.index for p, _, _ in unedited_related}
         para_by_idx_all = {p.index: p for p in doc.paragraphs}
         edited_idx_set = {e.paragraph_index for e in candidate_edits}
         for v in invariant_violations:
             for pidx in v.get("paragraph_indices", []):  # type: ignore[union-attr]
-                if pidx not in edited_idx_set and pidx not in existing_u and pidx in para_by_idx_all:
+                if (
+                    pidx not in edited_idx_set
+                    and pidx not in existing_u
+                    and pidx in para_by_idx_all
+                ):
                     unedited_related.append((para_by_idx_all[pidx], "general", 0))
                     existing_u.add(pidx)
 
@@ -1852,7 +1862,7 @@ def _resolve_cross_section_contradictions(
             _CrossSectionAuditResponse,
             reasoning_effort=_stage_effort(llm_client, "cross_section_qa"),
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - cross-section pass skipped with a warning; pre-audit edits are kept
         warnings.warn(f"Cross-section consistency pass skipped due to error: {exc}")
         return 0
 
@@ -1895,9 +1905,7 @@ def _resolve_cross_section_contradictions(
             note = f"• Cross-section consistency fix: {rev.fix_reason.strip()}"
             if note not in edit.internal_comment:
                 edit.internal_comment = (
-                    f"{edit.internal_comment}\n{note}".strip()
-                    if edit.internal_comment
-                    else note
+                    f"{edit.internal_comment}\n{note}".strip() if edit.internal_comment else note
                 )
         resolved += 1
 
@@ -1916,7 +1924,25 @@ def _resolve_cross_section_contradictions(
         new_repl = _clean_replacement_spacing(_clean_banned_chars(ne.replacement_span))
         if not new_target or new_target not in orig_u or new_target == new_repl:
             continue
-        if _is_heading_only_edit(orig_u, new_target, new_repl):
+        lead_part, body_part = split_inline_lead_in_and_body(orig_u)
+        is_standalone_banner = (
+            not p_node.is_table_cell
+            and len(orig_u) < 120
+            and (
+                not lead_part
+                or (
+                    len(body_part) < 90
+                    and bool(
+                        re.match(
+                            r"^(?:EXHIBIT|SCHEDULE|SECTION|ARTICLE|APPENDIX|ATTACHMENT|ANNEX)\b",
+                            orig_u.strip(),
+                            re.IGNORECASE,
+                        )
+                    )
+                )
+            )
+        )
+        if not is_standalone_banner and _is_heading_only_edit(orig_u, new_target, new_repl):
             continue
         new_acc = _simulate_accepted_paragraph(orig_u, new_target, new_repl).strip()
         if not new_acc and not is_standalone_banner:
@@ -2105,7 +2131,7 @@ def _full_document_partner_audit(
         "4. STALE REFERENCES, ORPHANED BANNERS & CONTRADICTORY HEADINGS: Remove leftover references to deleted concepts (e.g., "
         "'escrow verification' after source code escrow was removed, 'Business Day' state holiday drift after changing "
         "governing law state, or terminated sections in survival lists), "
-        "delete (using `replacement_span: \"\"`) or mark `[Intentionally Omitted]` any orphaned standalone Exhibit/Schedule "
+        'delete (using `replacement_span: ""`) or mark `[Intentionally Omitted]` any orphaned standalone Exhibit/Schedule '
         "header banner whose entire body of clauses has been deleted, and update contradictory top-level article banners "
         "(e.g., 'SECTION 3. FEES, ACCEPTANCE-GATED INVOICING...') to match the edited sections.\n"
         "5. PRESERVE EXISTING REDLINES: Any revision in `revisions` for an `edit_index` REPLACES that edit's "
@@ -2147,7 +2173,7 @@ def _full_document_partner_audit(
         if e.disposition != ClauseDisposition.MISSING_REQUIRED_CLAUSE and e.target_span
     }
     by_para_idx: dict[int, SurgicalEdit] = {}
-    for _, e in by_edit_idx.items():
+    for e in by_edit_idx.values():
         by_para_idx.setdefault(e.paragraph_index, e)
 
     resolved = 0
@@ -2184,9 +2210,7 @@ def _full_document_partner_audit(
             note = f"• Partner pre-send audit fix: {rev.fix_reason.strip()}"
             if note not in edit.internal_comment:
                 edit.internal_comment = (
-                    f"{edit.internal_comment}\n{note}".strip()
-                    if edit.internal_comment
-                    else note
+                    f"{edit.internal_comment}\n{note}".strip() if edit.internal_comment else note
                 )
         resolved += 1
 
@@ -2383,7 +2407,7 @@ def _semantic_route_document(
         for idx_tr, ch in enumerate(chunks, start=1):
             try:
                 all_assignments.extend(_run_chunk(ch))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - semantic triage chunk skipped with a warning; other chunks still assign
                 warnings.warn(f"Semantic triage chunk skipped due to error: {exc}")
             if on_chunk_done is not None:
                 on_chunk_done(idx_tr, total_tr)
@@ -2391,17 +2415,19 @@ def _semantic_route_document(
         tr_done = 1
         try:
             all_assignments.extend(_run_chunk(chunks[0]))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - semantic triage chunk skipped with a warning; other chunks still assign
             warnings.warn(f"Semantic triage chunk skipped due to error: {exc}")
         if on_chunk_done is not None:
             on_chunk_done(tr_done, total_tr)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, max(1, len(chunks) - 1))) as pool:
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(6, max(1, len(chunks) - 1))
+        ) as pool:
             futs = [pool.submit(_run_chunk, ch) for ch in chunks[1:]]
             for fut in concurrent.futures.as_completed(futs):
                 tr_done += 1
                 try:
                     all_assignments.extend(fut.result())
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - semantic triage chunk skipped with a warning; other chunks still assign
                     warnings.warn(f"Semantic triage chunk skipped due to error: {exc}")
                 if on_chunk_done is not None:
                     on_chunk_done(tr_done, total_tr)
@@ -2479,19 +2505,21 @@ def _triage_unmatched_paragraphs(
         for idx_tr, ch in enumerate(chunks, start=1):
             try:
                 assignments.update(_run_chunk(ch))
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - semantic triage chunk skipped with a warning; other chunks still assign
                 warnings.warn(f"Semantic triage chunk skipped due to error: {exc}")
             if on_chunk_done is not None:
                 on_chunk_done(idx_tr, total_tr)
     else:
         tr_done = 0
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, max(1, len(chunks) - 1))) as pool:
+        with concurrent.futures.ThreadPoolExecutor(
+            max_workers=min(6, max(1, len(chunks) - 1))
+        ) as pool:
             futs = [pool.submit(_run_chunk, ch) for ch in chunks]
             for fut in concurrent.futures.as_completed(futs):
                 tr_done += 1
                 try:
                     assignments.update(fut.result())
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - semantic triage chunk skipped with a warning; other chunks still assign
                     warnings.warn(f"Semantic triage chunk skipped due to error: {exc}")
                 if on_chunk_done is not None:
                     on_chunk_done(tr_done, total_tr)
@@ -2574,8 +2602,7 @@ def _compact_clause_item(
             for tc in (cp_tcs or [])[:10]
         ]
         item["counterparty_comments"] = [
-            {"author": c.author, "text": c.text[:250]}
-            for c in (cp_comments or [])[:5]
+            {"author": c.author, "text": c.text[:250]} for c in (cp_comments or [])[:5]
         ]
     return item
 
@@ -2613,17 +2640,16 @@ def review_document(
             return
         clamped = max(0, min(99, int(pct)))
         with _prog_lock:
-            if clamped < _last_pct:
-                clamped = _last_pct
+            clamped = max(clamped, _last_pct)
             _last_pct = clamped
-        try:
+        with suppress(Exception):
             progress_callback(clamped, stage)
-        except Exception:
-            pass
 
     role: Literal["vendor", "customer"] = our_role or playbook.our_role
     active_profile: CompanyProfile | None = (
-        company_profile if company_profile is not None else (db.get_company_profile() if db is not None else None)
+        company_profile
+        if company_profile is not None
+        else (db.get_company_profile() if db is not None else None)
     )
     compact_profile = _compact_company_profile(active_profile)
     get_primary_usage = getattr(llm_client, "get_usage", None)
@@ -2642,7 +2668,9 @@ def review_document(
     graph: ContractGraph = build_contract_graph(doc, our_role=role, llm_client=llm_client)
     _report(18, "Matching templates & routing clauses…")
 
-    active_templates = templates if templates is not None else (db.list_templates() if db is not None else [])
+    active_templates = (
+        templates if templates is not None else (db.list_templates() if db is not None else [])
+    )
     matched_tpl, tpl_sim = match_document_to_templates(doc, active_templates)
 
     resolved_paper_type: Literal["customer_paper", "our_paper"]
@@ -2805,7 +2833,9 @@ def review_document(
     )
 
     rules_by_id = {r.clause_id: r for r in playbook.rules}
-    our_authors_norm = {a.strip().lower() for a in our_authors if a.strip()} if our_authors else None
+    our_authors_norm = (
+        {a.strip().lower() for a in our_authors if a.strip()} if our_authors else None
+    )
 
     # Group substantive clauses by matched PlaybookRule on main thread.
     grouped_paragraphs: dict[str, tuple[PlaybookRule, list[tuple[ParagraphNode, str]]]] = {}
@@ -3045,22 +3075,20 @@ def review_document(
         grouped_paragraphs = sampled
 
     # Build topic batches (max 8 clauses per batch) and pre-fetch precedents on main thread.
-    batches: list[tuple[PlaybookRule, list[PrecedentRef], list[tuple[ParagraphNode, str, dict[str, object]]]]] = []
+    batches: list[
+        tuple[PlaybookRule, list[PrecedentRef], list[tuple[ParagraphNode, str, dict[str, object]]]]
+    ] = []
     chunk_size = 8
     for clause_id, (rule, p_list) in grouped_paragraphs.items():
         combined_sample = " ".join(t[:200] for _, t in p_list[:5])
         precedents = (
-            db.search_precedents(clause_id, combined_sample, limit=3)
-            if db is not None
-            else []
+            db.search_precedents(clause_id, combined_sample, limit=3) if db is not None else []
         )
         if not precedents:
             precedents = list(rule.precedents[:3])
         else:
             rule_prec_by_deal = {
-                rp.deal_id.strip().lower(): rp
-                for rp in rule.precedents
-                if rp.source_file
+                rp.deal_id.strip().lower(): rp for rp in rule.precedents if rp.source_file
             }
             for pr in precedents:
                 if not pr.source_file:
@@ -3102,7 +3130,11 @@ def review_document(
         is_hdr = (
             "heading" in (p.style_name or "").lower()
             or "title" in (p.style_name or "").lower()
-            or bool(re.match(r"^(?:SECTION|ARTICLE|EXHIBIT|SCHEDULE|APPENDIX|ANNEX)\b", p_txt, re.IGNORECASE))
+            or bool(
+                re.match(
+                    r"^(?:SECTION|ARTICLE|EXHIBIT|SCHEDULE|APPENDIX|ANNEX)\b", p_txt, re.IGNORECASE
+                )
+            )
         )
         if is_hdr and p_txt not in seen_outline:
             seen_outline.add(p_txt)
@@ -3126,7 +3158,9 @@ def review_document(
     shared_batch_prefix = json.dumps(shared_prefix_obj, indent=2)
 
     def _evaluate_batch(
-        batch: tuple[PlaybookRule, list[PrecedentRef], list[tuple[ParagraphNode, str, dict[str, object]]]]
+        batch: tuple[
+            PlaybookRule, list[PrecedentRef], list[tuple[ParagraphNode, str, dict[str, object]]]
+        ],
     ) -> tuple[str, int, list[SurgicalEdit], list[UntouchedClauseNote]]:
         if fatal_abort.is_set():
             raise _BatchAbortedError(
@@ -3186,7 +3220,11 @@ def review_document(
             target_span = ev.target_span.strip()
             replacement_span = _clean_replacement_spacing(_clean_banned_chars(ev.replacement_span))
             if not target_span or target_span not in text:
-                if replacement_span and len(text) > 150 and len(replacement_span) < 0.55 * len(text):
+                if (
+                    replacement_span
+                    and len(text) > 150
+                    and len(replacement_span) < 0.55 * len(text)
+                ):
                     locate_prompt = (
                         "Return the EXACT substring target_span from the original clause that should be "
                         "replaced by replacement_span.\n\n"
@@ -3276,7 +3314,9 @@ def review_document(
             pending_candidates[idx0]["replacement_span"] = nr
             pending_candidates[idx0]["diff_ratio"] = nratio
         elif len(tighten_indices) > 1:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(tighten_indices))) as t_pool:
+            with concurrent.futures.ThreadPoolExecutor(
+                max_workers=min(4, len(tighten_indices))
+            ) as t_pool:
                 t_futs = {
                     t_pool.submit(_tighten_candidate, pending_candidates[idx]): idx
                     for idx in tighten_indices
@@ -3341,9 +3381,7 @@ def review_document(
                     target_span = ""
                     replacement_span = ""
                     diff_ratio = 0.0
-                    extra_heading_note = (
-                        "Walk-away clause flagged for lawyer review (comment-only; manual operative body edit needed)."
-                    )
+                    extra_heading_note = "Walk-away clause flagged for lawyer review (comment-only; manual operative body edit needed)."
                 else:
                     continue
 
@@ -3415,10 +3453,8 @@ def review_document(
         completed_batches += 1
         candidate_edits.extend(b_edits)
         if on_batch_edits is not None and b_edits:
-            try:
+            with suppress(Exception):
                 on_batch_edits(list(b_edits))
-            except Exception:
-                pass
         untouched_favorable.extend(b_fav)
         print(
             f"  [{done_num}/{total_batches}] {cid} ({n_clauses} clauses) -> "
@@ -3434,7 +3470,7 @@ def review_document(
             try:
                 cid, n_clauses, b_edits, b_fav = _evaluate_batch(b)
                 _emit_batch_success(idx, cid, n_clauses, b_edits, b_fav)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - batch failure is recorded in failed_batches with a warning, not propagated
                 if isinstance(exc, _BatchAbortedError):
                     code, msg, is_fatal = exc.code, exc.message, True
                 else:
@@ -3471,7 +3507,9 @@ def review_document(
             [b for i, b in enumerate(batches) if i not in warmup_set],
             key=lambda b: (
                 _lpt_rank.get(
-                    (_stage_effort(llm_client, "batch_eval", clause_id=b[0].clause_id) or "").lower(),
+                    (
+                        _stage_effort(llm_client, "batch_eval", clause_id=b[0].clause_id) or ""
+                    ).lower(),
                     3,
                 ),
                 len(b[2]),
@@ -3482,7 +3520,13 @@ def review_document(
         done = 0
 
         def _run_wave(
-            wave: list[tuple[PlaybookRule, list[PrecedentRef], list[tuple[ParagraphNode, str, dict[str, object]]]]]
+            wave: list[
+                tuple[
+                    PlaybookRule,
+                    list[PrecedentRef],
+                    list[tuple[ParagraphNode, str, dict[str, object]]],
+                ]
+            ],
         ) -> None:
             nonlocal done, fatal_info
             if not wave or fatal_abort.is_set():
@@ -3495,7 +3539,7 @@ def review_document(
                 try:
                     cid, n_clauses, b_edits, b_fav = _evaluate_batch(b)
                     _emit_batch_success(done, cid, n_clauses, b_edits, b_fav)
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001 - batch failure is recorded in failed_batches with a warning, not propagated
                     if isinstance(exc, _BatchAbortedError):
                         code, msg, is_fatal = exc.code, exc.message, True
                     else:
@@ -3520,8 +3564,7 @@ def review_document(
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(wave))) as pool:
                 future_map = {
-                    pool.submit(_evaluate_batch, b): (b[0].clause_id, len(b[2]))
-                    for b in wave
+                    pool.submit(_evaluate_batch, b): (b[0].clause_id, len(b[2])) for b in wave
                 }
                 for fut in concurrent.futures.as_completed(future_map):
                     done += 1
@@ -3529,7 +3572,7 @@ def review_document(
                     try:
                         cid, n_clauses, b_edits, b_fav = fut.result()
                         _emit_batch_success(done, cid, n_clauses, b_edits, b_fav)
-                    except (Exception, concurrent.futures.CancelledError) as exc:
+                    except (Exception, concurrent.futures.CancelledError) as exc:  # noqa: BLE001 - batch failure is recorded in failed_batches with a warning, not propagated
                         if isinstance(exc, concurrent.futures.CancelledError):
                             code = fatal_info.get("code", "aborted")
                             msg = fatal_info.get("message", "Aborted after fatal provider error")
@@ -3579,8 +3622,7 @@ def review_document(
         )
 
     para_texts = {
-        p.index: (p.text_accepted.strip() or p.text_original.strip())
-        for p in doc.paragraphs
+        p.index: (p.text_accepted.strip() or p.text_original.strip()) for p in doc.paragraphs
     }
 
     # Gate 5 QA: Verify all accepted redlines read clearly, logically, and coherently.
@@ -3644,7 +3686,7 @@ def review_document(
                         file=sys.stderr,
                         flush=True,
                     )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - partner audit skipped with a warning; pre-audit edits are kept
                 warnings.warn(f"Partner pre-send audit skipped due to error: {exc}")
     doc_notice_email = _extract_our_notice_email_from_doc(doc, graph.party_map)
     _substitute_company_placeholders(
@@ -3667,9 +3709,7 @@ def review_document(
     }
     _flag_foreign_emails(candidate_edits, doc, allowed_emails=allowed_emails_set or None)
     _flag_bracket_placeholders(candidate_edits)
-    remaining_invariants = _verify_numeric_and_logical_invariants(
-        candidate_edits, para_texts, doc
-    )
+    remaining_invariants = _verify_numeric_and_logical_invariants(candidate_edits, para_texts, doc)
     if remaining_invariants:
         edits_by_para: dict[int, list[SurgicalEdit]] = {}
         for ed in candidate_edits:

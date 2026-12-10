@@ -7,7 +7,8 @@ import json
 import re
 import threading
 import time
-from typing import Any, Callable, Literal, Protocol, TypeVar
+from collections.abc import Callable
+from typing import Any, Literal, Protocol, TypeVar
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -88,11 +89,15 @@ def merge_usage(primary: LLMUsage, secondary: LLMUsage | None) -> LLMUsage:
     """Merge primary review usage with optional separate triage-model usage."""
     if secondary is None or secondary.calls == 0:
         return primary.model_copy(deep=True)
-    cost_source = primary.cost_source if primary.cost_source == secondary.cost_source else "estimated_table"
+    cost_source = (
+        primary.cost_source if primary.cost_source == secondary.cost_source else "estimated_table"
+    )
     return LLMUsage(
         provider=primary.provider or secondary.provider,
         model=primary.model or secondary.model,
-        triage_model=secondary.model if secondary.model and secondary.model != primary.model else primary.triage_model,
+        triage_model=secondary.model
+        if secondary.model and secondary.model != primary.model
+        else primary.triage_model,
         calls=primary.calls + secondary.calls,
         prompt_tokens=primary.prompt_tokens + secondary.prompt_tokens,
         completion_tokens=primary.completion_tokens + secondary.completion_tokens,
@@ -161,9 +166,7 @@ class LLMClient(Protocol):
 
     def complete_text(self, system_prompt: str, user_prompt: str) -> str: ...
 
-    def complete_json(
-        self, system_prompt: str, user_prompt: str, response_model: type[T]
-    ) -> T: ...
+    def complete_json(self, system_prompt: str, user_prompt: str, response_model: type[T]) -> T: ...
 
 
 def _merge_cache_and_user_for_fallback(cache_prefix: str | None, user_prompt: str) -> str:
@@ -177,9 +180,11 @@ def _merge_cache_and_user_for_fallback(cache_prefix: str | None, user_prompt: st
             up_obj = json.loads(up_s)
             if isinstance(cp_obj, dict) and isinstance(up_obj, dict):
                 return json.dumps({**cp_obj, **up_obj}, indent=2)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110 - cache prefix merge is best effort; the unmerged prompt is the safe fallback
             pass
     return f"{cache_prefix}\n\n{user_prompt}"
+
+
 def _extract_json_blob(raw: str) -> str:
     m = JSON_FENCE_RE.search(raw)
     if m:
@@ -223,7 +228,7 @@ def _validate_with_repair(
 class HTTPXLLMClient:
     """Zero-SDK HTTP client supporting OpenRouter (with ZDR), OpenAI, Anthropic, Gemini, Ollama."""
 
-    RETRY_STATUS_CODES = {429, 500, 502, 503, 504}
+    RETRY_STATUS_CODES = (429, 500, 502, 503, 504)
     RETRY_DELAYS = (2.0, 5.0, 10.0)
 
     def __init__(self, settings: RulebookSettings, timeout: float = 120.0) -> None:
@@ -318,7 +323,9 @@ class HTTPXLLMClient:
             try:
                 with httpx.Client(timeout=self.timeout) as client:
                     resp = client.post(url, headers=headers or {}, json=json_payload)
-                    if resp.status_code in self.RETRY_STATUS_CODES and attempt < len(self.RETRY_DELAYS):
+                    if resp.status_code in self.RETRY_STATUS_CODES and attempt < len(
+                        self.RETRY_DELAYS
+                    ):
                         time.sleep(self.RETRY_DELAYS[attempt])
                         continue
                     resp.raise_for_status()
@@ -331,7 +338,9 @@ class HTTPXLLMClient:
                 raise
             except httpx.HTTPStatusError as exc:
                 last_exc = exc
-                if exc.response.status_code in self.RETRY_STATUS_CODES and attempt < len(self.RETRY_DELAYS):
+                if exc.response.status_code in self.RETRY_STATUS_CODES and attempt < len(
+                    self.RETRY_DELAYS
+                ):
                     time.sleep(self.RETRY_DELAYS[attempt])
                     continue
                 raise
@@ -422,7 +431,9 @@ class HTTPXLLMClient:
                 if self.settings.openrouter_zdr:
                     payload["provider"] = {"data_collection": "deny"}
                 effective_effort = (
-                    reasoning_effort if reasoning_effort is not None else self.settings.reasoning_effort
+                    reasoning_effort
+                    if reasoning_effort is not None
+                    else self.settings.reasoning_effort
                 )
                 if effective_effort:
                     payload["reasoning"] = {"effort": effective_effort}
@@ -478,7 +489,9 @@ class HTTPXLLMClient:
             data = self._post_with_retry(url, headers=headers, json_payload=payload)
             self._record_usage(data, provider)
             return "".join(
-                block.get("text", "") for block in data.get("content", []) if block.get("type") == "text"
+                block.get("text", "")
+                for block in data.get("content", [])
+                if block.get("type") == "text"
             )
 
         if provider == "gemini":
@@ -552,9 +565,7 @@ class MockLLMClient:
     ) -> str:
         combined_user = _merge_cache_and_user_for_fallback(cache_prefix, user_prompt)
         self.calls.append((system_prompt, combined_user))
-        self.call_meta.append(
-            {"cache_prefix": cache_prefix, "reasoning_effort": reasoning_effort}
-        )
+        self.call_meta.append({"cache_prefix": cache_prefix, "reasoning_effort": reasoning_effort})
         response = self.handler(system_prompt, combined_user) if self.handler is not None else "{}"
         pt = max(1, (len(system_prompt) + len(combined_user)) // 4)
         ct = max(1, len(response) // 4)
@@ -600,9 +611,9 @@ def complete_json_with_options(
     fn = llm_client.complete_json
     try:
         params = inspect.signature(fn).parameters
-        supports_kw = (
-            "cache_prefix" in params and "reasoning_effort" in params
-        ) or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+        supports_kw = ("cache_prefix" in params and "reasoning_effort" in params) or any(
+            p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+        )
     except (TypeError, ValueError):
         supports_kw = False
 

@@ -146,14 +146,22 @@ def test_word_estimate_returns_time_bounds_and_job_streams_steps_and_live_edits(
         docx_path,
         [
             {"text": "MASTER SAAS AGREEMENT", "style": "Heading1"},
-            {"text": "1. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of receipt."},
+            {
+                "text": "1. Payment Terms. Customer shall pay undisputed invoices within ninety (90) days of receipt."
+            },
         ],
     )
     docx_bytes = docx_path.read_bytes()
 
     est_res = client.post(
         "/api/reviews/estimate",
-        files={"file": ("Synthetic_MSA.docx", docx_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={
+            "file": (
+                "Synthetic_MSA.docx",
+                docx_bytes,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
         data={"deal_value": "150000", "paper_type": "customer_paper"},
     )
     assert est_res.status_code == 200
@@ -163,7 +171,13 @@ def test_word_estimate_returns_time_bounds_and_job_streams_steps_and_live_edits(
 
     start_res = client.post(
         "/api/reviews/start",
-        files={"file": ("Synthetic_MSA.docx", docx_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={
+            "file": (
+                "Synthetic_MSA.docx",
+                docx_bytes,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
         data={"deal_value": "150000", "paper_type": "customer_paper"},
     )
     assert start_res.status_code == 202
@@ -196,24 +210,41 @@ def test_stage_reasoning_effort_resolution() -> None:
     assert resolve_stage_reasoning_effort("high", "semantic_triage") == "low"
     assert resolve_stage_reasoning_effort("high", "readability_qa") == "low"
     assert resolve_stage_reasoning_effort("high", "tighten_diff") == "low"
-    assert resolve_stage_reasoning_effort("high", "batch_eval", clause_id="payment_terms") == "medium"
-    assert resolve_stage_reasoning_effort("high", "batch_eval", clause_id="limitation_of_liability") == "high"
+    assert (
+        resolve_stage_reasoning_effort("high", "batch_eval", clause_id="payment_terms") == "medium"
+    )
+    assert (
+        resolve_stage_reasoning_effort("high", "batch_eval", clause_id="limitation_of_liability")
+        == "high"
+    )
     assert resolve_stage_reasoning_effort("high", "partner_audit") == "high"
-    assert resolve_stage_reasoning_effort("low", "batch_eval", clause_id="limitation_of_liability") == "low"
+    assert (
+        resolve_stage_reasoning_effort("low", "batch_eval", clause_id="limitation_of_liability")
+        == "low"
+    )
     assert resolve_stage_reasoning_effort("", "partner_audit") == ""
     assert resolve_stage_reasoning_effort("max", "party_map") == "low"
     assert resolve_stage_reasoning_effort("max", "semantic_triage") == "low"
     assert resolve_stage_reasoning_effort("max", "readability_qa") == "low"
     assert resolve_stage_reasoning_effort("max", "tighten_diff") == "low"
-    assert resolve_stage_reasoning_effort("max", "batch_eval", clause_id="payment_terms") == "medium"
-    assert resolve_stage_reasoning_effort("max", "batch_eval", clause_id="limitation_of_liability") == "max"
+    assert (
+        resolve_stage_reasoning_effort("max", "batch_eval", clause_id="payment_terms") == "medium"
+    )
+    assert (
+        resolve_stage_reasoning_effort("max", "batch_eval", clause_id="limitation_of_liability")
+        == "max"
+    )
     assert resolve_stage_reasoning_effort("max", "cross_section_qa") == "max"
     assert resolve_stage_reasoning_effort("max", "partner_audit") == "max"
-    assert resolve_stage_reasoning_effort("xhigh", "batch_eval", clause_id="indemnification") == "xhigh"
+    assert (
+        resolve_stage_reasoning_effort("xhigh", "batch_eval", clause_id="indemnification")
+        == "xhigh"
+    )
 
 
 def test_openrouter_cache_control_blocks_and_cached_tokens_telemetry(monkeypatch) -> None:
     import httpx
+
     from rulebook.llm.client import HTTPXLLMClient
 
     captured: dict[str, object] = {}
@@ -288,7 +319,10 @@ def test_parser_table_index_table_group_and_spacing_cleanup(tmp_path: Path) -> N
         _table_group_for_paragraph,
     )
 
-    assert _clean_replacement_spacing("12 months , provided ; void ab initio .") == "12 months, provided; void ab initio."
+    assert (
+        _clean_replacement_spacing("12 months , provided ; void ab initio .")
+        == "12 months, provided; void ab initio."
+    )
 
     docx_path = tmp_path / "table_group.docx"
     build_synthetic_docx(
@@ -309,6 +343,7 @@ def test_parser_table_index_table_group_and_spacing_cleanup(tmp_path: Path) -> N
 
 def test_parser_exhibit_table_grid_and_label(tmp_path: Path) -> None:
     import zipfile
+
     from lxml import etree
 
     from rulebook.ooxml.parser import parse_docx
@@ -323,7 +358,9 @@ def test_parser_exhibit_table_grid_and_label(tmp_path: Path) -> None:
     ppr = etree.SubElement(p_hdr, f"{w}pPr")
     etree.SubElement(ppr, f"{w}pStyle", {f"{w}val": "Heading2"})
     r_hdr = etree.SubElement(p_hdr, f"{w}r")
-    etree.SubElement(r_hdr, f"{w}t").text = "EXHIBIT C - ENTERPRISE SECURITY, PRIVACY & INSURANCE SCHEDULE"
+    etree.SubElement(
+        r_hdr, f"{w}t"
+    ).text = "EXHIBIT C - ENTERPRISE SECURITY, PRIVACY & INSURANCE SCHEDULE"
 
     p_body = etree.SubElement(body, f"{w}p")
     r_body = etree.SubElement(p_body, f"{w}r")
@@ -363,7 +400,10 @@ def test_parser_exhibit_table_grid_and_label(tmp_path: Path) -> None:
     with zipfile.ZipFile(docx_path, "w") as zf:
         zf.writestr("[Content_Types].xml", ct)
         zf.writestr("_rels/.rels", rels)
-        zf.writestr("word/document.xml", etree.tostring(doc_el, xml_declaration=True, encoding="UTF-8", standalone="yes"))
+        zf.writestr(
+            "word/document.xml",
+            etree.tostring(doc_el, xml_declaration=True, encoding="UTF-8", standalone="yes"),
+        )
 
     parsed = parse_docx(docx_path)
     cells = [p for p in parsed.paragraphs if p.is_table_cell]
@@ -388,7 +428,9 @@ def test_polish_edit_boundaries_hygiene_and_risk_calibration(tmp_path: Path) -> 
         _polish_edit_boundaries_and_hygiene,
     )
 
-    p0 = ParagraphNode(index=2, path="body/p[2]", section_number="", text_accepted="Governing Law: Massachusetts")
+    p0 = ParagraphNode(
+        index=2, path="body/p[2]", section_number="", text_accepted="Governing Law: Massachusetts"
+    )
     p1 = ParagraphNode(
         index=10,
         path="body/p[10]",
@@ -429,7 +471,9 @@ def test_polish_edit_boundaries_hygiene_and_risk_calibration(tmp_path: Path) -> 
         text_accepted="Services contain no disabling code or remote kill-switches, and no open-source software.",
     )
 
-    doc = DocumentTree(source_path=str(tmp_path / "d.docx"), paragraphs=[p0, p1, p2, p3, p4, p5, p6])
+    doc = DocumentTree(
+        source_path=str(tmp_path / "d.docx"), paragraphs=[p0, p1, p2, p3, p4, p5, p6]
+    )
     para_texts = {p.index: p.text_accepted for p in doc.paragraphs}
 
     edits = [
@@ -556,7 +600,9 @@ def test_readability_qa_and_wave1_multi_tier_cache_prefix(tmp_path: Path) -> Non
             {"text": "SECTION 1. PAYMENT TERMS", "style": "Heading1"},
             {"text": "1.1 Fees. Customer shall pay invoices within ninety (90) days of receipt."},
             {"text": "SECTION 2. LIMITATION OF LIABILITY", "style": "Heading1"},
-            {"text": "2.1 Cap. Supplier's aggregate liability shall not exceed five times (5x) total contract value."},
+            {
+                "text": "2.1 Cap. Supplier's aggregate liability shall not exceed five times (5x) total contract value."
+            },
         ],
     )
 
@@ -627,7 +673,9 @@ def test_readability_qa_and_wave1_multi_tier_cache_prefix(tmp_path: Path) -> Non
 
     orig_complete_json = base_mock.complete_json
 
-    def wrapped_complete_json(system_prompt, user_prompt, response_model, *, cache_prefix=None, reasoning_effort=None):
+    def wrapped_complete_json(
+        system_prompt, user_prompt, response_model, *, cache_prefix=None, reasoning_effort=None
+    ):
         if "Accept-All readability review" in system_prompt:
             qa_cache_prefixes.append(cache_prefix)
         elif "surgical first-pass redline" in system_prompt:
@@ -831,7 +879,9 @@ def test_collect_unedited_related_clauses_prioritizes_high_risk_contradictions()
         ),
         text_hash="p55",
     )
-    paras.extend([edited_927, unedited_929, unedited_1122, unedited_11210, edited_174, unedited_174_cont])
+    paras.extend(
+        [edited_927, unedited_929, unedited_1122, unedited_11210, edited_174, unedited_174_cont]
+    )
     doc = DocumentTree(source_path="test.docx", paragraphs=paras)
 
     candidate_edits = [
@@ -882,7 +932,9 @@ def test_collect_unedited_related_clauses_prioritizes_high_risk_contradictions()
     assert [idx for idx in picked_indices[:4]] == [51, 52, 53, 55]
 
 
-def test_substitute_company_placeholders_extracts_doc_notice_email_and_enforces_party_labels() -> None:
+def test_substitute_company_placeholders_extracts_doc_notice_email_and_enforces_party_labels() -> (
+    None
+):
     from rulebook.models import DocumentTree, ParagraphNode, PartyRoleMap, SurgicalEdit
     from rulebook.review.redline_agent import (
         _enforce_party_labels,

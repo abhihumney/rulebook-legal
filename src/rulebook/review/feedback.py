@@ -5,7 +5,7 @@ from __future__ import annotations
 import difflib
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -43,41 +43,133 @@ FEEDBACK_THEME_KEYWORDS: dict[str, list[tuple[str, tuple[str, ...]]]] = {
         ("fees_and_pricing", ("fee", "price", "pricing", "rate", "discount", "cpi", "uplift")),
     ],
     "limitation_of_liability": [
-        ("consequential_damages", ("consequential", "indirect", "special", "punitive", "lost profits")),
-        ("super_cap_carveouts", ("super cap", "carve-out", "uncapped", "gross negligence", "willful misconduct", "fraud")),
+        (
+            "consequential_damages",
+            ("consequential", "indirect", "special", "punitive", "lost profits"),
+        ),
+        (
+            "super_cap_carveouts",
+            (
+                "super cap",
+                "carve-out",
+                "uncapped",
+                "gross negligence",
+                "willful misconduct",
+                "fraud",
+            ),
+        ),
         ("liability_cap", ("aggregate liability", "cap", "exceed", "months", "fees paid")),
     ],
     "indemnification": [
-        ("ip_infringement_indemnity", ("infring", "intellectual property", "patent", "copyright", "replace or modify", "procure")),
+        (
+            "ip_infringement_indemnity",
+            (
+                "infring",
+                "intellectual property",
+                "patent",
+                "copyright",
+                "replace or modify",
+                "procure",
+            ),
+        ),
         ("indemnity_procedure", ("prompt notice", "sole control", "settlement", "cooperat")),
-        ("indemnity_scope", ("indemnif", "defend", "hold harmless", "third-party", "bodily injury")),
+        (
+            "indemnity_scope",
+            ("indemnif", "defend", "hold harmless", "third-party", "bodily injury"),
+        ),
     ],
     "ip_ownership": [
-        ("feedback_usage_data", ("feedback", "usage data", "telemetry", "aggregated", "anonymized")),
-        ("ownership_work_product", ("work product", "deliverable", "pre-existing", "background ip", "retain", "solely own")),
-        ("license_scope", ("license", "non-exclusive", "royalty-free", "perpetual", "worldwide", "sublicense")),
+        (
+            "feedback_usage_data",
+            ("feedback", "usage data", "telemetry", "aggregated", "anonymized"),
+        ),
+        (
+            "ownership_work_product",
+            (
+                "work product",
+                "deliverable",
+                "pre-existing",
+                "background ip",
+                "retain",
+                "solely own",
+            ),
+        ),
+        (
+            "license_scope",
+            ("license", "non-exclusive", "royalty-free", "perpetual", "worldwide", "sublicense"),
+        ),
     ],
     "data_privacy_security": [
-        ("breach_notification", ("breach", "security incident", "unauthorized access", "notify", "hours")),
-        ("personal_data_dpa", ("personal data", "personal information", "gdpr", "ccpa", "dpa", "data processing", "subprocessor")),
-        ("business_continuity", ("business continuity", "disaster recovery", "backup", "bcp", "resilience")),
-        ("security_controls", ("soc 2", "iso 27001", "encryption", "penetration", "vulnerability", "security")),
+        (
+            "breach_notification",
+            ("breach", "security incident", "unauthorized access", "notify", "hours"),
+        ),
+        (
+            "personal_data_dpa",
+            (
+                "personal data",
+                "personal information",
+                "gdpr",
+                "ccpa",
+                "dpa",
+                "data processing",
+                "subprocessor",
+            ),
+        ),
+        (
+            "business_continuity",
+            ("business continuity", "disaster recovery", "backup", "bcp", "resilience"),
+        ),
+        (
+            "security_controls",
+            ("soc 2", "iso 27001", "encryption", "penetration", "vulnerability", "security"),
+        ),
     ],
     "term_and_termination": [
         ("termination_for_convenience", ("convenience", "without cause", "prior written notice")),
         ("termination_for_cause_cure", ("material breach", "cure", "insolvency", "for cause")),
-        ("renewal_and_term", ("auto-renew", "renewal", "initial term", "renewal term", "notice of non-renewal")),
+        (
+            "renewal_and_term",
+            ("auto-renew", "renewal", "initial term", "renewal term", "notice of non-renewal"),
+        ),
         ("refunds_transition", ("refund", "pro-rata", "pro rata", "transition", "wind-down")),
     ],
     "warranties": [
-        ("malicious_code", ("malicious", "virus", "malware", "restrictive device", "time bomb", "backdoor")),
-        ("warranty_disclaimer", ("disclaimer", "as is", "merchantability", "fitness for a particular purpose", "implied")),
-        ("service_performance_warranty", ("warrant", "documentation", "materially conform", "professional", "workmanlike")),
+        (
+            "malicious_code",
+            ("malicious", "virus", "malware", "restrictive device", "time bomb", "backdoor"),
+        ),
+        (
+            "warranty_disclaimer",
+            (
+                "disclaimer",
+                "as is",
+                "merchantability",
+                "fitness for a particular purpose",
+                "implied",
+            ),
+        ),
+        (
+            "service_performance_warranty",
+            ("warrant", "documentation", "materially conform", "professional", "workmanlike"),
+        ),
     ],
     "confidentiality": [
-        ("confidentiality_exclusions", ("publicly available", "independently developed", "compelled", "subpoena", "court order")),
+        (
+            "confidentiality_exclusions",
+            (
+                "publicly available",
+                "independently developed",
+                "compelled",
+                "subpoena",
+                "court order",
+            ),
+        ),
         ("return_destruction", ("return or destroy", "destruction", "archival", "retain")),
-        ("confidentiality_obligations", ("confidential", "standard of care", "disclose", "need to know")),
+        (
+            "confidentiality_obligations",
+            ("confidential", "standard of care", "disclose", "need to know"),
+        ),
     ],
     "sla_support": [
         ("service_credits", ("service credit", "credit", "sole and exclusive remedy")),
@@ -85,7 +177,10 @@ FEEDBACK_THEME_KEYWORDS: dict[str, list[tuple[str, tuple[str, ...]]]] = {
         ("maintenance_support", ("maintenance", "support", "response time", "severity", "patch")),
     ],
     "governing_law": [
-        ("dispute_resolution", ("arbitration", "mediation", "jams", "aaa", "jury trial", "escalat")),
+        (
+            "dispute_resolution",
+            ("arbitration", "mediation", "jams", "aaa", "jury trial", "escalat"),
+        ),
         ("governing_law_venue", ("governed by", "laws of", "venue", "jurisdiction", "courts")),
     ],
     "assignment": [
@@ -93,20 +188,35 @@ FEEDBACK_THEME_KEYWORDS: dict[str, list[tuple[str, tuple[str, ...]]]] = {
         ("assignment_coc", ("assign", "change of control", "merger", "acquisition", "consent")),
     ],
     "publicity": [
-        ("logo_press_release", ("logo", "trademark", "press release", "publicity", "customer list", "marketing")),
+        (
+            "logo_press_release",
+            ("logo", "trademark", "press release", "publicity", "customer list", "marketing"),
+        ),
     ],
     "ai_data_usage": [
-        ("ai_model_training", ("train", "model", "machine learning", "artificial intelligence", "generative")),
+        (
+            "ai_model_training",
+            ("train", "model", "machine learning", "artificial intelligence", "generative"),
+        ),
     ],
     "general": [
         ("definitions", ("means", "shall mean", "defined", "affiliate", "authorized user")),
         ("insurance", ("insurance", "coverage", "policy", "certificate of insurance", "umbrella")),
         ("audit_rights", ("audit", "inspect", "records", "books")),
-        ("compliance_laws", ("compliance", "applicable law", "anti-bribery", "fcpa", "export", "sanctions")),
+        (
+            "compliance_laws",
+            ("compliance", "applicable law", "anti-bribery", "fcpa", "export", "sanctions"),
+        ),
         ("force_majeure", ("force majeure", "act of god", "beyond reasonable control")),
         ("subcontracting_personnel", ("personnel", "background check", "subcontractor", "staff")),
-        ("notices_boilerplate", ("notice", "entire agreement", "severability", "waiver", "counterparts", "amendment")),
-        ("scope_deliverables", ("statement of work", "sow", "attachment", "integration", "training", "deliverable")),
+        (
+            "notices_boilerplate",
+            ("notice", "entire agreement", "severability", "waiver", "counterparts", "amendment"),
+        ),
+        (
+            "scope_deliverables",
+            ("statement of work", "sow", "attachment", "integration", "training", "deliverable"),
+        ),
     ],
 }
 
@@ -170,7 +280,21 @@ def _extract_aligned_before_after(
 
 
 _EXACT_WORD_KWS = frozenset(
-    {"late", "interest", "tax", "vat", "gst", "fee", "cap", "sla", "dpa", "bcp", "sow", "audit", "logo"}
+    {
+        "late",
+        "interest",
+        "tax",
+        "vat",
+        "gst",
+        "fee",
+        "cap",
+        "sla",
+        "dpa",
+        "bcp",
+        "sow",
+        "audit",
+        "logo",
+    }
 )
 
 
@@ -338,7 +462,10 @@ def _find_semantic_pending_match(
         (
             c
             for c in candidates
-            if theme and c.theme == theme and not theme.endswith("_general") and theme != "other_general"
+            if theme
+            and c.theme == theme
+            and not theme.endswith("_general")
+            and theme != "other_general"
         ),
         None,
     )
@@ -487,7 +614,7 @@ def _emit_prs_from_items(
     repeat_threshold: int,
     origin_hint: str = "modified",
 ) -> list[PlaybookPR]:
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     prs: list[PlaybookPR] = []
     known_rule_ids = {r.clause_id for r in playbook.rules}
 
@@ -505,7 +632,7 @@ def _emit_prs_from_items(
                 continue
             theme = _extract_feedback_theme(it)
             placed = False
-            for idx_c, (c_theme, c_list) in enumerate(rej_clusters):
+            for _idx_c, (c_theme, c_list) in enumerate(rej_clusters):
                 rep = c_list[0]
                 if are_semantically_similar(
                     rep.ai_target_span,
@@ -527,11 +654,7 @@ def _emit_prs_from_items(
                 continue
             deals = sorted({clean_deal_label(it.deal_name) for it in cluster if it.deal_name})
             values = [it.deal_value for it in cluster if it.deal_value is not None]
-            cond = (
-                f"deal_value >= {int(min(values))}"
-                if values
-                else "verified_repeated_acceptance"
-            )
+            cond = f"deal_value >= {int(min(values))}" if values else "verified_repeated_acceptance"
             sample = _select_best_exemplar(cluster)
             pr = _upsert_or_create_pr(
                 db,
@@ -543,7 +666,9 @@ def _emit_prs_from_items(
                 condition=cond,
                 proposed_patch={
                     "condition": cond,
-                    "before_span": truncate_on_word_boundary(sample.ai_replacement_span or sample.ai_target_span, 280),
+                    "before_span": truncate_on_word_boundary(
+                        sample.ai_replacement_span or sample.ai_target_span, 280
+                    ),
                     "after_span": truncate_on_word_boundary(sample.lawyer_final_text, 280),
                     "position": truncate_on_word_boundary(sample.lawyer_final_text, 280),
                     "max_limit": "Accepted after repeated counsel override",
@@ -559,7 +684,10 @@ def _emit_prs_from_items(
         # 2. Cluster ACCEPTED_MODIFIED items semantically within rule_id.
         mod_clusters: list[tuple[str, list[FeedbackItem]]] = []
         for it in items:
-            if it.rule_id != rule_id or it.classification != FeedbackClassification.ACCEPTED_MODIFIED:
+            if (
+                it.rule_id != rule_id
+                or it.classification != FeedbackClassification.ACCEPTED_MODIFIED
+            ):
                 continue
             theme = _extract_feedback_theme(it)
             placed = False
@@ -605,7 +733,10 @@ def _emit_prs_from_items(
         # 3. Cluster LAWYER_ADDED_MISSED items semantically within rule_id.
         missed_clusters: list[tuple[str, list[FeedbackItem]]] = []
         for it in items:
-            if it.rule_id != rule_id or it.classification != FeedbackClassification.LAWYER_ADDED_MISSED:
+            if (
+                it.rule_id != rule_id
+                or it.classification != FeedbackClassification.LAWYER_ADDED_MISSED
+            ):
                 continue
             theme = _extract_feedback_theme(it)
             placed = False
@@ -630,7 +761,9 @@ def _emit_prs_from_items(
             best = _select_best_exemplar(cluster)
             effective_rule_id = theme if rule_id == "general" else rule_id
             change_type: Literal["add_new_rule", "add_surgical_exemplar"] = (
-                "add_new_rule" if effective_rule_id not in known_rule_ids else "add_surgical_exemplar"
+                "add_new_rule"
+                if effective_rule_id not in known_rule_ids
+                else "add_surgical_exemplar"
             )
             examples = _example_snippets(cluster)
             if change_type == "add_new_rule":
@@ -724,7 +857,9 @@ def analyze_feedback(
         expected_ai_text = (
             p_ai.text_accepted
             if p_ai is not None
-            else _expected_ai_paragraph_text(p0.text_accepted, edit.target_span, edit.replacement_span)
+            else _expected_ai_paragraph_text(
+                p0.text_accepted, edit.target_span, edit.replacement_span
+            )
         )
 
         p_law = lawyer_by_idx.get(idx)
@@ -823,9 +958,7 @@ def analyze_feedback(
             continue
 
         used_lawyer_indices.add(p_law.index)
-        before_span, after_span = _extract_aligned_before_after(
-            v0_clean, v0_clean, law_clean
-        )
+        before_span, after_span = _extract_aligned_before_after(v0_clean, v0_clean, law_clean)
         if is_degenerate_pr_noise(before_span, after_span, "add_surgical_exemplar"):
             continue
         topic = classify_clause_topic(
@@ -890,8 +1023,12 @@ def analyze_inline_feedback(
         if not clause_id:
             continue
 
-        orig_target = _norm(str(entry.get("target_span") or (rec_edit.target_span if rec_edit else "")))
-        ai_repl = _norm(str(entry.get("ai_replacement_span") or (rec_edit.replacement_span if rec_edit else "")))
+        orig_target = _norm(
+            str(entry.get("target_span") or (rec_edit.target_span if rec_edit else ""))
+        )
+        ai_repl = _norm(
+            str(entry.get("ai_replacement_span") or (rec_edit.replacement_span if rec_edit else ""))
+        )
         lawyer_wording = _norm(str(entry.get("lawyer_replacement_span") or ""))
 
         if action == "rejected":
@@ -909,7 +1046,7 @@ def analyze_inline_feedback(
             )
         elif action == "modified":
             # Filter out comment-only tweaks where clause wording did not change
-            if not lawyer_wording or lawyer_wording == ai_repl or lawyer_wording == orig_target:
+            if not lawyer_wording or lawyer_wording in (ai_repl, orig_target):
                 continue
             items.append(
                 FeedbackItem(
@@ -1021,7 +1158,12 @@ def consolidate_prs(
         )
         recomputed_theme = _extract_feedback_theme(sample_item)
         if not pr.theme or pr.theme == "other_general" or pr.theme == "late_fees_interest":
-            if pr.theme == "late_fees_interest" and recomputed_theme != "late_fees_interest" and reclassified and reclassified != "general":
+            if (
+                pr.theme == "late_fees_interest"
+                and recomputed_theme != "late_fees_interest"
+                and reclassified
+                and reclassified != "general"
+            ):
                 pr.rule_id = reclassified
                 sample_item.rule_id = reclassified
                 recomputed_theme = _extract_feedback_theme(sample_item)
@@ -1037,7 +1179,7 @@ def consolidate_prs(
     merged_count = 0
     borderline_pairs: list[tuple[PlaybookPR, PlaybookPR, str, str, str, str]] = []
 
-    for (rule_id, change_type), bucket in sorted(by_bucket.items()):
+    for (rule_id, _change_type), bucket in sorted(by_bucket.items()):
         bucket.sort(key=lambda p: (-p.evidence_count, p.created_at))
         clusters: list[list[PlaybookPR]] = []
         for pr in bucket:
@@ -1077,12 +1219,16 @@ def consolidate_prs(
                 [(b1, a1, b2, a2) for _, _, b1, a1, b2, a2 in borderline_pairs],
                 llm_client,
             )
-            for (lead, dup, *_), should_merge in zip(borderline_pairs, decisions):
+            for (lead, dup, *_), should_merge in zip(borderline_pairs, decisions, strict=True):
                 if not should_merge:
                     continue
                 lead_cluster = next((c for c in clusters if lead in c), None)
                 dup_cluster = next((c for c in clusters if dup in c), None)
-                if lead_cluster is not None and dup_cluster is not None and lead_cluster is not dup_cluster:
+                if (
+                    lead_cluster is not None
+                    and dup_cluster is not None
+                    and lead_cluster is not dup_cluster
+                ):
                     lead_cluster.extend(dup_cluster)
                     clusters.remove(dup_cluster)
             borderline_pairs.clear()
@@ -1110,7 +1256,9 @@ def consolidate_prs(
                     if pb or pa:
                         all_examples.append(
                             {
-                                "deal": clean_deal_label(p.supporting_deals[0]) if p.supporting_deals else "",
+                                "deal": clean_deal_label(p.supporting_deals[0])
+                                if p.supporting_deals
+                                else "",
                                 "paragraph_index": "",
                                 "before": pb[:240],
                                 "after": pa[:240],
@@ -1125,7 +1273,10 @@ def consolidate_prs(
                     lead_patch["before_span"] = merged_examples[0]["before"]
                 if not lead_patch.get("after_span") and merged_examples[0].get("after"):
                     lead_patch["after_span"] = merged_examples[0]["after"]
-            origin = str(lead_patch.get("origin") or ("missed" if "missed" in lead.summary.lower() else "modified"))
+            origin = str(
+                lead_patch.get("origin")
+                or ("missed" if "missed" in lead.summary.lower() else "modified")
+            )
             lead_patch["origin"] = origin
             lead_patch["proposed_change_text"] = build_proposed_change_description(
                 lead.rule_id, lead.theme, lead.change_type, lead_patch
