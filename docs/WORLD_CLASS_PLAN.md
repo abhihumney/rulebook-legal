@@ -597,6 +597,7 @@ items that reference them.
 | Date | Decision | Status |
 | :--- | :--- | :--- |
 | 2026-12-10 | This file is the OSS readiness tracker; ROADMAP.md remains the product roadmap | Done (this commit) |
+| 2026-12-10 | Maintainer delegates commit/push/merge timing decisions to the agent for routine, CI-verified repo work. Boundaries: paid LLM/API spend still needs an estimate and explicit approval first; credential rotation, account/domain/AppSource actions, and destructive history rewrites or force pushes still need explicit approval. Docs-only log updates may land directly on `main`; code changes go through a branch + PR with green CI, then merge without waiting | Done |
 | TBD | Docs framework: MkDocs Material vs VitePress (WC-32). Recommendation: MkDocs Material | Open |
 | TBD | Auth approach for self-hosted teams: shared API key first vs OIDC immediately (WC-33). Recommendation: shared key first | Open |
 | TBD | Structured logging library: stdlib logging vs structlog (WC-34) | Open |
@@ -612,7 +613,8 @@ Append one row per working session. Include verification numbers, not just
 
 | Date | Session | Items completed | Verification (actual output) | Commit / PR |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-10 | Initial audit + this plan | Baseline evidence recorded; WC-01 to WC-48 defined | pytest 83 passed; coverage 80%; ruff 251 errors (default rules); tsc pass; next build pass; community health 28% | Plan commit on `docs/world-class-plan` |
+| 2026-12-10 | Initial audit + this plan | Baseline evidence recorded; WC-01 to WC-48 defined | pytest 83 passed; coverage 80%; ruff 251 errors (default rules); tsc pass; next build pass; community health 28% | Merged to `main` as `331aa88` (PR #1) |
+| 2026-12-10 | PR #1 merged; standing delegation recorded | Plan landed on `main` (`331aa88`, branch deleted). Maintainer delegated commit/push/merge timing decisions to the agent for routine repo work (see Decision Log) | `gh pr view 1` state MERGED; local `main` fast-forwarded to `331aa88`; `docs/WORLD_CLASS_PLAN.md` present on `main`; AGENTS.md read-first item 3 present | `331aa88` (PR #1) |
 | (next) | | | | |
 
 ## Progress tracker
