@@ -641,7 +641,7 @@ def enrich_playbook_precedent_links(
     triplets: Iterable[DealTriplet],
 ) -> tuple[Playbook, int]:
     """Attach clickable Drive URLs (or source paths) to PrecedentRef.source_file."""
-    updated = playbook.model_copy(deep=True)
+    updated: Playbook = playbook.model_copy(deep=True)
     deal_sources: dict[str, str] = {}
     for t in triplets:
         if t.paper_type == "template":
@@ -685,7 +685,7 @@ def merge_playbooks(
     overwrite_baseline_language: bool = True,
 ) -> Playbook:
     """Incrementally merge newly mined rules/precedents without clobbering locked/approved rules."""
-    merged = base.model_copy(deep=True)
+    merged: Playbook = base.model_copy(deep=True)
     by_id = {r.clause_id: r for r in merged.rules}
 
     for inc_rule in incremental.rules:
@@ -765,7 +765,7 @@ def mine_playbook(
     """Distill negotiation trajectories into a structured, human-editable Living Playbook."""
     excluded_norm = {d.strip().lower() for d in exclude_deals} if exclude_deals else set()
     active_triplets = [t for t in triplets if t.deal_name.strip().lower() not in excluded_norm]
-    resolved_authors = (
+    resolved_authors: set[str] | None = (
         our_authors if our_authors is not None else auto_detect_internal_authors(active_triplets)
     )
     if resolved_authors == set():

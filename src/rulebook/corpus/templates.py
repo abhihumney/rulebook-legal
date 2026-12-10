@@ -170,7 +170,7 @@ def enrich_playbook_with_template(
     overwrite_baseline: bool = False,
 ) -> Playbook:
     """Populate PlaybookRule.standard_language deterministically from a TemplateProfile."""
-    updated = playbook.model_copy(deep=True)
+    updated: Playbook = playbook.model_copy(deep=True)
     by_topic: dict[str, list[TemplateClause]] = {}
     for tc in template.clauses:
         by_topic.setdefault(tc.clause_id, []).append(tc)

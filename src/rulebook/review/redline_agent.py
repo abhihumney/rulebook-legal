@@ -10,7 +10,7 @@ import threading
 import warnings
 from collections.abc import Callable
 from contextlib import suppress
-from typing import Literal
+from typing import Literal, cast
 
 from pydantic import BaseModel, Field
 
@@ -1745,7 +1745,7 @@ def _resolve_cross_section_contradictions(
         para_by_idx_all = {p.index: p for p in doc.paragraphs}
         edited_idx_set = {e.paragraph_index for e in candidate_edits}
         for v in invariant_violations:
-            for pidx in v.get("paragraph_indices", []):  # type: ignore[union-attr]
+            for pidx in cast(list[int], v.get("paragraph_indices") or []):
                 if (
                     pidx not in edited_idx_set
                     and pidx not in existing_u
@@ -2952,7 +2952,7 @@ def review_document(
             if len(text) < 60 or TOC_LINE_RE.search(text):
                 continue
             for cell in _adjacent_table_cells(doc, p.index):
-                attached_table_cell_indices.add(int(cell["paragraph_index"]))  # type: ignore[arg-type]
+                attached_table_cell_indices.add(int(cast(int, cell["paragraph_index"])))
 
         substantive_for_routing: list[tuple[ParagraphNode, str]] = []
         initial_rules_by_idx: dict[int, list[str]] = {}
@@ -3171,8 +3171,9 @@ def review_document(
         para_lookup: dict[int, tuple[ParagraphNode, str]] = {}
         for p, text, item in items:
             para_lookup[p.index] = (p, text)
-            for cell in item.get("adjacent_table_cells", []):  # type: ignore[union-attr]
-                c_idx = int(cell["paragraph_index"])  # type: ignore[index]
+            adjacent_cells = cast(list[dict[str, object]], item.get("adjacent_table_cells") or [])
+            for cell in adjacent_cells:
+                c_idx = int(cast(int, cell["paragraph_index"]))
                 if 0 <= c_idx < len(doc.paragraphs):
                     c_node = doc.paragraphs[c_idx]
                     c_text = (c_node.text_accepted or c_node.text_original).strip()
@@ -3302,10 +3303,11 @@ def review_document(
         tighten_indices = [
             idx
             for idx, item in enumerate(pending_candidates)
-            if not bool(item["p"].is_table_cell)  # type: ignore[union-attr]
-            and item["ev"].disposition != ClauseDisposition.MISSING_REQUIRED_CLAUSE  # type: ignore[union-attr]
+            if not bool(cast(ParagraphNode, item["p"]).is_table_cell)
+            and cast(_BatchClauseEval, item["ev"]).disposition
+            != ClauseDisposition.MISSING_REQUIRED_CLAUSE
             and bool(item["replacement_span"])
-            and float(item["diff_ratio"]) > max_diff_ratio  # type: ignore[arg-type]
+            and float(cast(float, item["diff_ratio"])) > max_diff_ratio
         ]
         if len(tighten_indices) == 1:
             idx0 = tighten_indices[0]
@@ -3717,7 +3719,7 @@ def review_document(
         for inv in remaining_invariants:
             detail_msg = str(inv.get("detail", ""))
             warn_line = f"• Warning: {detail_msg}"
-            for pidx in inv.get("paragraph_indices", []):  # type: ignore[union-attr]
+            for pidx in cast(list[int], inv.get("paragraph_indices") or []):
                 for ed in edits_by_para.get(pidx, []):
                     if warn_line not in ed.internal_comment:
                         ed.internal_comment = (

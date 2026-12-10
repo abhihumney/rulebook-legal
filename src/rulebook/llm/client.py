@@ -8,7 +8,7 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from typing import Any, Literal, Protocol, TypeVar
+from typing import Any, Literal, Protocol, TypeVar, cast
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -329,7 +329,7 @@ class HTTPXLLMClient:
                         time.sleep(self.RETRY_DELAYS[attempt])
                         continue
                     resp.raise_for_status()
-                    return resp.json()
+                    return cast(dict[str, Any], resp.json())
             except httpx.TimeoutException as exc:
                 last_exc = exc
                 if attempt < len(self.RETRY_DELAYS):

@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -1595,13 +1595,16 @@ def create_app(
                     status_code=400, detail=f"LLM client configuration error: {exc}"
                 ) from exc
 
-        return await run_in_threadpool(
-            _run_onboarding_pipeline,
-            profile,
-            staged,
-            playbook_mode,
-            want_ai,
-            llm,
+        return cast(
+            dict[str, Any],
+            await run_in_threadpool(
+                _run_onboarding_pipeline,
+                profile,
+                staged,
+                playbook_mode,
+                want_ai,
+                llm,
+            ),
         )
 
     @api.post("/api/onboarding/start", status_code=202)
