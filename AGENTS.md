@@ -4,7 +4,8 @@
 Before making changes in this repo, ALWAYS read:
 1. `docs/IMPLEMENTATION_PLAN.md` - full milestone roadmap and current progress.
 2. `docs/HANDOVER.md` - latest verified state, locked UX/architecture decisions, and next step.
-3. `runs/LOCAL_NOTES.md` (if present locally, gitignored) - local corpus & holdout file paths.
+3. `docs/WORLD_CLASS_PLAN.md` - open source readiness tracker (WC-01 to WC-48). When working on OSS readiness, release, CI, security, or docs items, this is the status source of truth: tick checkboxes and append to its Session Log in the same commit as each fix, with verification output recorded.
+4. `runs/LOCAL_NOTES.md` (if present locally, gitignored) - local corpus & holdout file paths.
 
 ## 2. Strict Privacy & Secrets Boundary (Non-Negotiable)
 - **Never** commit or write real customer names, company names, deal filenames, lawyer/counterparty names, or API keys into tracked repo files (`src/`, `tests/`, `examples/`, `docs/`, `README.md`, `.github/`).

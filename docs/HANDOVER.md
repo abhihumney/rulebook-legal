@@ -4,6 +4,8 @@
 **Latest Committed Base:** `eb5fe9c` on `main` (+ Workstreams A, B, and C implemented)
 **GitHub Repo:** `https://github.com/abhihumney/rulebook-legal`
 
+> **OSS readiness tracker:** [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) is the status source of truth for world-class open source work (WC-01 to WC-48), with a per-session log. Note: several commit hashes and the release-gate list below predate the public squashed history (`bbb6b8c`, tag `v0.2.0-beta`); cleanup of stale references here is tracked as WC-24 in that plan.
+
 ---
 
 ## 1. Current Verified State
