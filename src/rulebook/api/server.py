@@ -1116,6 +1116,11 @@ def create_app(
             manifest = db.get_manifest(run_id)
             if manifest is None:
                 raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
+            # Server-generated run ids are 12-char uuid prefixes and never
+            # contain path separators; reject any crafted stored id before it
+            # reaches path construction below (WC-16, WC-14 CodeQL triage).
+            if "/" in run_id or "\\" in run_id or ".." in run_id:
+                raise HTTPException(status_code=400, detail="Invalid review run id.")
             orig_path = _resolve_manifest_docx(manifest.source_docx, run_id)
             ai_path = _resolve_manifest_docx(manifest.output_docx, run_id)
             if orig_path is None or ai_path is None:
