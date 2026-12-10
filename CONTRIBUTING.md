@@ -1,0 +1,172 @@
+# Contributing to Rulebook
+
+Thank you for considering a contribution. Rulebook is open source under the
+Apache-2.0 license (see `LICENSE`), a B2B legal contract redlining engine with
+an intentionally strict privacy boundary around contracts and secrets. Please
+read this guide before opening a pull request.
+
+For larger work, start with [`docs/WORLD_CLASS_PLAN.md`](docs/WORLD_CLASS_PLAN.md),
+which is the open source readiness tracker (WC-01 to WC-48), and
+[`ROADMAP.md`](ROADMAP.md) for the product roadmap. `AGENTS.md` contains the
+same privacy and verification rules in agent-facing form and applies to human
+contributors too.
+
+## 1. Privacy and secrets boundary (non-negotiable)
+
+Rulebook handles confidential contracts. The repository must never contain
+real customer data.
+
+| Rule | Detail |
+| :--- | :--- |
+| Synthetic fixtures only | `tests/` and `examples/` must use anonymized, synthetic data only. Never add a real agreement, a real company or customer name, a real file name from a deal, or a lawyer or counterparty name. |
+| Never commit local files | `.env`, `runs/`, `data/`, `private/`, `*.db`, `*.local.yaml`, and Drive token files are gitignored. If `git status` shows any of them as untracked or modified, stop and fix that before committing. |
+| Never commit secrets | No API keys, tokens, client secrets, or service account files in tracked files. `.env.example` is the only env file in the repo, with empty values. |
+| Keep real corpora outside the repo | Confidential test agreements belong outside this repository. Do not copy them into `tests/`, `examples/`, `docs/`, or screenshots in a PR. |
+| Bug reports need synthetic repros | Attach the synthetic sample or a minimal synthetic `.docx`, not a real contract. Never paste contract text, keys, or internal notes into an issue. |
+
+Before committing, run a privacy and secrets check over your diff:
+
+```bash
+git status --short
+git diff
+```
+
+Confirm that only intended source, test, or documentation files are listed,
+and scan the diff for key-like strings, real names, and real file names. If a
+secret was ever committed, do not try to hide it yourself: tell a maintainer
+immediately so the key can be rotated.
+
+## 2. Development setup
+
+Prerequisites: Python 3.12 or newer, [`uv`](https://docs.astral.sh/uv/), and
+Node 22 or newer with `pnpm` for the web UI. Use `uv` for all Python commands;
+do not rely on the system `python3`.
+
+```bash
+git clone https://github.com/abhihumney/rulebook-legal.git
+cd rulebook-legal
+uv sync --extra dev --extra drive --extra web
+cp .env.example .env
+```
+
+Fill in keys in your local `.env` only if you need a live provider. The test
+suite and the offline demo do not need any key. Put a spend cap on any dev key
+you create.
+
+Run the pieces locally as separate terminals:
+
+| Terminal | Command | Purpose |
+| :--- | :--- | :--- |
+| Backend | `uv run rulebook serve --playbook runs/playbook.yaml --db runs/rulebook.db` | FastAPI API at `http://127.0.0.1:8000` |
+| Web UI | `cd web && pnpm install && pnpm dev` | Dashboard at `http://localhost:3000` |
+| Word proxy | `cd web && pnpm run word:https` | HTTPS proxy at `https://localhost:3443/word` for the Word taskpane |
+
+> **Security note:** the FastAPI backend has no built-in authentication yet.
+> `docker-compose.yml` binds ports to `127.0.0.1` for this reason. Keep local
+> work on localhost, and do not expose the API on a shared network without an
+> authenticated reverse proxy or VPN in front of it.
+
+The synthetic sample agreement at
+`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx` is the safe file to
+try the dashboard, graph, and review flows with (quote the path in a shell,
+because of the `$`).
+
+## 3. Run the $0 gates (no paid LLM credits)
+
+Most changes can and should be verified offline at $0. The test suite uses a
+mock LLM client, so it spends no API credits.
+
+| Check | Command | When to run |
+| :--- | :--- | :--- |
+| Python tests | `uv run pytest -q` | On every Python change |
+| Version consistency | `uv run python scripts/check_versions.py` | On any change touching versions; CI fails on drift |
+| Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
+| Web build | `cd web && pnpm build` | On any `web/` change |
+
+Notes:
+
+- Do not run `pnpm build` while `pnpm dev` is running on port 3000.
+- If `tsc --noEmit` leaves `web/tsconfig.tsbuildinfo` behind, delete it; it
+  should not be committed.
+- Record the actual output (pass counts, exit codes) in your PR. "Looks right"
+  does not count as verification.
+
+### Live LLM commands need cost approval first
+
+Never run a command that calls a real LLM provider (for example a live
+`rulebook review`, `mine`, Drive `watch`, or benchmark run against a real
+model) without a maintainer-approved cost estimate first. The $0 checks above
+are the default. For a small live spot-check, maintainers may approve
+`--max-clauses 6` (typically a cent or two), but the estimate and approval come
+before the run, not after. Published SEC benchmark costs in the README (about
+$0.10 to $0.15 per agreement) are maintainer-run results, not a contributor
+default.
+
+## 4. Code layout and style
+
+| Path | Contents |
+| :--- | :--- |
+| `src/rulebook/` | Python package: CLI, API server, OOXML parser/redliner/sanitizer, review agent, playbook store and PR engine, LLM clients, Drive sync |
+| `web/` | Next.js dashboard and Word taskpane (`web/src/app/`, `web/src/lib/`) |
+| `word-addin/` | Microsoft Word add-in manifest and notes |
+| `tests/` | Offline pytest suite with synthetic fixtures only |
+| `scripts/` | Helper scripts such as `check_versions.py` |
+| `docs/` | Project docs, including `WORLD_CLASS_PLAN.md` (status source of truth) |
+
+Style expectations today:
+
+- Python 3.12+ managed by `uv`, typed Pydantic v2 models in
+  `src/rulebook/models.py` and `config.py`. Follow the patterns in the
+  surrounding file.
+- Keep the diff scoped to one change. Do not mass-reformat unrelated code in
+  the same change as a behavior fix.
+- Add or update tests in `tests/` (synthetic fixtures only) for behavior
+  changes, and use the mock LLM path so tests stay at $0.
+- Versions have a single source of truth: `[project] version` in
+  `pyproject.toml`. Do not hand-edit version strings in `web/package.json`,
+  `word-addin/manifest.xml`, or `examples/sample_playbook.yaml`; run
+  `uv run python scripts/check_versions.py` and fix drift the way WC-02 set up.
+
+Lint and type gates are landing as separate tracked items: Ruff configuration
+and formatting are WC-11, type checking is WC-12, and web lint fixes are
+WC-36 in `docs/WORLD_CLASS_PLAN.md`. Until those land in CI, match the style of
+the surrounding code and rely on the $0 gates in section 3. When a gate lands,
+this file will be updated with its exact command.
+
+## 5. Pull request expectations
+
+- Use a branch, not a direct commit to `main`. Name it
+  `fix/wc-<nn>-<short-slug>` for a world-class plan fix, or
+  `chore/wc-<nn>-<short-slug>` for docs or settings work (for example
+  `chore/wc-04-contributing-guide`).
+- One atomic change per PR. If your change is a WC item, tick its checkbox in
+  `docs/WORLD_CLASS_PLAN.md` and append a Session Log row in the same PR, with
+  the actual verification output (test counts, exit codes) filled in.
+- Run the $0 gates from section 3 that your change touches, and paste the
+  results into the PR description, along with what changed and any risks.
+- Run the privacy check from section 1 (`git status --short` plus a diff scan)
+  and confirm no `.env`, `runs/`, database, or real contract data is included.
+- If your change touches redlining or comment behavior, a maintainer must
+  inspect one generated `.docx` and one sanitized `.docx` in Microsoft Word
+  before the milestone closes.
+- Do not include paid LLM runs, key rotations, or account actions in a PR
+  without prior maintainer approval.
+- Commit with a clear message such as `fix(wc-11): ...` or
+  `chore(wc-04): ...`. History on `main` is single-commit squash merges, so
+  the PR title becomes the commit subject.
+
+## 6. Reporting bugs and requesting features
+
+Open an issue with:
+
+- `uv run rulebook --version` output and your Python, Node, and `pnpm`
+  versions.
+- Steps to reproduce using the synthetic sample agreement or a synthetic
+  `.docx` you created for the report.
+- Expected and actual behavior, and the exact command or UI flow used.
+- Test output from the $0 gates, if you ran them.
+
+Do not attach real contracts, real playbooks, logs containing contract text,
+or API keys. For a suspected security problem, do not open a public issue with
+exploit details or hostile files; contact the maintainers privately through
+GitHub first and ask for a private reporting channel.
