@@ -30,13 +30,19 @@ Maintainer review state: audit complete, fixes not yet started
    credits needs an estimate and explicit user approval first. Almost every
    item in this plan is $0.
 
-Suggested prompt for a new session:
+Canonical reusable prompt for a new session (paste this verbatim):
 
 ```text
-Read AGENTS.md and docs/WORLD_CLASS_PLAN.md. Implement the next unchecked
-P0 item (WC-xx), run its verification commands, update the checkboxes and
-the Session Log in the same commit, and push. Stop and ask before any step
-that spends API credits or changes GitHub repository settings.
+Work on https://github.com/abhihumney/rulebook-legal autonomously, end to end, following the standing delegation in the Decision Log of docs/WORLD_CLASS_PLAN.md (2026-12-10).
+
+1. Read AGENTS.md first, then docs/WORLD_CLASS_PLAN.md in full (it is the status source of truth), then docs/HANDOVER.md and docs/IMPLEMENTATION_PLAN.md. Use the existing local clone if present and clean, otherwise clone fresh. Start from an up-to-date main.
+2. Pick the first unchecked WC item in the earliest incomplete phase, respecting any dependencies written on the items (for example WC-10 branch protection only after WC-13 CI expansion). If the first item is blocked, note why on the item and take the next unblocked one. Complete one WC item per session; a second item may ride along only if it is tiny, docs/settings-only, and logically part of the same change.
+3. Before editing, run the Baseline evidence $0 checks relevant to the item in docs/WORLD_CLASS_PLAN.md and confirm the starting state. Then implement the fix exactly as scoped on the item, on a branch named fix/wc-<nn>-<short-slug> (or chore/wc-<nn>-<short-slug> for docs/settings work).
+4. Verify: run the verification commands written on the item, plus the repo $0 gates (uv run pytest -q, and ruff/typecheck/web tsc+build/lint only if that item or your change touches them, per the plan). Fix anything your change broke and re-run until green. Never tick a checkbox without real output to cite; record actual numbers (test counts, coverage, exit codes).
+5. Update docs/WORLD_CLASS_PLAN.md in the same PR: tick the item, append a Session Log row (date, item, verification output, PR/commit), and record any new decision in the Decision Log. Run a privacy/secrets grep over the diff and git status before committing (synthetic fixtures only, never commit .env, runs/, databases, or real contract data).
+6. Commit with a clear message such as "fix(wc-11): ...", push the branch, and open a PR to main with a body listing the WC item, what changed, per-file notes, verification output, and risks. Merge it yourself with squash-and-delete-branch only when CI is fully green; if CI fails on your change, fix and re-push. After merging, pull main locally, confirm the plan checkbox is ticked on main, and confirm the main CI run passes.
+7. Stop and ask me only for these boundaries: any step that spends paid LLM/API credits (give a USD estimate first), credential rotation or account/domain/PyPI/AppSource actions that need my login, and destructive history rewrites or force pushes. Everything routine and CI-verifiable inside the repo is delegated: decide commit, push, and merge timing yourself. Settings-only items (GitHub toggles via gh api) count as routine within this delegation; verify them through the API and record them in the Session Log, then land the plan update by direct docs commit to main.
+8. Finish with a short report: WC item completed, files changed, branch/PR/merge commit, exact verification results, anything left blocked, and the next unchecked item.
 ```
 
 Settings-only items (GitHub UI/API toggles) cannot be committed to git. For
@@ -615,6 +621,7 @@ Append one row per working session. Include verification numbers, not just
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-10 | Initial audit + this plan | Baseline evidence recorded; WC-01 to WC-48 defined | pytest 83 passed; coverage 80%; ruff 251 errors (default rules); tsc pass; next build pass; community health 28% | Merged to `main` as `331aa88` (PR #1) |
 | 2026-12-10 | PR #1 merged; standing delegation recorded | Plan landed on `main` (`331aa88`, branch deleted). Maintainer delegated commit/push/merge timing decisions to the agent for routine repo work (see Decision Log) | `gh pr view 1` state MERGED; local `main` fast-forwarded to `331aa88`; `docs/WORLD_CLASS_PLAN.md` present on `main`; AGENTS.md read-first item 3 present | `331aa88` (PR #1) |
+| 2026-12-10 | Canonical reusable session prompt added | Replaced the earlier suggested prompt with the paste-ready end-to-end prompt above (read plan, implement next WC item, verify $0, update plan, PR, squash-merge on green CI, verify on `main`; stop only at paid spend, account actions, destructive ops) | Docs-only change; CI on `main` to confirm after push | This commit |
 | (next) | | | | |
 
 ## Progress tracker
