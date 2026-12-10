@@ -8,7 +8,7 @@ import os
 import re
 import sqlite3
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -260,7 +260,11 @@ class RulebookDB:
         """Search indexed precedents by clause_id and optional FTS5 keywords."""
         cur = self.conn.cursor()
         rows: list[sqlite3.Row] = []
-        tokens = [t for t in "".join(ch if ch.isalnum() else " " for ch in query_text).split() if len(t) > 3]
+        tokens = [
+            t
+            for t in "".join(ch if ch.isalnum() else " " for ch in query_text).split()
+            if len(t) > 3
+        ]
         if tokens:
             fts_query = " OR ".join(tokens[:6])
             try:
@@ -332,15 +336,15 @@ class RulebookDB:
         ).fetchall()
         return [ReviewManifest.model_validate_json(r["manifest_json"]) for r in rows]
 
-    def record_feedback(
-        self, items: list[FeedbackItem], *, run_id: str = ""
-    ) -> list[FeedbackItem]:
+    def record_feedback(self, items: list[FeedbackItem], *, run_id: str = "") -> list[FeedbackItem]:
         cur = self.conn.cursor()
         inserted: list[FeedbackItem] = []
         clean_run = run_id.strip()
         for item in items:
             norm_final = re.sub(r"\s+", " ", item.lawyer_final_text).strip()
-            digest_src = f"{item.rule_id}|{item.paragraph_index}|{item.classification.value}|{norm_final}"
+            digest_src = (
+                f"{item.rule_id}|{item.paragraph_index}|{item.classification.value}|{norm_final}"
+            )
             content_hash = hashlib.sha256(digest_src.encode("utf-8")).hexdigest()[:24]
             if clean_run:
                 existing = cur.execute(
@@ -378,7 +382,9 @@ class RulebookDB:
         self.conn.commit()
         return inserted
 
-    def get_feedback_for_rule(self, rule_id: str, classification: str | None = None) -> list[FeedbackItem]:
+    def get_feedback_for_rule(
+        self, rule_id: str, classification: str | None = None
+    ) -> list[FeedbackItem]:
         cur = self.conn.cursor()
         if classification:
             rows = cur.execute(
@@ -459,9 +465,7 @@ class RulebookDB:
             revert_meta=json.loads(revert_raw or "{}"),
         )
 
-    def find_pending_pr(
-        self, rule_id: str, change_type: str, theme: str
-    ) -> PlaybookPR | None:
+    def find_pending_pr(self, rule_id: str, change_type: str, theme: str) -> PlaybookPR | None:
         cur = self.conn.cursor()
         r = cur.execute(
             """
@@ -514,9 +518,7 @@ class RulebookDB:
             ).fetchall()
         return [self._row_to_pr(r) for r in rows]
 
-    def list_prs(
-        self, status: str | None = None, rule_id: str | None = None
-    ) -> list[PlaybookPR]:
+    def list_prs(self, status: str | None = None, rule_id: str | None = None) -> list[PlaybookPR]:
         cur = self.conn.cursor()
         clauses: list[str] = []
         params: list[Any] = []
@@ -562,9 +564,7 @@ class RulebookDB:
 
     def list_templates(self) -> list[TemplateProfile]:
         cur = self.conn.cursor()
-        rows = cur.execute(
-            "SELECT profile_json FROM templates ORDER BY created_at DESC"
-        ).fetchall()
+        rows = cur.execute("SELECT profile_json FROM templates ORDER BY created_at DESC").fetchall()
         return [TemplateProfile.model_validate_json(r["profile_json"]) for r in rows]
 
     def get_template(self, template_id: str) -> TemplateProfile | None:
@@ -597,7 +597,7 @@ class RulebookDB:
         meta: dict[str, Any] | None = None,
     ) -> None:
         cur = self.conn.cursor()
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         cur.execute(
             """
             INSERT OR REPLACE INTO drive_sync_items (
@@ -670,7 +670,7 @@ class RulebookDB:
 
     def mark_drive_item_deleted(self, file_id: str) -> None:
         cur = self.conn.cursor()
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         cur.execute(
             "UPDATE drive_sync_items SET status = 'deleted', updated_at = ? WHERE file_id = ?",
             (now, file_id),
@@ -679,7 +679,7 @@ class RulebookDB:
 
     def set_sync_meta(self, key: str, value: str) -> None:
         cur = self.conn.cursor()
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         cur.execute(
             "INSERT OR REPLACE INTO drive_sync_meta (key, value, updated_at) VALUES (?, ?, ?)",
             (key, value, now),
@@ -696,7 +696,7 @@ class RulebookDB:
 
     def save_company_profile(self, profile: CompanyProfile) -> None:
         cur = self.conn.cursor()
-        now = profile.updated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = profile.updated_at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         stored = profile.model_copy(update={"updated_at": now})
         cur.execute(
             """
@@ -714,7 +714,7 @@ class RulebookDB:
 
     def save_onboarding_doc(self, doc: OnboardingDocument) -> None:
         cur = self.conn.cursor()
-        now = doc.created_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = doc.created_at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         cur.execute(
             """
             INSERT OR REPLACE INTO onboarding_docs (

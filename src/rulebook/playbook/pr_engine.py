@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -43,16 +43,12 @@ def apply_playbook_pr(
 ) -> Playbook:
     """Apply an approved or auto-accepted PlaybookPR patch to an in-memory Playbook copy."""
     updated = playbook.model_copy(deep=True)
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     rule = next((r for r in updated.rules if r.clause_id == pr.rule_id), None)
     patch = pr.proposed_patch or {}
 
     if pr.change_type == "add_new_rule" and rule is None:
-        rule_payload = {
-            k: v
-            for k, v in patch.items()
-            if k in PlaybookRule.model_fields
-        }
+        rule_payload = {k: v for k, v in patch.items() if k in PlaybookRule.model_fields}
         if "clause_id" not in rule_payload:
             rule_payload["clause_id"] = pr.rule_id
         if "title" not in rule_payload:
@@ -180,7 +176,7 @@ def revert_playbook_pr(
         raise ValueError(f"PR '{pr.pr_id}' is '{pr.status}' and cannot be reverted.")
 
     updated = playbook.model_copy(deep=True)
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     meta = pr.revert_meta or {}
     patch = pr.proposed_patch or {}
     rule = next((r for r in updated.rules if r.clause_id == pr.rule_id), None)
@@ -216,7 +212,9 @@ def revert_playbook_pr(
 
         if kind == "fallback":
             cond = str(meta.get("condition") or patch.get("condition") or "any")
-            pos = str(meta.get("position") or patch.get("position") or patch.get("after_span") or "")
+            pos = str(
+                meta.get("position") or patch.get("position") or patch.get("after_span") or ""
+            )
             for idx in range(len(rule.acceptable_range) - 1, -1, -1):
                 item = rule.acceptable_range[idx]
                 if item.condition == cond and item.position == pos:
@@ -231,7 +229,9 @@ def revert_playbook_pr(
                     rule.surgical_exemplars.pop(idx)
                     break
         elif kind == "red_line":
-            rl = str(meta.get("walk_away_red_line") or patch.get("walk_away_red_line") or "").strip()
+            rl = str(
+                meta.get("walk_away_red_line") or patch.get("walk_away_red_line") or ""
+            ).strip()
             if rl and meta.get("added", True):
                 for idx in range(len(rule.walk_away_red_lines) - 1, -1, -1):
                     if rule.walk_away_red_lines[idx] == rl:

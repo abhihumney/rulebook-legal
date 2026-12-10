@@ -91,7 +91,9 @@ def test_surgical_ooxml_track_changes_preserves_runs_numbering_and_wires_comment
         for dn in del_nodes:
             assert dn.findall(f".//{W}delText"), "Expected <w:delText> inside <w:del>"
             assert not dn.findall(f".//{W}t"), "Must not emit <w:t> inside <w:del>"
-            assert dn.findall(f".//{W}rPr/{W}b"), "Bold formatting should be preserved on deleted run"
+            assert dn.findall(f".//{W}rPr/{W}b"), (
+                "Bold formatting should be preserved on deleted run"
+            )
 
     # Verify ONE unified comment bubble with divider
     assert len(parsed.comments) == 1
@@ -199,7 +201,9 @@ def test_redlining_over_existing_counterparty_insertions_preserves_valid_ooxml(
     ins_cp.append(_r("ninety (90) calendar"))
     p_el.append(_r(" days."))
 
-    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes")
+    files["word/document.xml"] = etree.tostring(
+        doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes"
+    )
     with zipfile.ZipFile(src, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for n, data in files.items():
             zf.writestr(n, data)
@@ -214,12 +218,17 @@ def test_redlining_over_existing_counterparty_insertions_preserves_valid_ooxml(
         internal_comment="Why: Cap payment window at Net-45.",
         external_comment="We can meet halfway at Net-45.",
     )
-    manifest = apply_surgical_redlines(src, out, [edit], author="Rulebook AI", paper_type="our_paper")
+    manifest = apply_surgical_redlines(
+        src, out, [edit], author="Rulebook AI", paper_type="our_paper"
+    )
     assert manifest.paper_type == "our_paper"
     assert len(manifest.records) == 1
 
     parsed = parse_docx(out)
-    assert parsed.paragraphs[0].text_accepted == "1. Payment Terms. Customer shall pay invoices within forty-five (45) calendar days."
+    assert (
+        parsed.paragraphs[0].text_accepted
+        == "1. Payment Terms. Customer shall pay invoices within forty-five (45) calendar days."
+    )
     # Verify NO nested <w:del> inside <w:ins>, and counterparty's " calendar" insertion remains attributed to Counterparty Counsel
     with zipfile.ZipFile(out, "r") as zf:
         out_xml = etree.fromstring(zf.read("word/document.xml"))
@@ -242,7 +251,7 @@ def test_redlining_over_existing_counterparty_insertions_preserves_valid_ooxml(
 def test_clickable_precedent_hyperlink_in_comments_and_sanitizer_pruning(
     tmp_path: Path,
 ) -> None:
-    from rulebook.ooxml.redliner import R, REL_NS
+    from rulebook.ooxml.redliner import REL_NS, R
 
     src = tmp_path / "incoming.docx"
     out = tmp_path / "ai_v1.docx"
@@ -310,9 +319,7 @@ def test_normalize_span_boundaries_no_space_before_comma(tmp_path: Path) -> None
             {
                 "text": "3.3 Payment Terms. Upon conforming invoice and satisfaction of Section 3.2, Client shall pay within Net 75."
             },
-            {
-                "text": "3.4 Setoff. Client may deduct disputed amounts at any time from fees owed."
-            },
+            {"text": "3.4 Setoff. Client may deduct disputed amounts at any time from fees owed."},
         ],
     )
 
@@ -365,7 +372,9 @@ def test_incomplete_review_injects_internal_warning_comment_stripped_by_sanitize
     build_synthetic_docx(
         src,
         [
-            {"text": 'MASTER SERVICES AGREEMENT between VendorCo ("Licensor") and ClientCo ("Client").'},
+            {
+                "text": 'MASTER SERVICES AGREEMENT between VendorCo ("Licensor") and ClientCo ("Client").'
+            },
             {"text": "2. Payment Terms. Client shall pay invoices within ninety (90) days."},
         ],
     )
@@ -523,8 +532,14 @@ def test_normalize_span_boundaries_word_boundary_spacing_guards(tmp_path: Path) 
         parsed.paragraphs[0].text_accepted
         == "S6.9 Execution Hierarchy. Any breach triggers Subscriber's cure and termination rights under this Agreement."
     )
-    assert parsed.paragraphs[1].text_accepted == "3.1 Payment. Customer shall pay within sixty (30) days."
-    assert parsed.paragraphs[2].text_accepted == "3.2 Remedies. Customer has remedy, termination rights."
+    assert (
+        parsed.paragraphs[1].text_accepted
+        == "3.1 Payment. Customer shall pay within sixty (30) days."
+    )
+    assert (
+        parsed.paragraphs[2].text_accepted
+        == "3.2 Remedies. Customer has remedy, termination rights."
+    )
 
     # Trailing replacement colliding with adjacent word ("ninety (90)" -> "thirty (30)" before "days")
     txt_tight = "Pay within ninety (90)days."
@@ -557,14 +572,28 @@ def test_parser_preserves_parent_article_heading_across_subsections_and_schedule
     build_synthetic_docx(
         src,
         [
-            {"text": "SECTION 4. TERM, RENEWAL, TERMINATION, AND TRANSITION ASSISTANCE", "style": "Heading1"},
-            {"text": "4.5 Survival, Force Majeure, and Source Code Escrow. Provider shall deposit source code."},
+            {
+                "text": "SECTION 4. TERM, RENEWAL, TERMINATION, AND TRANSITION ASSISTANCE",
+                "style": "Heading1",
+            },
+            {
+                "text": "4.5 Survival, Force Majeure, and Source Code Escrow. Provider shall deposit source code."
+            },
             {"text": "SECTION 9. INDEMNIFICATION AND DEFENSE PROCEDURES", "style": "Heading1"},
-            {"text": "9.4 Advancement of Defense Costs and No Contribution Offset. Provider shall reimburse defense fees."},
+            {
+                "text": "9.4 Advancement of Defense Costs and No Contribution Offset. Provider shall reimburse defense fees."
+            },
             {"text": "SECTION 10. LIMITATION OF LIABILITY", "style": "Heading1"},
-            {"text": "10.4 Waiver of Provider Mitigation Defenses. Provider waives any mitigation defense."},
-            {"text": "SCHEDULE 5 \u2014 OPERATIONAL RESILIENCE, BCDR, AND ESCROW GOVERNANCE", "style": "Heading1"},
-            {"text": "S5.3 Quarterly Source Code Escrow Verification. Provider shall verify deposits."},
+            {
+                "text": "10.4 Waiver of Provider Mitigation Defenses. Provider waives any mitigation defense."
+            },
+            {
+                "text": "SCHEDULE 5 \u2014 OPERATIONAL RESILIENCE, BCDR, AND ESCROW GOVERNANCE",
+                "style": "Heading1",
+            },
+            {
+                "text": "S5.3 Quarterly Source Code Escrow Verification. Provider shall verify deposits."
+            },
         ],
     )
     parsed = parse_docx(src)
@@ -572,7 +601,10 @@ def test_parser_preserves_parent_article_heading_across_subsections_and_schedule
     assert by_sec["4.5"].parent_heading == "TERM, RENEWAL, TERMINATION, AND TRANSITION ASSISTANCE"
     assert by_sec["9.4"].parent_heading == "INDEMNIFICATION AND DEFENSE PROCEDURES"
     assert by_sec["10.4"].parent_heading == "LIMITATION OF LIABILITY"
-    assert by_sec["S5.3"].parent_heading == "SCHEDULE 5 \u2014 OPERATIONAL RESILIENCE, BCDR, AND ESCROW GOVERNANCE"
+    assert (
+        by_sec["S5.3"].parent_heading
+        == "SCHEDULE 5 \u2014 OPERATIONAL RESILIENCE, BCDR, AND ESCROW GOVERNANCE"
+    )
 
 
 def test_redliner_normalizes_malformed_rels_namespace_and_styles_content_type(
@@ -643,7 +675,9 @@ def test_redliner_normalizes_malformed_rels_namespace_and_styles_content_type(
             for el in ct_root.findall(f"{{{ct_ns}}}Override")
             if el.attrib.get("PartName") == "/word/styles.xml"
         )
-        assert styles_ct == "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"
+        assert (
+            styles_ct == "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"
+        )
 
         doc_root = etree.fromstring(zf.read("word/document.xml"))
         body = doc_root.find(f"{W}body")
@@ -651,5 +685,8 @@ def test_redliner_normalizes_malformed_rels_namespace_and_styles_content_type(
         assert body[-1].tag == f"{W}sectPr"
 
     parsed = parse_docx(out)
-    assert parsed.paragraphs[1].text_accepted == "Customer shall pay within thirty (30) days of receipt."
+    assert (
+        parsed.paragraphs[1].text_accepted
+        == "Customer shall pay within thirty (30) days of receipt."
+    )
     assert len(parsed.comments) == 1

@@ -8,10 +8,11 @@ import re
 import tempfile
 import threading
 import uuid
-from contextlib import contextmanager
-from datetime import datetime, timezone
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Iterator, Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,7 +33,6 @@ from rulebook.corpus.templates import (
     enrich_playbook_with_template,
     match_document_to_templates,
 )
-from rulebook.corpus.trajectory import classify_clause_topic
 from rulebook.drive.sync import (
     add_today_budget_bonus,
     add_today_spend,
@@ -51,7 +51,6 @@ from rulebook.models import (
     CompanyProfile,
     FallbackBand,
     Playbook,
-    PlaybookPR,
     PlaybookRule,
     ReviewManifest,
     SurgicalExemplar,
@@ -140,7 +139,7 @@ class ProfileUpdateRequest(CompanyProfile):
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _safe_filename(raw_name: str | None, default_name: str = "agreement.docx") -> str:
@@ -264,9 +263,7 @@ def _build_review_steps(
     steps: list[dict[str, str]] = []
     clamped = max(0, min(100, int(pct)))
     for step_id, label, start_pct, end_pct in _REVIEW_STEP_DEFS:
-        if completed:
-            status = "done"
-        elif clamped > end_pct:
+        if completed or clamped > end_pct:
             status = "done"
         elif clamped >= start_pct:
             status = "failed" if failed else "active"
@@ -290,9 +287,7 @@ def _build_review_steps(
     return steps
 
 
-def _resolve_ready_path(
-    manifest: ReviewManifest, db: RulebookDB, uploads_dir: Path
-) -> Path | None:
+def _resolve_ready_path(manifest: ReviewManifest, db: RulebookDB, uploads_dir: Path) -> Path | None:
     meta_path = db.get_sync_meta(f"ready_docx:{manifest.run_id}")
     if meta_path:
         p = Path(meta_path)
@@ -440,9 +435,7 @@ def create_app(
     jobs: dict[str, dict[str, Any]] = {}
 
     env_origins = [
-        o.strip()
-        for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",")
-        if o.strip()
+        o.strip() for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",") if o.strip()
     ]
     allowed_origins = list(
         dict.fromkeys(
@@ -754,10 +747,8 @@ def create_app(
                 on_batch_edits=on_batch_edits,
             )
             if progress_callback is not None:
-                try:
+                with suppress(Exception):
                     progress_callback(98, "Preparing clean customer copy…")
-                except Exception:
-                    pass
             sanitize_docx(
                 out_path,
                 ready_path,
@@ -791,7 +782,9 @@ def create_app(
             llm = _make_llm()
             triage_llm = _make_triage_llm()
         except Exception as exc:
-            raise HTTPException(status_code=400, detail=f"LLM client configuration error: {exc}") from exc
+            raise HTTPException(
+                status_code=400, detail=f"LLM client configuration error: {exc}"
+            ) from exc
 
         try:
             return await run_in_threadpool(
@@ -826,7 +819,9 @@ def create_app(
             llm = _make_llm()
             triage_llm = _make_triage_llm()
         except Exception as exc:
-            raise HTTPException(status_code=400, detail=f"LLM client configuration error: {exc}") from exc
+            raise HTTPException(
+                status_code=400, detail=f"LLM client configuration error: {exc}"
+            ) from exc
 
         job_id = f"job-{uuid.uuid4().hex[:10]}"
         started_at = _utc_now()
@@ -941,7 +936,7 @@ def create_app(
                     jobs[job_id]["completed_at"] = _utc_now()
                     jobs[job_id]["run_id"] = str(detail.get("run_id", ""))
                     jobs[job_id]["detail"] = detail
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - job thread must record the failure in job state instead of propagating
                 with jobs_lock:
                     cur_pct = int(jobs[job_id].get("progress_pct", 0))
                     jobs[job_id]["status"] = "failed"
@@ -1314,8 +1309,7 @@ def create_app(
             if db.get_sync_meta("prs_semantic_migrated_v1") != "1":
                 pending = db.list_prs(status="pending")
                 has_legacy = any(
-                    (not p.theme) or ("surgical exemplar" in p.summary.lower())
-                    for p in pending
+                    (not p.theme) or ("surgical exemplar" in p.summary.lower()) for p in pending
                 )
                 if has_legacy:
                     with playbook_lock:
@@ -1352,54 +1346,52 @@ def create_app(
 
     @api.post("/api/prs/{pr_id}/approve")
     def approve_pr(pr_id: str, payload: ApprovePRRequest) -> dict[str, Any]:
-        with _open_db() as db:
-            with playbook_lock:
-                playbook = _load_or_default_playbook(pb_path)
-                pr = db.get_pr(pr_id)
-                if pr is None:
-                    raise HTTPException(status_code=404, detail=f"Playbook PR not found: {pr_id}")
-                if payload.edited_patch is not None:
-                    pr.proposed_patch = payload.edited_patch
-                try:
-                    updated_pb = apply_playbook_pr(playbook, pr, force=payload.force)
-                except LockedRuleError as exc:
-                    raise HTTPException(status_code=409, detail=str(exc)) from exc
-                except KeyError as exc:
-                    raise HTTPException(status_code=404, detail=str(exc)) from exc
+        with _open_db() as db, playbook_lock:
+            playbook = _load_or_default_playbook(pb_path)
+            pr = db.get_pr(pr_id)
+            if pr is None:
+                raise HTTPException(status_code=404, detail=f"Playbook PR not found: {pr_id}")
+            if payload.edited_patch is not None:
+                pr.proposed_patch = payload.edited_patch
+            try:
+                updated_pb = apply_playbook_pr(playbook, pr, force=payload.force)
+            except LockedRuleError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-                save_playbook(updated_pb, pb_path)
-                db.save_pr(pr)
-                db.index_playbook_precedents(updated_pb)
-                return {
-                    "pr": pr.model_dump(mode="json"),
-                    "playbook_updated_at": updated_pb.updated_at,
-                    "rule_count": len(updated_pb.rules),
-                }
+            save_playbook(updated_pb, pb_path)
+            db.save_pr(pr)
+            db.index_playbook_precedents(updated_pb)
+            return {
+                "pr": pr.model_dump(mode="json"),
+                "playbook_updated_at": updated_pb.updated_at,
+                "rule_count": len(updated_pb.rules),
+            }
 
     @api.post("/api/prs/{pr_id}/revert")
     def revert_pr(pr_id: str, payload: RevertPRRequest | None = None) -> dict[str, Any]:
         force = bool(payload and payload.force)
-        with _open_db() as db:
-            with playbook_lock:
-                playbook = _load_or_default_playbook(pb_path)
-                pr = db.get_pr(pr_id)
-                if pr is None:
-                    raise HTTPException(status_code=404, detail=f"Playbook PR not found: {pr_id}")
-                try:
-                    updated_pb = revert_playbook_pr(playbook, pr, force=force)
-                except LockedRuleError as exc:
-                    raise HTTPException(status_code=409, detail=str(exc)) from exc
-                except ValueError as exc:
-                    raise HTTPException(status_code=409, detail=str(exc)) from exc
+        with _open_db() as db, playbook_lock:
+            playbook = _load_or_default_playbook(pb_path)
+            pr = db.get_pr(pr_id)
+            if pr is None:
+                raise HTTPException(status_code=404, detail=f"Playbook PR not found: {pr_id}")
+            try:
+                updated_pb = revert_playbook_pr(playbook, pr, force=force)
+            except LockedRuleError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            except ValueError as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-                save_playbook(updated_pb, pb_path)
-                db.save_pr(pr)
-                db.index_playbook_precedents(updated_pb)
-                return {
-                    "pr": pr.model_dump(mode="json"),
-                    "playbook_updated_at": updated_pb.updated_at,
-                    "rule_count": len(updated_pb.rules),
-                }
+            save_playbook(updated_pb, pb_path)
+            db.save_pr(pr)
+            db.index_playbook_precedents(updated_pb)
+            return {
+                "pr": pr.model_dump(mode="json"),
+                "playbook_updated_at": updated_pb.updated_at,
+                "rule_count": len(updated_pb.rules),
+            }
 
     @api.post("/api/prs/{pr_id}/dismiss")
     def dismiss_pr(pr_id: str, payload: DismissPRRequest) -> dict[str, Any]:
@@ -1540,9 +1532,7 @@ def create_app(
 
     @api.put("/api/onboarding/profile")
     def put_onboarding_profile(payload: ProfileUpdateRequest) -> dict[str, Any]:
-        profile_data = payload.model_dump(
-            exclude={"apply_to_playbook", "playbook_mode"}
-        )
+        profile_data = payload.model_dump(exclude={"apply_to_playbook", "playbook_mode"})
         profile = CompanyProfile.model_validate(
             {
                 **profile_data,
@@ -1673,7 +1663,7 @@ def create_app(
                     jobs[job_id]["progress_pct"] = 100
                     jobs[job_id]["completed_at"] = _utc_now()
                     jobs[job_id]["result"] = res
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - job thread must record the failure in job state instead of propagating
                 with jobs_lock:
                     jobs[job_id]["status"] = "failed"
                     jobs[job_id]["stage"] = "Failed"
@@ -1694,9 +1684,7 @@ def create_app(
         with jobs_lock:
             job = jobs.get(job_id)
             if job is None:
-                raise HTTPException(
-                    status_code=404, detail=f"Onboarding job not found: {job_id}"
-                )
+                raise HTTPException(status_code=404, detail=f"Onboarding job not found: {job_id}")
             return dict(job)
 
     @api.get("/api/onboarding/docs")

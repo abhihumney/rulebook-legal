@@ -126,7 +126,13 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     with incoming.open("rb") as fh:
         est_res = client.post(
             "/api/reviews/estimate",
-            files={"file": ("Acme_MSA_$250k.docx", fh, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={
+                "file": (
+                    "Acme_MSA_$250k.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
             data={"paper_type": "auto"},
         )
     assert est_res.status_code == 200
@@ -143,7 +149,13 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     with incoming.open("rb") as fh:
         blocked = client.post(
             "/api/reviews/upload",
-            files={"file": ("Acme_MSA_$250k.docx", fh, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={
+                "file": (
+                    "Acme_MSA_$250k.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
             data={"paper_type": "auto"},
         )
     assert blocked.status_code == 402
@@ -184,7 +196,13 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     with incoming.open("rb") as fh:
         up_res = client.post(
             "/api/reviews/upload",
-            files={"file": ("Acme_MSA_$250k.docx", fh, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={
+                "file": (
+                    "Acme_MSA_$250k.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
             data={"paper_type": "auto"},
         )
     assert up_res.status_code == 200, up_res.text
@@ -192,7 +210,10 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     run_id = detail["run_id"]
     assert detail["deal_value"] == 250000.0
     assert detail["edit_count"] == 1
-    assert detail["records"][0]["resolved_precedents"][0]["url"] == "https://drive.google.com/file/d/prec_1/view"
+    assert (
+        detail["records"][0]["resolved_precedents"][0]["url"]
+        == "https://drive.google.com/file/d/prec_1/view"
+    )
 
     dl_ai = client.get(f"/api/reviews/{run_id}/download/ai_v1")
     assert dl_ai.status_code == 200
@@ -218,7 +239,13 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     with lawyer_v2.open("rb") as fh:
         fb_res = client.post(
             f"/api/reviews/{run_id}/feedback",
-            files={"file": ("Lawyer_v2.docx", fh, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={
+                "file": (
+                    "Lawyer_v2.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
         )
     assert fb_res.status_code == 200
     fb_data = fb_res.json()
@@ -254,7 +281,9 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     )
     assert lock_put.status_code == 409
 
-    unlock_res = client.patch("/api/playbook/rules/ip_ownership/lock", json={"lock_state": "approved"})
+    unlock_res = client.patch(
+        "/api/playbook/rules/ip_ownership/lock", json={"lock_state": "approved"}
+    )
     assert unlock_res.status_code == 200
     ok_put = client.put(
         "/api/playbook/rules/ip_ownership",
@@ -291,13 +320,21 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
         tpl_docx,
         [
             {"text": 'Standard SaaS Agreement between VendorCo ("Provider") and Customer.'},
-            {"text": "2. Payment Terms. Customer shall pay undisputed invoices within thirty (30) days."},
+            {
+                "text": "2. Payment Terms. Customer shall pay undisputed invoices within thirty (30) days."
+            },
         ],
     )
     with tpl_docx.open("rb") as fh:
         tpl_up = client.post(
             "/api/templates/upload",
-            files={"file": ("Vendor_Template.docx", fh, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+            files={
+                "file": (
+                    "Vendor_Template.docx",
+                    fh,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
             data={"name": "Vendor Standard v1", "our_role": "vendor"},
         )
     assert tpl_up.status_code == 200
@@ -389,6 +426,7 @@ def test_web_api_async_review_job_flow(tmp_path: Path) -> None:
 
 def test_api_serializes_incomplete_review_status_and_job_state(tmp_path: Path) -> None:
     import time
+
     import httpx
     import pytest
 
@@ -486,11 +524,13 @@ def test_api_serializes_incomplete_review_status_and_job_state(tmp_path: Path) -
         [
             {"text": 'Between VendorCo ("Provider") and Acme ("Customer").'},
             {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days."},
-            {"text": "9. Limitation of Liability. Provider liability under this Agreement shall be unlimited."},
+            {
+                "text": "9. Limitation of Liability. Provider liability under this Agreement shall be unlimited."
+            },
         ],
     )
 
-    with pytest.warns(UserWarning, match="Skipping batch"):
+    def _start_review_and_poll() -> dict | None:
         with incoming.open("rb") as fh:
             start_res = client.post(
                 "/api/reviews/start",
@@ -506,15 +546,21 @@ def test_api_serializes_incomplete_review_status_and_job_state(tmp_path: Path) -
         assert start_res.status_code == 202
         job_id = start_res.json()["job_id"]
 
-        final_job = None
+        polled_job = None
         for _ in range(50):
             poll = client.get(f"/api/reviews/jobs/{job_id}")
             assert poll.status_code == 200
             body = poll.json()
             if body["status"] in ("completed", "incomplete", "failed"):
-                final_job = body
+                polled_job = body
                 break
             time.sleep(0.05)
+        return polled_job
+
+    # The poll must run inside pytest.warns so the background job's
+    # "Skipping batch" warning is captured before the context exits.
+    with pytest.warns(UserWarning, match="Skipping batch"):
+        final_job = _start_review_and_poll()
 
     assert final_job is not None
     assert final_job["status"] == "incomplete", final_job
@@ -695,4 +741,3 @@ def test_word_inline_feedback_revert_endpoint_and_empty_boot_and_artifacts(tmp_p
     assert rev.json()["pr"]["status"] == "dismissed"
     assert rev.json()["pr"]["dismiss_reason"] == "Reverted by counsel"
     assert len(load_playbook(pb_path).rules[0].surgical_exemplars) == 0
-

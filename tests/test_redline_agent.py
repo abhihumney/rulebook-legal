@@ -34,7 +34,9 @@ def test_four_gate_redliner_respects_favorability_and_tightens_verbose_diffs(
         ],
     )
 
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
 
     def mock_handler(system_prompt: str, user_prompt: str) -> str:
         # PartyRoleMap enrichment call
@@ -136,7 +138,9 @@ def test_semantic_triage_rescues_non_keyword_clauses_and_tracks_usage(
             },
         ],
     )
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
 
     def mock_handler(system_prompt: str, user_prompt: str) -> str:
         if "Identify which party labels" in system_prompt:
@@ -199,13 +203,18 @@ def test_semantic_triage_rescues_non_keyword_clauses_and_tracks_usage(
     assert manifest.usage.calls >= 3
     assert manifest.usage.prompt_tokens > 0
     assert manifest.usage.completion_tokens > 0
-    assert manifest.usage.total_tokens == manifest.usage.prompt_tokens + manifest.usage.completion_tokens
+    assert (
+        manifest.usage.total_tokens
+        == manifest.usage.prompt_tokens + manifest.usage.completion_tokens
+    )
     assert "commercially reasonable scanning" in parse_docx(redlined).paragraphs[1].text_accepted
 
 
 def test_our_paper_counterparty_markup_review_and_benchmark(tmp_path: Path) -> None:
     import zipfile
+
     from lxml import etree
+
     from rulebook.ooxml.parser import W
     from rulebook.review.benchmark import benchmark_against_ground_truth
 
@@ -216,9 +225,13 @@ def test_our_paper_counterparty_markup_review_and_benchmark(tmp_path: Path) -> N
     build_synthetic_docx(
         incoming,
         [
-            {"text": 'This Agreement is between Alpha Software ("Provider") and Client Co. ("Customer").'},
+            {
+                "text": 'This Agreement is between Alpha Software ("Provider") and Client Co. ("Customer").'
+            },
             {"text": "2. Payment Terms. Customer shall pay invoices within thirty (30) days."},
-            {"text": "5. Confidentiality. Each party shall protect Confidential Information with reasonable care."},
+            {
+                "text": "5. Confidentiality. Each party shall protect Confidential Information with reasonable care."
+            },
         ],
     )
     # Turn paragraph 1 into a counterparty redline: 30 days -> 90 days
@@ -249,7 +262,9 @@ def test_our_paper_counterparty_markup_review_and_benchmark(tmp_path: Path) -> N
     i_el.append(_run("ninety (90)"))
     p1.append(_run(" days."))
 
-    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes")
+    files["word/document.xml"] = etree.tostring(
+        doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes"
+    )
     with zipfile.ZipFile(incoming, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for n, data in files.items():
             zf.writestr(n, data)
@@ -258,13 +273,19 @@ def test_our_paper_counterparty_markup_review_and_benchmark(tmp_path: Path) -> N
     build_synthetic_docx(
         gt_doc,
         [
-            {"text": 'This Agreement is between Alpha Software ("Provider") and Client Co. ("Customer").'},
+            {
+                "text": 'This Agreement is between Alpha Software ("Provider") and Client Co. ("Customer").'
+            },
             {"text": "2. Payment Terms. Customer shall pay invoices within thirty (30) days."},
-            {"text": "5. Confidentiality. Each party shall protect Confidential Information with reasonable care."},
+            {
+                "text": "5. Confidentiality. Each party shall protect Confidential Information with reasonable care."
+            },
         ],
     )
 
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
 
     def mock_handler(system_prompt: str, user_prompt: str) -> str:
         if "Identify which party labels" in system_prompt:
@@ -336,7 +357,9 @@ def test_paragraph_level_diff_ratio_does_not_overtrigger_tighten_on_narrow_span(
             },
         ],
     )
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
     tighten_calls = 0
 
     def mock_handler(system_prompt: str, user_prompt: str) -> str:
@@ -412,7 +435,9 @@ def test_accept_all_readability_qa_fixes_contradictory_fragments_and_headings(
             },
         ],
     )
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
     qa_saw_buggy_text = False
 
     def mock_handler(system_prompt: str, user_prompt: str) -> str:
@@ -512,7 +537,10 @@ def test_accept_all_readability_qa_fixes_contradictory_fragments_and_headings(
         term_accepted
         == "6.1 No Termination for Convenience. Customer may not terminate this Agreement for convenience during the Subscription Term, and all prepaid annual fees are non-refundable."
     )
-    assert "may not terminate this Agreement for convenience at any time upon ten (10) days" not in term_accepted
+    assert (
+        "may not terminate this Agreement for convenience at any time upon ten (10) days"
+        not in term_accepted
+    )
 
 
 def test_heading_weighted_and_word_boundary_topic_routing() -> None:
@@ -567,8 +595,12 @@ def test_heading_weighted_and_word_boundary_topic_routing() -> None:
     assert classify_clause_topic(notice_para, heading="") != "warranties"
 
     # Sticky parent heading alone must NOT trigger secondary rule (secondary requires >= 2 body hits)
-    sub_para = "Each party shall promptly deliver routine scheduling reports each quarter without delay."
-    assert classify_clause_topics(sub_para, heading="Indemnification and Liability") == ["indemnification"]
+    sub_para = (
+        "Each party shall promptly deliver routine scheduling reports each quarter without delay."
+    )
+    assert classify_clause_topics(sub_para, heading="Indemnification and Liability") == [
+        "indemnification"
+    ]
 
 
 def test_heading_only_edit_blocked_retried_and_walk_away_preserved(tmp_path: Path) -> None:
@@ -605,11 +637,17 @@ def test_heading_only_edit_blocked_retried_and_walk_away_preserved(tmp_path: Pat
         incoming,
         [
             {"text": 'Between Alpha ("Provider") and Client ("Customer").'},
-            {"text": "9.1 Broad Supplier General Indemnification. Supplier shall indemnify Customer for any breach of this Agreement or Customer's own use of the Services."},
-            {"text": "10.3 Broad Super-Caps. Notwithstanding Section 10.2, Supplier's aggregate liability shall be unlimited for all security or confidentiality claims."},
+            {
+                "text": "9.1 Broad Supplier General Indemnification. Supplier shall indemnify Customer for any breach of this Agreement or Customer's own use of the Services."
+            },
+            {
+                "text": "10.3 Broad Super-Caps. Notwithstanding Section 10.2, Supplier's aggregate liability shall be unlimited for all security or confidentiality claims."
+            },
         ],
     )
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
     # Ensure indemnification and limitation_of_liability exist
     retried_body = False
 
@@ -617,7 +655,12 @@ def test_heading_only_edit_blocked_retried_and_walk_away_preserved(tmp_path: Pat
         nonlocal retried_body
         if "Identify which party labels" in system_prompt:
             return json.dumps(
-                {"us_labels": ["Provider"], "counterparty_labels": ["Customer"], "agreement_type": "SaaS", "our_role": "vendor"}
+                {
+                    "us_labels": ["Provider"],
+                    "counterparty_labels": ["Customer"],
+                    "agreement_type": "SaaS",
+                    "our_role": "vendor",
+                }
             )
         if "Accept-All readability review" in system_prompt:
             return json.dumps({"revisions": []})
@@ -671,7 +714,9 @@ def test_heading_only_edit_blocked_retried_and_walk_away_preserved(tmp_path: Pat
             )
         return json.dumps({"evaluations": []})
 
-    manifest = review_document(str(incoming), str(redlined), playbook, MockLLMClient(handler=mock_handler))
+    manifest = review_document(
+        str(incoming), str(redlined), playbook, MockLLMClient(handler=mock_handler)
+    )
     assert retried_body
     assert len(manifest.records) == 2
 
@@ -685,7 +730,9 @@ def test_heading_only_edit_blocked_retried_and_walk_away_preserved(tmp_path: Pat
 
 def test_adjacent_table_excerpt_and_foreign_email_warning(tmp_path: Path) -> None:
     import zipfile
+
     from lxml import etree
+
     from rulebook.ooxml.parser import W
 
     incoming = tmp_path / "sla_table.docx"
@@ -693,9 +740,15 @@ def test_adjacent_table_excerpt_and_foreign_email_warning(tmp_path: Path) -> Non
     build_synthetic_docx(
         incoming,
         [
-            {"text": 'Between Vanguard Cloud Systems, Inc. ("Supplier") and Meridian Corp. ("Customer").'},
-            {"text": "15.3 Notices. Legal notices shall be sent to legal@vanguardcloud.example for Supplier."},
-            {"text": "A.4 Support Tiers. Supplier shall provide 24x7 live support adhering strictly to the resolution table below."},
+            {
+                "text": 'Between Vanguard Cloud Systems, Inc. ("Supplier") and Meridian Corp. ("Customer").'
+            },
+            {
+                "text": "15.3 Notices. Legal notices shall be sent to legal@vanguardcloud.example for Supplier."
+            },
+            {
+                "text": "A.4 Support Tiers. Supplier shall provide 24x7 live support adhering strictly to the resolution table below."
+            },
             {"text": ""},
         ],
     )
@@ -714,7 +767,9 @@ def test_adjacent_table_excerpt_and_foreign_email_warning(tmp_path: Path) -> Non
             t = etree.SubElement(r, f"{W}t")
             t.text = cell_txt
     body.append(tbl)
-    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes")
+    files["word/document.xml"] = etree.tostring(
+        doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes"
+    )
     with zipfile.ZipFile(incoming, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for n, data in files.items():
             zf.writestr(n, data)
@@ -743,7 +798,12 @@ def test_adjacent_table_excerpt_and_foreign_email_warning(tmp_path: Path) -> Non
         nonlocal saw_table_excerpt
         if "Identify which party labels" in system_prompt:
             return json.dumps(
-                {"us_labels": ["Supplier"], "counterparty_labels": ["Customer"], "agreement_type": "SaaS", "our_role": "vendor"}
+                {
+                    "us_labels": ["Supplier"],
+                    "counterparty_labels": ["Customer"],
+                    "agreement_type": "SaaS",
+                    "our_role": "vendor",
+                }
             )
         if "Accept-All readability review" in system_prompt:
             return json.dumps({"revisions": []})
@@ -782,7 +842,9 @@ def test_adjacent_table_excerpt_and_foreign_email_warning(tmp_path: Path) -> Non
             )
         return json.dumps({"evaluations": []})
 
-    manifest = review_document(str(incoming), str(redlined), pb, MockLLMClient(handler=mock_handler), max_diff_ratio=0.9)
+    manifest = review_document(
+        str(incoming), str(redlined), pb, MockLLMClient(handler=mock_handler), max_diff_ratio=0.9
+    )
     assert saw_table_excerpt
     notice_rec = next(r for r in manifest.records if r.edit.paragraph_index == 1)
     assert "legal@wrongthirdparty.example" in notice_rec.edit.internal_comment
@@ -829,7 +891,12 @@ def test_multi_rule_overlapping_reconciliation_and_favorable_dedup(tmp_path: Pat
         nonlocal reconciled_called
         if "Identify which party labels" in system_prompt:
             return json.dumps(
-                {"us_labels": ["Supplier"], "counterparty_labels": ["Customer"], "agreement_type": "SaaS", "our_role": "vendor"}
+                {
+                    "us_labels": ["Supplier"],
+                    "counterparty_labels": ["Customer"],
+                    "agreement_type": "SaaS",
+                    "our_role": "vendor",
+                }
             )
         if "Synthesize overlapping legal redlines" in system_prompt:
             reconciled_called = True
@@ -876,7 +943,9 @@ def test_multi_rule_overlapping_reconciliation_and_favorable_dedup(tmp_path: Pat
             )
         return json.dumps({"evaluations": []})
 
-    manifest = review_document(str(incoming), str(redlined), pb, MockLLMClient(handler=mock_handler), max_diff_ratio=0.9)
+    manifest = review_document(
+        str(incoming), str(redlined), pb, MockLLMClient(handler=mock_handler), max_diff_ratio=0.9
+    )
     assert reconciled_called
     assert len(manifest.records) == 1
     rec = manifest.records[0]
@@ -887,6 +956,7 @@ def test_multi_rule_overlapping_reconciliation_and_favorable_dedup(tmp_path: Pat
 
 def test_openrouter_payload_includes_explicit_max_tokens(monkeypatch) -> None:
     import httpx
+
     from rulebook.config import RulebookSettings
     from rulebook.llm.client import HTTPXLLMClient
 
@@ -944,13 +1014,23 @@ def test_partial_batch_402_marks_manifest_incomplete_and_aborts_remaining(
     build_synthetic_docx(
         incoming,
         [
-            {"text": 'MASTER SERVICES AGREEMENT between VendorCo ("Provider") and ClientCo ("Customer").'},
-            {"text": "2. Payment Terms. Customer shall pay all undisputed invoices within ninety (90) days."},
-            {"text": "9. Limitation of Liability. Provider liability under this Agreement shall be unlimited for all claims."},
-            {"text": "10. Indemnification. Provider shall indemnify Customer without any liability cap or notice requirement."},
+            {
+                "text": 'MASTER SERVICES AGREEMENT between VendorCo ("Provider") and ClientCo ("Customer").'
+            },
+            {
+                "text": "2. Payment Terms. Customer shall pay all undisputed invoices within ninety (90) days."
+            },
+            {
+                "text": "9. Limitation of Liability. Provider liability under this Agreement shall be unlimited for all claims."
+            },
+            {
+                "text": "10. Indemnification. Provider shall indemnify Customer without any liability cap or notice requirement."
+            },
         ],
     )
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
     batch_calls = 0
 
     def handler(system_prompt: str, user_prompt: str) -> str:
@@ -1020,11 +1100,17 @@ def test_all_batches_fail_raises_runtime_error(tmp_path: Path) -> None:
     build_synthetic_docx(
         incoming,
         [
-            {"text": 'MASTER SERVICES AGREEMENT between VendorCo ("Provider") and ClientCo ("Customer").'},
-            {"text": "2. Payment Terms. Customer shall pay all undisputed invoices within ninety (90) days."},
+            {
+                "text": 'MASTER SERVICES AGREEMENT between VendorCo ("Provider") and ClientCo ("Customer").'
+            },
+            {
+                "text": "2. Payment Terms. Customer shall pay all undisputed invoices within ninety (90) days."
+            },
         ],
     )
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
 
     def handler(system_prompt: str, user_prompt: str) -> str:
         if "Identify which party labels" in system_prompt:
@@ -1044,15 +1130,17 @@ def test_all_batches_fail_raises_runtime_error(tmp_path: Path) -> None:
         )
         raise httpx.HTTPStatusError("402 Payment Required", request=req, response=resp)
 
-    with pytest.warns(UserWarning, match="Skipping batch"):
-        with pytest.raises(RuntimeError, match="0 of .* clause groups completed"):
-            review_document(
-                incoming,
-                redlined,
-                playbook,
-                MockLLMClient(handler=handler),
-                readability_qa=False,
-            )
+    with (
+        pytest.warns(UserWarning, match="Skipping batch"),
+        pytest.raises(RuntimeError, match="0 of .* clause groups completed"),
+    ):
+        review_document(
+            incoming,
+            redlined,
+            playbook,
+            MockLLMClient(handler=handler),
+            readability_qa=False,
+        )
 
 
 def test_insurance_topic_routing_and_playbook_loads_cleanly() -> None:
@@ -1086,9 +1174,15 @@ def test_cross_section_contradiction_pass_resolves_conflicts(tmp_path: Path) -> 
     build_synthetic_docx(
         doc_path,
         [
-            {"text": "2.7 Strict Prohibition on Unilateral Platform Suspension. Licensor may suspend access upon 15 days notice for overdue fees."},
-            {"text": "11.4 Security Audits. Licensor shall remediate Critical findings within 24 hours and High findings within 72 hours."},
-            {"text": "S3.2 Vulnerability SLAs. Licensor uses commercially reasonable efforts to remediate Critical flaws within 72 hours and High flaws within 15 days."},
+            {
+                "text": "2.7 Strict Prohibition on Unilateral Platform Suspension. Licensor may suspend access upon 15 days notice for overdue fees."
+            },
+            {
+                "text": "11.4 Security Audits. Licensor shall remediate Critical findings within 24 hours and High findings within 72 hours."
+            },
+            {
+                "text": "S3.2 Vulnerability SLAs. Licensor uses commercially reasonable efforts to remediate Critical flaws within 72 hours and High flaws within 15 days."
+            },
         ],
     )
     doc = parse_docx(doc_path)
@@ -1167,10 +1261,16 @@ def test_cross_section_contradiction_pass_resolves_conflicts(tmp_path: Path) -> 
     )
     assert resolved == 2
     assert "2.7 Limitation on Platform Suspension." in edits[0].replacement_span
-    assert "Cross-section consistency fix: Aligned 2.7 heading with body edit." in edits[0].internal_comment
+    assert (
+        "Cross-section consistency fix: Aligned 2.7 heading with body edit."
+        in edits[0].internal_comment
+    )
     assert "11.4 Security Assessments." in edits[1].replacement_span
     assert "within 72 hours and High findings within 15 days." in edits[1].replacement_span
-    assert "Cross-section consistency fix: Aligned 11.4 patching SLA with S3.2." in edits[1].internal_comment
+    assert (
+        "Cross-section consistency fix: Aligned 11.4 patching SLA with S3.2."
+        in edits[1].internal_comment
+    )
     assert edits[2].target_span != "NONEXISTENT SPAN"
 
 
@@ -1178,18 +1278,28 @@ def test_cross_section_pass_catches_unedited_sibling_and_schedule_contradictions
     tmp_path: Path,
 ) -> None:
     from rulebook.models import PartyRoleMap, PlaybookRule, SurgicalEdit, UntouchedClauseNote
-    from rulebook.review.redline_agent import _resolve_cross_section_contradictions
     from rulebook.review.graph import build_contract_graph
+    from rulebook.review.redline_agent import _resolve_cross_section_contradictions
 
     doc_path = tmp_path / "vanguard_like.docx"
     build_synthetic_docx(
         doc_path,
         [
-            {"text": "5.4 Clinical Feedback License. Company grants Supplier a perpetual royalty-free license to Feedback."},
-            {"text": "9.3 Indemnification Procedures. Supplier shall have sole control over the defense and settlement of indemnified claims."},
-            {"text": "9.4 Advancement of Defense Costs. Supplier shall reimburse Company external legal defense fees quarterly before final judgment."},
-            {"text": "11.2 Information Security Program. Supplier shall implement standard AES-256 encryption at rest and TLS 1.3 in transit."},
-            {"text": "S3.2 Cryptographic Custody. All PHI shall be encrypted at rest utilizing Company-held BYOK KMS keys enabling instant access revocation."},
+            {
+                "text": "5.4 Clinical Feedback License. Company grants Supplier a perpetual royalty-free license to Feedback."
+            },
+            {
+                "text": "9.3 Indemnification Procedures. Supplier shall have sole control over the defense and settlement of indemnified claims."
+            },
+            {
+                "text": "9.4 Advancement of Defense Costs. Supplier shall reimburse Company external legal defense fees quarterly before final judgment."
+            },
+            {
+                "text": "11.2 Information Security Program. Supplier shall implement standard AES-256 encryption at rest and TLS 1.3 in transit."
+            },
+            {
+                "text": "S3.2 Cryptographic Custody. All PHI shall be encrypted at rest utilizing Company-held BYOK KMS keys enabling instant access revocation."
+            },
         ],
     )
     doc = parse_docx(doc_path)
@@ -1232,13 +1342,13 @@ def test_cross_section_pass_catches_unedited_sibling_and_schedule_contradictions
         title="Data Privacy & Security",
         preferred_position="Standard AES-256 key management.",
     )
-    grouped = {
-        "data_privacy_security": (privacy_rule, [(doc.paragraphs[4], para_texts[4])])
-    }
+    grouped = {"data_privacy_security": (privacy_rule, [(doc.paragraphs[4], para_texts[4])])}
 
     def handler(system_prompt: str, user_prompt: str) -> str:
         payload = json.loads(user_prompt)
-        unedited_indices = {u["paragraph_index"] for u in payload.get("unedited_related_clauses", [])}
+        unedited_indices = {
+            u["paragraph_index"] for u in payload.get("unedited_related_clauses", [])
+        }
         # Should include 9.4 (idx 2, sibling of 9.3) and S3.2 (idx 4, schedule matching privacy topic)
         assert 2 in unedited_indices
         assert 4 in unedited_indices
@@ -1320,8 +1430,12 @@ def test_cross_section_pass_empty_accepted_banner_deleted_but_body_skipped(
     build_synthetic_docx(
         doc_path,
         [
-            {"text": "9.3 Indemnification Procedures. Supplier shall have sole control over the defense and settlement of indemnified claims."},
-            {"text": "11.2 Information Security Program. Supplier shall implement standard AES-256 encryption at rest and TLS 1.3 in transit."},
+            {
+                "text": "9.3 Indemnification Procedures. Supplier shall have sole control over the defense and settlement of indemnified claims."
+            },
+            {
+                "text": "11.2 Information Security Program. Supplier shall implement standard AES-256 encryption at rest and TLS 1.3 in transit."
+            },
             {"text": banner_text},
             {"text": body_text},
         ],
@@ -1356,7 +1470,9 @@ def test_cross_section_pass_empty_accepted_banner_deleted_but_body_skipped(
 
     def handler(system_prompt: str, user_prompt: str) -> str:
         payload = json.loads(user_prompt)
-        unedited_indices = {u["paragraph_index"] for u in payload.get("unedited_related_clauses", [])}
+        unedited_indices = {
+            u["paragraph_index"] for u in payload.get("unedited_related_clauses", [])
+        }
         assert 2 in unedited_indices
         assert 3 in unedited_indices
         return json.dumps(
@@ -1403,9 +1519,7 @@ def test_first_pass_prompt_enforces_preferred_first_and_batch_size_8(
 ) -> None:
     incoming = tmp_path / "ten_payment_clauses.docx"
     redlined = tmp_path / "AI_v1.docx"
-    paras = [
-        {"text": 'MASTER AGREEMENT between VendorCo ("Supplier") and BuyerCo ("Company").'}
-    ]
+    paras = [{"text": 'MASTER AGREEMENT between VendorCo ("Supplier") and BuyerCo ("Company").'}]
     for i in range(1, 11):
         paras.append(
             {
@@ -1413,7 +1527,9 @@ def test_first_pass_prompt_enforces_preferred_first_and_batch_size_8(
             }
         )
     build_synthetic_docx(incoming, paras)
-    playbook = load_playbook(Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml")
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
 
     eval_batch_sizes: list[int] = []
     saw_preferred_instruction = False
@@ -1468,7 +1584,9 @@ def test_qa_revision_preserves_existing_edits_and_rejects_partial_or_revert(
     )
     doc_path = tmp_path / "atlas_4_4.docx"
     paras = [{"text": p_4_4}] + [
-        {"text": f"16.{i} Administrative Clause {i}. Standard boilerplate administrative clause text for testing."}
+        {
+            "text": f"16.{i} Administrative Clause {i}. Standard boilerplate administrative clause text for testing."
+        }
         for i in range(1, 65)
     ]
     build_synthetic_docx(doc_path, paras)
@@ -1522,8 +1640,7 @@ def test_qa_revision_preserves_existing_edits_and_rejects_partial_or_revert(
         edited_list = payload.get("edited_clauses", [])
         saw_payload_details["count"] = len(edited_list)
         saw_payload_details["has_current_spans"] = (
-            "current_target_span" in edited_list[0]
-            and "current_replacement_span" in edited_list[0]
+            "current_target_span" in edited_list[0] and "current_replacement_span" in edited_list[0]
         )
         return json.dumps(
             {
@@ -1559,8 +1676,14 @@ def test_qa_revision_preserves_existing_edits_and_rejects_partial_or_revert(
         p_4_4, edits_disjoint[0].target_span, edits_disjoint[0].replacement_span
     )
     assert "pro-rata refund of prepaid, unused Fees" in merged_accepted
-    assert "refund all Fees paid under the affected Order Schedule from the Effective Date" not in merged_accepted
-    assert "thirty (30) days of reasonable Transition Assistance at Provider's standard time-and-materials rates." in merged_accepted
+    assert (
+        "refund all Fees paid under the affected Order Schedule from the Effective Date"
+        not in merged_accepted
+    )
+    assert (
+        "thirty (30) days of reasonable Transition Assistance at Provider's standard time-and-materials rates."
+        in merged_accepted
+    )
 
     # 2. Disjoint sentence-2 revision in _review_accepted_readability also preserves sentence 1
     edits_readability = _fresh_edits()[:2]
@@ -1663,9 +1786,9 @@ def test_parent_heading_and_keywords_route_9_4_10_4_and_4_5_correctly() -> None:
         "Section 9 on a current quarterly basis within thirty (30) days after receipt of summary "
         "invoices without waiting for final judgment."
     )
-    assert classify_clause_topics(c_9_4, "Advancement of Defense Costs and No Contribution Offset") == [
-        "indemnification"
-    ]
+    assert classify_clause_topics(
+        c_9_4, "Advancement of Defense Costs and No Contribution Offset"
+    ) == ["indemnification"]
     assert classify_clause_topics(
         c_9_4,
         "Advancement of Defense Costs and No Contribution Offset",
@@ -1974,9 +2097,11 @@ def test_whole_document_semantic_router_corrects_misroutes_and_rescues_general_r
 
 def test_first_class_table_cell_redlining_in_ooxml(tmp_path: Path) -> None:
     import zipfile
+
     from lxml import etree
-    from rulebook.ooxml.parser import W
+
     from rulebook.models import Playbook, PlaybookRule
+    from rulebook.ooxml.parser import W
 
     incoming = tmp_path / "table_redline.docx"
     redlined = tmp_path / "table_redline_AI_v1.docx"
@@ -2009,7 +2134,9 @@ def test_first_class_table_cell_redlining_in_ooxml(tmp_path: Path) -> None:
             t = etree.SubElement(r, f"{W}t")
             t.text = cell_txt
     body.append(tbl)
-    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes")
+    files["word/document.xml"] = etree.tostring(
+        doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes"
+    )
     with zipfile.ZipFile(incoming, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for n, data in files.items():
             zf.writestr(n, data)
@@ -2085,9 +2212,17 @@ def test_full_document_partner_audit_catches_missed_traps_table_cells_and_banner
     tmp_path: Path,
 ) -> None:
     import zipfile
+
     from lxml import etree
+
+    from rulebook.models import (
+        PartyRoleMap,
+        Playbook,
+        PlaybookRule,
+        SurgicalEdit,
+        UntouchedClauseNote,
+    )
     from rulebook.ooxml.parser import W
-    from rulebook.models import PartyRoleMap, Playbook, PlaybookRule, SurgicalEdit, UntouchedClauseNote
     from rulebook.review.redline_agent import (
         _full_document_partner_audit,
         _simulate_accepted_paragraph,
@@ -2099,7 +2234,9 @@ def test_full_document_partner_audit_catches_missed_traps_table_cells_and_banner
         [
             {"text": 'Between Cobalt Grid ("Utility") and StrataPulse ("Vendor").'},
             {"text": "SECTION 3. FEES, ACCEPTANCE-GATED INVOICING, PAYMENT, AND TAXES"},
-            {"text": '"Initial Term" means thirty-six (36) months commencing on the Production Acceptance Date.'},
+            {
+                "text": '"Initial Term" means thirty-six (36) months commencing on the Production Acceptance Date.'
+            },
             {
                 "text": (
                     "4.4 Refunds and Transition. Vendor shall refund all Fees paid from the Effective Date "
@@ -2107,14 +2244,18 @@ def test_full_document_partner_audit_catches_missed_traps_table_cells_and_banner
                     "and export data."
                 )
             },
-            {"text": "5.4 Feedback License. Utility grants Vendor a perpetual, royalty-free license to Feedback."},
+            {
+                "text": "5.4 Feedback License. Utility grants Vendor a perpetual, royalty-free license to Feedback."
+            },
             {
                 "text": (
                     "11.2 BYOK KMS Keys. Utility Data shall be encrypted using Utility-held BYOK hardware KMS "
                     "keys enabling instant revocation by Utility."
                 )
             },
-            {"text": "S1.1 Commercial Order Scope. Subscription entitlements are summarized below."},
+            {
+                "text": "S1.1 Commercial Order Scope. Subscription entitlements are summarized below."
+            },
         ],
     )
     with zipfile.ZipFile(doc_path, "r") as zf:
@@ -2131,14 +2272,18 @@ def test_full_document_partner_audit_catches_missed_traps_table_cells_and_banner
             t = etree.SubElement(r, f"{W}t")
             t.text = cell_txt
     body.append(tbl)
-    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes")
+    files["word/document.xml"] = etree.tostring(
+        doc_xml, xml_declaration=True, encoding="UTF-8", standalone="yes"
+    )
     with zipfile.ZipFile(doc_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for n, data in files.items():
             zf.writestr(n, data)
 
     doc = parse_docx(doc_path)
     para_texts = {p.index: (p.text_accepted or p.text_original).strip() for p in doc.paragraphs}
-    table_cell_idx = next(p.index for p in doc.paragraphs if p.text_accepted == "Unlimited Authorized Users")
+    table_cell_idx = next(
+        p.index for p in doc.paragraphs if p.text_accepted == "Unlimited Authorized Users"
+    )
 
     pb = Playbook(
         name="Partner Audit Playbook",
@@ -2421,9 +2566,7 @@ def test_cleanup_pass_drafting_brackets_orphan_banners_and_playbook_rules(
         lol = by_id["limitation_of_liability"]
         priv = by_id["data_privacy_security"]
         gov = by_id["governing_law"]
-        assert "bounded super-cap" in " ".join(
-            a.max_limit for a in lol.acceptable_range
-        ).lower()
+        assert "bounded super-cap" in " ".join(a.max_limit for a in lol.acceptable_range).lower()
         assert "super-cap" in lol.surgical_exemplars[-1].after_span.lower()
         assert "reasonable, documented data-protection grounds" in priv.preferred_position.lower()
         assert any(

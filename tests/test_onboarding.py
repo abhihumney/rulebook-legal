@@ -34,7 +34,7 @@ from rulebook.playbook.baseline import (
     apply_profile_to_playbook,
     build_cold_start_playbook,
 )
-from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
+from rulebook.playbook.store import RulebookDB, load_playbook
 from rulebook.review.redline_agent import BRACKET_PLACEHOLDER_RE, review_document
 from tests.conftest import build_synthetic_docx
 
@@ -171,7 +171,9 @@ def test_apply_profile_merge_preserves_locked_rules_and_precedents() -> None:
                 title="Payment Terms",
                 preferred_position="Net 30",
                 acceptable_range=[
-                    FallbackBand(condition="deal_value >= 500000", position="Net 75", max_limit="Net 75")
+                    FallbackBand(
+                        condition="deal_value >= 500000", position="Net 75", max_limit="Net 75"
+                    )
                 ],
             )
         ]
@@ -241,7 +243,9 @@ def test_flexible_onboarding_tiers_0_1_3_and_12_recency_prioritization(tmp_path:
     build_synthetic_docx(
         tpl_path,
         [
-            {"text": "1. Payment Terms. House standard: Customer pays all Northstar invoices within thirty (30) days."},
+            {
+                "text": "1. Payment Terms. House standard: Customer pays all Northstar invoices within thirty (30) days."
+            },
         ],
     )
     db = RulebookDB(tmp_path / "ob.db")
@@ -262,7 +266,9 @@ def test_flexible_onboarding_tiers_0_1_3_and_12_recency_prioritization(tmp_path:
         build_synthetic_docx(
             v0_path,
             [
-                {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days of receipt."},
+                {
+                    "text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days of receipt."
+                },
             ],
         )
         redline_path = tmp_path / "DeltaDeal_Redline_2026-01-10.docx"
@@ -472,9 +478,7 @@ def test_web_api_onboarding_end_to_end(tmp_path: Path) -> None:
     )
     assert put_res.status_code == 200
     assert put_res.json()["playbook_rule_count"] == 20
-    gov_rule = next(
-        r for r in load_playbook(pb_path).rules if r.clause_id == "governing_law"
-    )
+    gov_rule = next(r for r in load_playbook(pb_path).rules if r.clause_id == "governing_law")
     assert "notices@northstar-example.com" in gov_rule.standard_language
 
     # Async onboarding start with MockLLMClient AI mining + 1 redlined deal

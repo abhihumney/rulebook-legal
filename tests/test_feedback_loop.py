@@ -24,7 +24,9 @@ def test_closed_loop_feedback_generates_and_applies_human_approved_prs(tmp_path:
 
     # Deal 1 & Deal 2: AI suggests Net-30 over Net-45, lawyer rejects twice -> triggers PR!
     # Also on Deal 2, lawyer refines liability wording (ACCEPTED_MODIFIED) and adds a missed governing law edit.
-    for deal_idx, (deal_name, modify_extra) in enumerate([("DealOne", False), ("DealTwo", True)], start=1):
+    for deal_idx, (deal_name, modify_extra) in enumerate(
+        [("DealOne", False), ("DealTwo", True)], start=1
+    ):
         v0 = tmp_path / f"{deal_name}_v0.docx"
         ai_v1 = tmp_path / f"{deal_name}_AI_v1.docx"
         lawyer_v2 = tmp_path / f"{deal_name}_Lawyer_v2.docx"
@@ -32,8 +34,12 @@ def test_closed_loop_feedback_generates_and_applies_human_approved_prs(tmp_path:
         build_synthetic_docx(
             v0,
             [
-                {"text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."},
-                {"text": "9. Liability. Provider's liability under this Agreement shall be unlimited."},
+                {
+                    "text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."
+                },
+                {
+                    "text": "9. Liability. Provider's liability under this Agreement shall be unlimited."
+                },
                 {"text": "11. Governing Law. This Agreement is governed by the laws of France."},
             ],
         )
@@ -63,10 +69,16 @@ def test_closed_loop_feedback_generates_and_applies_human_approved_prs(tmp_path:
                 lawyer_v2,
                 [
                     # Rejected payment edit (kept 45 days)
-                    {"text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."},
+                    {
+                        "text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."
+                    },
                     # Accepted liability edit as-is
-                    {"text": "9. Liability. Provider's liability under this Agreement shall not exceed 12 months fees."},
-                    {"text": "11. Governing Law. This Agreement is governed by the laws of France."},
+                    {
+                        "text": "9. Liability. Provider's liability under this Agreement shall not exceed 12 months fees."
+                    },
+                    {
+                        "text": "11. Governing Law. This Agreement is governed by the laws of France."
+                    },
                 ],
             )
         else:
@@ -74,11 +86,17 @@ def test_closed_loop_feedback_generates_and_applies_human_approved_prs(tmp_path:
                 lawyer_v2,
                 [
                     # Rejected payment edit a 2nd time
-                    {"text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."},
+                    {
+                        "text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."
+                    },
                     # Accepted with tighter lawyer modification
-                    {"text": "9. Liability. Provider's liability under this Agreement shall not exceed fees paid in the prior twelve (12) months."},
+                    {
+                        "text": "9. Liability. Provider's liability under this Agreement shall not exceed fees paid in the prior twelve (12) months."
+                    },
                     # Missed clause fixed by lawyer
-                    {"text": "11. Governing Law. This Agreement is governed by the laws of the State of Delaware."},
+                    {
+                        "text": "11. Governing Law. This Agreement is governed by the laws of the State of Delaware."
+                    },
                 ],
             )
 
@@ -95,13 +113,26 @@ def test_closed_loop_feedback_generates_and_applies_human_approved_prs(tmp_path:
         )
 
         if deal_idx == 1:
-            assert any(i.classification.value == "REJECTED" and i.rule_id == "payment_terms" for i in items)
-            assert any(i.classification.value == "ACCEPTED_AS_IS" and i.rule_id == "limitation_of_liability" for i in items)
+            assert any(
+                i.classification.value == "REJECTED" and i.rule_id == "payment_terms" for i in items
+            )
+            assert any(
+                i.classification.value == "ACCEPTED_AS_IS"
+                and i.rule_id == "limitation_of_liability"
+                for i in items
+            )
             # Single rejection must NOT trigger fallback PR (anti-poisoning)
             assert not any(pr.change_type == "add_acceptable_fallback" for pr in prs)
         else:
-            assert any(i.classification.value == "ACCEPTED_MODIFIED" and i.rule_id == "limitation_of_liability" for i in items)
-            assert any(i.classification.value == "LAWYER_ADDED_MISSED" and i.rule_id == "governing_law" for i in items)
+            assert any(
+                i.classification.value == "ACCEPTED_MODIFIED"
+                and i.rule_id == "limitation_of_liability"
+                for i in items
+            )
+            assert any(
+                i.classification.value == "LAWYER_ADDED_MISSED" and i.rule_id == "governing_law"
+                for i in items
+            )
             fallback_prs = [pr for pr in prs if pr.change_type == "add_acceptable_fallback"]
             assert len(fallback_prs) == 1
             assert fallback_prs[0].rule_id == "payment_terms"
@@ -115,7 +146,9 @@ def test_closed_loop_feedback_generates_and_applies_human_approved_prs(tmp_path:
             # Approve the PR
             updated_pb = apply_playbook_pr(disk_pb, fallback_prs[0])
             save_playbook(updated_pb, playbook_path)
-            pay_rule_after = next(r for r in load_playbook(playbook_path).rules if r.clause_id == "payment_terms")
+            pay_rule_after = next(
+                r for r in load_playbook(playbook_path).rules if r.clause_id == "payment_terms"
+            )
             assert len(pay_rule_after.acceptable_range) == bands_before + 1
 
     # Verify locked rule guard (`ip_ownership` has lock_state: locked in sample_playbook.yaml)
@@ -160,8 +193,12 @@ def test_feedback_clusters_prs_by_rule_and_theme_and_deduplicates(tmp_path: Path
         {"text": "2.3. Payment is due within thirty (30) days after invoice delivery."},
         {"text": "2.4. Customer shall pay all applicable sales taxes and VAT withholding."},
         {"text": "2.5. Customer reimburses pre-approved travel expenses and applicable taxes."},
-        {"text": '1.1. "Affiliate" means any entity directly controlling or controlled by a party.'},
-        {"text": '1.2. "Authorized User" means employees and contractors authorized to access the platform.'},
+        {
+            "text": '1.1. "Affiliate" means any entity directly controlling or controlled by a party.'
+        },
+        {
+            "text": '1.2. "Authorized User" means employees and contractors authorized to access the platform.'
+        },
         {"text": '1.3. "Documentation" means written user guides provided with the service.'},
     ]
     build_synthetic_docx(v0, paras_v0)
@@ -206,7 +243,9 @@ def test_llm_client_usage_telemetry_across_providers() -> None:
         "estimated_table",
     )
 
-    or_settings = RulebookSettings.model_construct(provider="openrouter", model="google/gemini-4-hydrogen")
+    or_settings = RulebookSettings.model_construct(
+        provider="openrouter", model="google/gemini-4-hydrogen"
+    )
     or_client = HTTPXLLMClient(or_settings)
     or_client._record_usage(
         {
@@ -246,7 +285,9 @@ def test_llm_client_usage_telemetry_across_providers() -> None:
 
     ollama_settings = RulebookSettings.model_construct(provider="ollama", model="llama3.1")
     ollama_client = HTTPXLLMClient(ollama_settings)
-    ollama_client._record_usage({"usage": {"prompt_tokens": 500, "completion_tokens": 100}}, "ollama")
+    ollama_client._record_usage(
+        {"usage": {"prompt_tokens": 500, "completion_tokens": 100}}, "ollama"
+    )
     u3 = ollama_client.get_usage()
     assert u3.estimated_cost_usd == 0.0
     assert u3.cost_source == "estimated_table"
@@ -296,9 +337,30 @@ def test_semantic_similarity_noise_detection_and_plain_english_summaries() -> No
         )
         is True
     )
-    assert is_degenerate_pr_noise("are fit", "5.3. Customer shall pay within thirty (30) days of invoice.", "add_surgical_exemplar") is True
-    assert is_degenerate_pr_noise("14.14. In the event Customer seeks injunctive relief.", "Example Corp.", "add_surgical_exemplar") is True
-    assert is_degenerate_pr_noise("b) Problem Severity Levels...", "IN WITNESS WHEREOF, the Parties hereto...", "add_surgical_exemplar") is True
+    assert (
+        is_degenerate_pr_noise(
+            "are fit",
+            "5.3. Customer shall pay within thirty (30) days of invoice.",
+            "add_surgical_exemplar",
+        )
+        is True
+    )
+    assert (
+        is_degenerate_pr_noise(
+            "14.14. In the event Customer seeks injunctive relief.",
+            "Example Corp.",
+            "add_surgical_exemplar",
+        )
+        is True
+    )
+    assert (
+        is_degenerate_pr_noise(
+            "b) Problem Severity Levels...",
+            "IN WITNESS WHEREOF, the Parties hereto...",
+            "add_surgical_exemplar",
+        )
+        is True
+    )
     assert (
         is_degenerate_pr_noise(
             "invoices within ninety (90) days",
@@ -452,7 +514,9 @@ def test_auto_accept_three_distinct_deals_locked_guard_and_surgical_revert(
         evidence_count=4,
     )
     db.save_pr(zombie_pr)
-    pb, auto_4 = maybe_auto_accept_prs(reverted_pb, [zombie_pr], db, playbook_path=pb_path, threshold=3)
+    pb, auto_4 = maybe_auto_accept_prs(
+        reverted_pb, [zombie_pr], db, playbook_path=pb_path, threshold=3
+    )
     assert auto_4 == []
     assert zombie_pr.status == "pending"
     db.close()
@@ -528,7 +592,14 @@ def test_consolidate_prs_merges_paraphrased_duplicates_and_cleans_noise(tmp_path
     assert len(auto_list[0].supporting_deals) == 3
     assert "surgical exemplar" not in auto_list[0].summary.lower()
     assert "data_privacy_security" not in auto_list[0].summary
-    assert len(next(r for r in load_playbook(pb_path).rules if r.clause_id == "data_privacy_security").surgical_exemplars) >= 1
+    assert (
+        len(
+            next(
+                r for r in load_playbook(pb_path).rules if r.clause_id == "data_privacy_security"
+            ).surgical_exemplars
+        )
+        >= 1
+    )
     db.close()
 
 
@@ -544,7 +615,9 @@ def test_analyze_feedback_monotonic_alignment_handles_shifted_paragraphs(tmp_pat
         v0,
         [
             {"text": "1. Scope. Provider shall deliver the hosted SaaS platform."},
-            {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days of receipt."},
+            {
+                "text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days of receipt."
+            },
             {"text": "3. Confidentiality. Each party shall protect Confidential Information."},
         ],
     )
@@ -565,7 +638,9 @@ def test_analyze_feedback_monotonic_alignment_handles_shifted_paragraphs(tmp_pat
         [
             {"text": "RECITALS: The parties enter into this Agreement as of the Effective Date."},
             {"text": "1. Scope. Provider shall deliver the hosted SaaS platform."},
-            {"text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."},
+            {
+                "text": "2. Payment Terms. Customer shall pay invoices within forty-five (45) days of receipt."
+            },
             {"text": "3. Confidentiality. Each party shall protect Confidential Information."},
         ],
     )
@@ -584,4 +659,3 @@ def test_analyze_feedback_monotonic_alignment_handles_shifted_paragraphs(tmp_pat
     assert "forty-five (45)" in pay_items[0].lawyer_final_text
     assert "ninety (90)" in pay_items[0].ai_target_span
     assert not any("RECITALS" in p.summary or "RECITALS" in str(p.proposed_patch) for p in prs)
-

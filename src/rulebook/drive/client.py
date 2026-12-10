@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
 
@@ -107,7 +107,11 @@ class GoogleDriveClient:
         self.auth_mode = auth_mode
         self.service_account_file = str(service_account_file).strip()
         self.oauth_client_secrets = str(oauth_client_secrets).strip()
-        self.oauth_token_file = Path(oauth_token_file) if str(oauth_token_file).strip() else Path("runs/drive_token.json")
+        self.oauth_token_file = (
+            Path(oauth_token_file)
+            if str(oauth_token_file).strip()
+            else Path("runs/drive_token.json")
+        )
         self._service = service
 
     @property
@@ -407,9 +411,7 @@ class LocalDriveBackend:
         rel_folder = path.relative_to(base_dir).as_posix()
         fid = f"local-{hashlib.sha1(rel_root.encode('utf-8')).hexdigest()[:12]}"
         stat = path.stat()
-        mtime = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        )
+        mtime = datetime.fromtimestamp(stat.st_mtime, tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         md5 = hashlib.md5(path.read_bytes()).hexdigest()
         return DriveFileMeta(
             file_id=fid,
@@ -510,8 +512,6 @@ def create_drive_backend(
             else settings.drive_oauth_client_secrets
         ),
         oauth_token_file=(
-            oauth_token_file
-            if oauth_token_file is not None
-            else settings.drive_oauth_token_file
+            oauth_token_file if oauth_token_file is not None else settings.drive_oauth_token_file
         ),
     )

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal
 
 import typer
 from rich.console import Console
@@ -62,7 +62,7 @@ def _version_callback(value: bool) -> None:
 
 @app.callback()
 def _main_callback(
-    version: Optional[bool] = typer.Option(
+    version: bool | None = typer.Option(
         None,
         "--version",
         "-v",
@@ -77,7 +77,7 @@ def _main_callback(
 @app.command("inspect-corpus")
 def inspect_corpus(
     corpus_dir: Path = typer.Argument(..., help="Directory of historical deals/agreements."),
-    json_out: Optional[Path] = typer.Option(None, "--json-out", help="Write full JSON summary."),
+    json_out: Path | None = typer.Option(None, "--json-out", help="Write full JSON summary."),
 ) -> None:
     """Scan an agreements folder into DealTriplets and inspect OOXML revisions/authors."""
     triplets: list[DealTriplet] = scan_corpus(corpus_dir)
@@ -127,15 +127,17 @@ def inspect_corpus(
 @app.command("mine")
 def mine(
     corpus_dir: Path = typer.Argument(..., help="Directory of historical negotiation triplets."),
-    out: Path = typer.Option(Path("playbook.yaml"), "--out", "-o", help="Output playbook YAML path."),
+    out: Path = typer.Option(
+        Path("playbook.yaml"), "--out", "-o", help="Output playbook YAML path."
+    ),
     our_role: Literal["vendor", "customer"] = typer.Option("vendor", "--our-role"),
-    our_authors: Optional[str] = typer.Option(
+    our_authors: str | None = typer.Option(
         None, "--our-authors", help="Comma-separated internal lawyer author names."
     ),
-    exclude_deals: Optional[str] = typer.Option(
+    exclude_deals: str | None = typer.Option(
         None, "--exclude-deals", help="Comma-separated deal names to hold out from mining."
     ),
-    db_path: Optional[Path] = typer.Option(
+    db_path: Path | None = typer.Option(
         None, "--db", help="Optional SQLite DB path to index mined precedents."
     ),
 ) -> None:
@@ -143,9 +145,7 @@ def mine(
     settings = RulebookSettings()
     llm = create_llm_client(settings)
     triplets = scan_corpus(corpus_dir)
-    author_set = (
-        {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
-    )
+    author_set = {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
     exclude_set = (
         {d.strip() for d in exclude_deals.split(",") if d.strip()} if exclude_deals else None
     )
@@ -177,23 +177,23 @@ def mine(
 
 @app.command("benchmark")
 def benchmark_cmd(
-    original: Path = typer.Option(..., "--original", help="Original clean incoming or counterparty-marked .docx."),
+    original: Path = typer.Option(
+        ..., "--original", help="Original clean incoming or counterparty-marked .docx."
+    ),
     ai_v1: Path = typer.Option(..., "--ai-v1", help="AI-redlined .docx."),
     manifest_path: Path = typer.Option(..., "--manifest", help="ReviewManifest JSON."),
     ground_truth: Path = typer.Option(..., "--ground-truth", help="Lawyer's real redlined .docx."),
-    our_authors: Optional[str] = typer.Option(
+    our_authors: str | None = typer.Option(
         None, "--our-authors", help="Optional comma-separated internal lawyer names."
     ),
     paper_type: Literal["auto", "customer_paper", "our_paper"] = typer.Option(
         "auto", "--paper-type", help="Agreement flow: auto | customer_paper | our_paper."
     ),
-    json_out: Optional[Path] = typer.Option(None, "--json-out", help="Write benchmark JSON."),
+    json_out: Path | None = typer.Option(None, "--json-out", help="Write benchmark JSON."),
 ) -> None:
     """Benchmark AI_v1.docx against a legal team's real redlined ground-truth .docx."""
     manifest = ReviewManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
-    author_set = (
-        {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
-    )
+    author_set = {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
     res = benchmark_against_ground_truth(
         original,
         ai_v1,
@@ -242,7 +242,7 @@ def benchmark_cmd(
 def graph_cmd(
     docx_path: Path = typer.Argument(..., help="Path to a .docx contract."),
     our_role: Literal["vendor", "customer"] = typer.Option("vendor", "--role"),
-    json_out: Optional[Path] = typer.Option(None, "--json-out", help="Write full graph JSON."),
+    json_out: Path | None = typer.Option(None, "--json-out", help="Write full graph JSON."),
 ) -> None:
     """Build and inspect the Contract Dependency Graph (Party Map, Defined Terms, Cross-Refs)."""
     doc = parse_docx(docx_path)
@@ -276,30 +276,34 @@ def graph_cmd(
 
 @app.command("review")
 def review_cmd(
-    docx_path: Path = typer.Argument(..., help="Incoming counterparty .docx or counterparty-marked template .docx."),
+    docx_path: Path = typer.Argument(
+        ..., help="Incoming counterparty .docx or counterparty-marked template .docx."
+    ),
     playbook_path: Path = typer.Option(..., "--playbook", "-p", help="Path to playbook.yaml."),
     out: Path = typer.Option(..., "--out", "-o", help="Output redlined .docx path."),
-    deal_value: Optional[float] = typer.Option(None, "--deal-value", help="Annual contract value."),
-    role: Optional[Literal["vendor", "customer"]] = typer.Option(None, "--role"),
+    deal_value: float | None = typer.Option(None, "--deal-value", help="Annual contract value."),
+    role: Literal["vendor", "customer"] | None = typer.Option(None, "--role"),
     paper_type: Literal["auto", "customer_paper", "our_paper"] = typer.Option(
         "auto", "--paper-type", help="Review mode: auto | customer_paper | our_paper."
     ),
-    our_authors: Optional[str] = typer.Option(
-        None, "--our-authors", help="Comma-separated internal lawyer names (filtered out in our_paper mode)."
+    our_authors: str | None = typer.Option(
+        None,
+        "--our-authors",
+        help="Comma-separated internal lawyer names (filtered out in our_paper mode).",
     ),
     semantic_triage: bool = typer.Option(
         True,
         "--semantic-triage/--no-semantic-triage",
         help="Use LLM semantic triage for non-keyword substantive clauses.",
     ),
-    manifest_out: Optional[Path] = typer.Option(
+    manifest_out: Path | None = typer.Option(
         None, "--manifest", help="Optional JSON path for the ReviewManifest."
     ),
-    db_path: Optional[Path] = typer.Option(None, "--db", help="Optional SQLite DB path."),
-    template_path: Optional[Path] = typer.Option(
+    db_path: Path | None = typer.Option(None, "--db", help="Optional SQLite DB path."),
+    template_path: Path | None = typer.Option(
         None, "--template", help="Optional standard template .docx to fingerprint/diff against."
     ),
-    max_clauses: Optional[int] = typer.Option(
+    max_clauses: int | None = typer.Option(
         None, "--max-clauses", help="Limit review to a sample of N matched clauses."
     ),
 ) -> None:
@@ -309,9 +313,7 @@ def review_cmd(
     triage_llm = create_triage_llm_client(settings)
     playbook = load_playbook(playbook_path)
     db = RulebookDB(db_path) if db_path else None
-    author_set = (
-        {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
-    )
+    author_set = {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
     ad_hoc_templates = None
     if template_path is not None:
         tpl = build_template_profile(template_path, our_role=role or playbook.our_role)
@@ -397,7 +399,7 @@ def feedback_cmd(
     playbook_path: Path = typer.Option(..., "--playbook", help="Living Playbook YAML."),
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db", help="SQLite DB path."),
     deal_name: str = typer.Option("", "--deal-name"),
-    deal_value: Optional[float] = typer.Option(None, "--deal-value"),
+    deal_value: float | None = typer.Option(None, "--deal-value"),
 ) -> None:
     """Diff AI_v1 vs Lawyer_v2 and generate human-approved Playbook PR proposals."""
     settings = RulebookSettings()
@@ -438,7 +440,7 @@ def feedback_cmd(
 @pr_app.command("list")
 def pr_list(
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db"),
-    status: Optional[str] = typer.Option(None, "--status", help="pending | approved | dismissed"),
+    status: str | None = typer.Option(None, "--status", help="pending | approved | dismissed"),
 ) -> None:
     """List Playbook PR proposals."""
     db = RulebookDB(db_path)
@@ -487,7 +489,7 @@ def pr_approve(
             updated = apply_playbook_pr(playbook, pr, force=force)
         except LockedRuleError as exc:
             console.print(f"[red]{exc}[/red]")
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=1) from exc
         save_playbook(updated, playbook_path)
         db.save_pr(pr)
     finally:
@@ -520,7 +522,9 @@ def pr_dismiss(
 
 @pr_app.command("consolidate")
 def pr_consolidate(
-    playbook_path: Path = typer.Option(Path("playbook.yaml"), "--playbook", help="Playbook YAML path."),
+    playbook_path: Path = typer.Option(
+        Path("playbook.yaml"), "--playbook", help="Playbook YAML path."
+    ),
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db"),
     use_llm: bool = typer.Option(False, "--use-llm", help="Use LLM fallback for borderline pairs."),
 ) -> None:
@@ -552,7 +556,9 @@ def pr_consolidate(
 @pr_app.command("revert")
 def pr_revert(
     pr_id: str = typer.Argument(..., help="PR ID to revert from playbook.yaml."),
-    playbook_path: Path = typer.Option(Path("playbook.yaml"), "--playbook", help="Playbook YAML to update."),
+    playbook_path: Path = typer.Option(
+        Path("playbook.yaml"), "--playbook", help="Playbook YAML to update."
+    ),
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db"),
     force: bool = typer.Option(False, "--force", help="Override lock_state=locked."),
 ) -> None:
@@ -568,7 +574,7 @@ def pr_revert(
             updated = revert_playbook_pr(playbook, pr, force=force)
         except (LockedRuleError, ValueError) as exc:
             console.print(f"[red]{exc}[/red]")
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=1) from exc
         save_playbook(updated, playbook_path)
         db.save_pr(pr)
         db.index_playbook_precedents(updated)
@@ -584,7 +590,7 @@ def template_add(
     name: str = typer.Option("", "--name", help="Human-friendly template name."),
     role: Literal["vendor", "customer"] = typer.Option("vendor", "--role"),
     agreement_type: str = typer.Option("B2B SaaS Agreement", "--agreement-type"),
-    playbook_path: Optional[Path] = typer.Option(
+    playbook_path: Path | None = typer.Option(
         None, "--playbook", "-p", help="Optional playbook.yaml to enrich with standard_language."
     ),
 ) -> None:
@@ -669,7 +675,7 @@ def template_init_playbook(
     out: Path = typer.Option(Path("playbook.yaml"), "--out", "-o", help="Output Playbook YAML."),
     name: str = typer.Option("", "--name", help="Template display name."),
     role: Literal["vendor", "customer"] = typer.Option("vendor", "--role"),
-    db_path: Optional[Path] = typer.Option(
+    db_path: Path | None = typer.Option(
         None, "--db", help="Optional SQLite DB path to register template."
     ),
 ) -> None:
@@ -695,19 +701,17 @@ def _resolve_drive_engine(
     settings: RulebookSettings,
     playbook_path: Path,
     db: RulebookDB,
-    cache_dir: Optional[Path],
-    root_folder_id: Optional[str],
-    local_root: Optional[Path],
-    auth_mode: Optional[Literal["auto", "service_account", "oauth"]],
-    service_account_file: Optional[Path],
-    oauth_client_secrets: Optional[Path],
-    oauth_token_file: Optional[Path],
+    cache_dir: Path | None,
+    root_folder_id: str | None,
+    local_root: Path | None,
+    auth_mode: Literal["auto", "service_account", "oauth"] | None,
+    service_account_file: Path | None,
+    oauth_client_secrets: Path | None,
+    oauth_token_file: Path | None,
     need_llm: bool = False,
 ) -> DriveSyncEngine:
     resolved_root = (
-        root_folder_id
-        or settings.drive_root_folder_id
-        or ("." if local_root is not None else "")
+        root_folder_id or settings.drive_root_folder_id or ("." if local_root is not None else "")
     )
     if not resolved_root:
         console.print(
@@ -743,7 +747,9 @@ def _print_drive_report(report: DriveSyncReport) -> None:
     table = Table(title=f"Rulebook Drive Sync Summary{mode_tag}")
     table.add_column("Metric", style="bold cyan")
     table.add_column("Value")
-    table.add_row("Templates Synced / Removed", f"{report.templates_synced} / {report.templates_removed}")
+    table.add_row(
+        "Templates Synced / Removed", f"{report.templates_synced} / {report.templates_removed}"
+    )
     table.add_row("Precedents Synced", str(report.precedents_synced))
     table.add_row(
         "Mined Deals",
@@ -754,7 +760,9 @@ def _print_drive_report(report: DriveSyncReport) -> None:
     if report.deferred_inbox_count > 0:
         table.add_row("Inbox Docs Deferred", str(report.deferred_inbox_count))
     table.add_row("Customer-Ready Uploaded", str(report.ready_uploaded))
-    table.add_row("Feedback Analyzed / PRs", f"{report.feedback_processed} / {report.prs_generated}")
+    table.add_row(
+        "Feedback Analyzed / PRs", f"{report.feedback_processed} / {report.prs_generated}"
+    )
     if report.estimated_spend_usd > 0:
         table.add_row("Est. Cycle Spend", f"${report.estimated_spend_usd:.4f}")
     console.print(table)
@@ -775,21 +783,23 @@ def _print_drive_report(report: DriveSyncReport) -> None:
 
 @drive_app.command("init")
 def drive_init(
-    root_folder_id: Optional[str] = typer.Option(
-        None, "--root-folder-id", help="Google Drive root folder ID containing the 6 workflow folders."
+    root_folder_id: str | None = typer.Option(
+        None,
+        "--root-folder-id",
+        help="Google Drive root folder ID containing the 6 workflow folders.",
     ),
-    local_root: Optional[Path] = typer.Option(
+    local_root: Path | None = typer.Option(
         None, "--local-root", help="Use a local directory instead of live Google Drive API."
     ),
     playbook_path: Path = typer.Option(Path("playbook.yaml"), "--playbook", "-p"),
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db"),
-    cache_dir: Optional[Path] = typer.Option(None, "--cache-dir"),
-    auth_mode: Optional[Literal["auto", "service_account", "oauth"]] = typer.Option(
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    auth_mode: Literal["auto", "service_account", "oauth"] | None = typer.Option(
         None, "--auth-mode"
     ),
-    service_account_file: Optional[Path] = typer.Option(None, "--service-account-file"),
-    oauth_client_secrets: Optional[Path] = typer.Option(None, "--oauth-client-secrets"),
-    oauth_token_file: Optional[Path] = typer.Option(None, "--oauth-token-file"),
+    service_account_file: Path | None = typer.Option(None, "--service-account-file"),
+    oauth_client_secrets: Path | None = typer.Option(None, "--oauth-client-secrets"),
+    oauth_token_file: Path | None = typer.Option(None, "--oauth-token-file"),
 ) -> None:
     """Discover or create the 6 watched workflow folders in Google Drive."""
     settings = RulebookSettings()
@@ -829,7 +839,7 @@ def drive_status(
     try:
         last_sync = db.get_sync_meta("last_sync_at", "never")
         root_id = db.get_sync_meta("root_folder_id", "-")
-        today_key = f"spend_usd:{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+        today_key = f"spend_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
         today_spend = db.get_sync_meta(today_key, "0.0000")
         templates_count = len(db.list_templates())
         pending_prs = len(db.list_prs(status="pending"))
@@ -846,7 +856,9 @@ def drive_status(
     for role in WATCHED_FOLDERS:
         counts[role] = {"processed": 0, "unmatched": 0, "deleted": 0}
     for it in items:
-        bucket = counts.setdefault(it["folder_role"], {"processed": 0, "unmatched": 0, "deleted": 0})
+        bucket = counts.setdefault(
+            it["folder_role"], {"processed": 0, "unmatched": 0, "deleted": 0}
+        )
         st = it["status"]
         bucket[st] = bucket.get(st, 0) + 1
 
@@ -867,37 +879,41 @@ def drive_status(
 
 @drive_app.command("sync")
 def drive_sync(
-    root_folder_id: Optional[str] = typer.Option(None, "--root-folder-id"),
-    local_root: Optional[Path] = typer.Option(None, "--local-root"),
+    root_folder_id: str | None = typer.Option(None, "--root-folder-id"),
+    local_root: Path | None = typer.Option(None, "--local-root"),
     playbook_path: Path = typer.Option(Path("playbook.yaml"), "--playbook", "-p"),
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db"),
-    cache_dir: Optional[Path] = typer.Option(None, "--cache-dir"),
-    auth_mode: Optional[Literal["auto", "service_account", "oauth"]] = typer.Option(
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    auth_mode: Literal["auto", "service_account", "oauth"] | None = typer.Option(
         None, "--auth-mode"
     ),
-    service_account_file: Optional[Path] = typer.Option(None, "--service-account-file"),
-    oauth_client_secrets: Optional[Path] = typer.Option(None, "--oauth-client-secrets"),
-    oauth_token_file: Optional[Path] = typer.Option(None, "--oauth-token-file"),
-    our_role: Optional[Literal["vendor", "customer"]] = typer.Option(None, "--our-role"),
-    our_authors: Optional[str] = typer.Option(None, "--our-authors"),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Preview pending changes without editing files or spending LLM credits."),
+    service_account_file: Path | None = typer.Option(None, "--service-account-file"),
+    oauth_client_secrets: Path | None = typer.Option(None, "--oauth-client-secrets"),
+    oauth_token_file: Path | None = typer.Option(None, "--oauth-token-file"),
+    our_role: Literal["vendor", "customer"] | None = typer.Option(None, "--our-role"),
+    our_authors: str | None = typer.Option(None, "--our-authors"),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Preview pending changes without editing files or spending LLM credits.",
+    ),
     auto_mine: bool = typer.Option(True, "--auto-mine/--no-auto-mine"),
     auto_review: bool = typer.Option(True, "--auto-review/--no-auto-review"),
     auto_sanitize: bool = typer.Option(True, "--auto-sanitize/--no-auto-sanitize"),
     auto_feedback: bool = typer.Option(True, "--auto-feedback/--no-auto-feedback"),
-    max_clauses: Optional[int] = typer.Option(None, "--max-clauses"),
-    max_files_per_cycle: Optional[int] = typer.Option(
-        None, "--max-files-per-cycle", help="Max inbox files to review per sync cycle (0 = unlimited)."
+    max_clauses: int | None = typer.Option(None, "--max-clauses"),
+    max_files_per_cycle: int | None = typer.Option(
+        None,
+        "--max-files-per-cycle",
+        help="Max inbox files to review per sync cycle (0 = unlimited).",
     ),
-    max_spend_usd: Optional[float] = typer.Option(
+    max_spend_usd: float | None = typer.Option(
         None, "--max-spend-usd", help="Daily LLM spend cap in USD for Drive sync (0 = unlimited)."
     ),
 ) -> None:
     """Run one incremental sync cycle across all 6 watched Google Drive folders."""
     settings = RulebookSettings()
-    author_set = (
-        {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
-    )
+    author_set = {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
     need_llm = (not dry_run) and (auto_mine or auto_review)
     db = RulebookDB(db_path)
     try:
@@ -934,40 +950,44 @@ def drive_sync(
 
 @drive_app.command("watch")
 def drive_watch(
-    root_folder_id: Optional[str] = typer.Option(None, "--root-folder-id"),
-    local_root: Optional[Path] = typer.Option(None, "--local-root"),
+    root_folder_id: str | None = typer.Option(None, "--root-folder-id"),
+    local_root: Path | None = typer.Option(None, "--local-root"),
     playbook_path: Path = typer.Option(Path("playbook.yaml"), "--playbook", "-p"),
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db"),
-    cache_dir: Optional[Path] = typer.Option(None, "--cache-dir"),
-    auth_mode: Optional[Literal["auto", "service_account", "oauth"]] = typer.Option(
+    cache_dir: Path | None = typer.Option(None, "--cache-dir"),
+    auth_mode: Literal["auto", "service_account", "oauth"] | None = typer.Option(
         None, "--auth-mode"
     ),
-    service_account_file: Optional[Path] = typer.Option(None, "--service-account-file"),
-    oauth_client_secrets: Optional[Path] = typer.Option(None, "--oauth-client-secrets"),
-    oauth_token_file: Optional[Path] = typer.Option(None, "--oauth-token-file"),
-    our_role: Optional[Literal["vendor", "customer"]] = typer.Option(None, "--our-role"),
-    our_authors: Optional[str] = typer.Option(None, "--our-authors"),
-    interval: Optional[int] = typer.Option(None, "--interval", help="Polling interval in seconds."),
-    max_cycles: Optional[int] = typer.Option(None, "--max-cycles", help="Stop after N polling cycles."),
+    service_account_file: Path | None = typer.Option(None, "--service-account-file"),
+    oauth_client_secrets: Path | None = typer.Option(None, "--oauth-client-secrets"),
+    oauth_token_file: Path | None = typer.Option(None, "--oauth-token-file"),
+    our_role: Literal["vendor", "customer"] | None = typer.Option(None, "--our-role"),
+    our_authors: str | None = typer.Option(None, "--our-authors"),
+    interval: int | None = typer.Option(None, "--interval", help="Polling interval in seconds."),
+    max_cycles: int | None = typer.Option(
+        None, "--max-cycles", help="Stop after N polling cycles."
+    ),
     dry_run: bool = typer.Option(False, "--dry-run"),
     auto_mine: bool = typer.Option(True, "--auto-mine/--no-auto-mine"),
     auto_review: bool = typer.Option(True, "--auto-review/--no-auto-review"),
     auto_sanitize: bool = typer.Option(True, "--auto-sanitize/--no-auto-sanitize"),
     auto_feedback: bool = typer.Option(True, "--auto-feedback/--no-auto-feedback"),
-    max_clauses: Optional[int] = typer.Option(None, "--max-clauses"),
-    max_files_per_cycle: Optional[int] = typer.Option(
-        None, "--max-files-per-cycle", help="Max inbox files to review per polling cycle (0 = unlimited)."
+    max_clauses: int | None = typer.Option(None, "--max-clauses"),
+    max_files_per_cycle: int | None = typer.Option(
+        None,
+        "--max-files-per-cycle",
+        help="Max inbox files to review per polling cycle (0 = unlimited).",
     ),
-    max_spend_usd: Optional[float] = typer.Option(
-        None, "--max-spend-usd", help="Daily LLM spend cap in USD for unattended watch (0 = unlimited)."
+    max_spend_usd: float | None = typer.Option(
+        None,
+        "--max-spend-usd",
+        help="Daily LLM spend cap in USD for unattended watch (0 = unlimited).",
     ),
 ) -> None:
     """Continuously watch Google Drive folders and trigger incremental sync cycles."""
     settings = RulebookSettings()
     poll_interval = interval if interval is not None else settings.drive_poll_interval
-    author_set = (
-        {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
-    )
+    author_set = {a.strip() for a in our_authors.split(",") if a.strip()} if our_authors else None
     need_llm = (not dry_run) and (auto_mine or auto_review)
     db = RulebookDB(db_path)
     try:
@@ -1024,6 +1044,7 @@ def serve_cmd(
     """Start the FastAPI backend server for the Legal Team Web UI."""
     try:
         import uvicorn
+
         from rulebook.api.server import create_app
     except ImportError as exc:
         console.print(
@@ -1035,7 +1056,9 @@ def serve_cmd(
         f"[bold green]Starting Rulebook API server[/bold green] at http://{host}:{port} "
         f"(playbook={playbook_path}, db={db_path})"
     )
-    console.print("Start the Next.js Web UI with: [cyan]cd web && pnpm dev[/cyan] -> http://localhost:3000")
+    console.print(
+        "Start the Next.js Web UI with: [cyan]cd web && pnpm dev[/cyan] -> http://localhost:3000"
+    )
     api = create_app(
         playbook_path=playbook_path,
         db_path=db_path,
@@ -1046,7 +1069,9 @@ def serve_cmd(
 
 @app.command("init-saas")
 def init_saas_cmd(
-    out: Path = typer.Option(Path("playbook.yaml"), "--out", "-o", help="Output Playbook YAML path."),
+    out: Path = typer.Option(
+        Path("playbook.yaml"), "--out", "-o", help="Output Playbook YAML path."
+    ),
     db_path: Path = typer.Option(Path("runs/rulebook.db"), "--db", help="SQLite DB path."),
     company: str = typer.Option("", "--company", help="Company legal name."),
     email: str = typer.Option("", "--email", help="Legal notice email address."),
@@ -1054,10 +1079,12 @@ def init_saas_cmd(
     gov_law: str = typer.Option("Delaware", "--gov-law", help="Preferred governing law state."),
     cap: str = typer.Option("1x 12-month fees", "--cap", help="Standard liability cap."),
     payment_terms: str = typer.Option("Net 30", "--payment-terms", help="Preferred payment terms."),
-    replace: bool = typer.Option(False, "--replace", help="Replace existing rules instead of merging."),
+    replace: bool = typer.Option(
+        False, "--replace", help="Replace existing rules instead of merging."
+    ),
 ) -> None:
     """Seed a parameterized 20-clause Series A/B SaaS Playbook and Company Profile ($0)."""
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     profile = CompanyProfile(
         company_legal_name=company.strip(),
         our_role=role,
@@ -1070,9 +1097,7 @@ def init_saas_cmd(
         updated_at=now,
     )
     existing = load_playbook(out) if out.exists() else None
-    pb, stats = apply_profile_to_playbook(
-        existing, profile, mode="replace" if replace else "merge"
-    )
+    pb, stats = apply_profile_to_playbook(existing, profile, mode="replace" if replace else "merge")
     save_playbook(pb, out)
     db = RulebookDB(db_path)
     try:

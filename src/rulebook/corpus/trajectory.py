@@ -6,8 +6,8 @@ import difflib
 import json
 import re
 from collections import Counter
-from datetime import datetime, timezone
-from typing import Iterable
+from collections.abc import Iterable
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
 
@@ -380,13 +380,9 @@ def classify_clause_topics(
     return chosen
 
 
-def classify_clause_topic(
-    text: str, heading: str = "", *, parent_heading: str = ""
-) -> str:
+def classify_clause_topic(text: str, heading: str = "", *, parent_heading: str = "") -> str:
     """Heading-weighted topic bucket for routing clauses and clustering negotiation deltas."""
-    topics = classify_clause_topics(
-        text, heading, parent_heading=parent_heading, max_topics=1
-    )
+    topics = classify_clause_topics(text, heading, parent_heading=parent_heading, max_topics=1)
     return topics[0] if topics else "general"
 
 
@@ -753,7 +749,7 @@ def merge_playbooks(
                     "standard_language_source", "mined_corpus"
                 )
 
-    merged.updated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    merged.updated_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     return merged
 
 
@@ -768,9 +764,7 @@ def mine_playbook(
 ) -> Playbook:
     """Distill negotiation trajectories into a structured, human-editable Living Playbook."""
     excluded_norm = {d.strip().lower() for d in exclude_deals} if exclude_deals else set()
-    active_triplets = [
-        t for t in triplets if t.deal_name.strip().lower() not in excluded_norm
-    ]
+    active_triplets = [t for t in triplets if t.deal_name.strip().lower() not in excluded_norm]
     resolved_authors = (
         our_authors if our_authors is not None else auto_detect_internal_authors(active_triplets)
     )
@@ -782,7 +776,11 @@ def mine_playbook(
     for t in active_triplets:
         if t.paper_type != "template":
             continue
-        t_file = t.initial_file or (t.negotiation_rounds[0] if t.negotiation_rounds else None) or t.final_file
+        t_file = (
+            t.initial_file
+            or (t.negotiation_rounds[0] if t.negotiation_rounds else None)
+            or t.final_file
+        )
         if t_file is not None:
             if first_template_doc is None:
                 first_template_doc = parse_document(t_file.path)
@@ -835,10 +833,7 @@ def mine_playbook(
     batch_size = 4
     for i in range(0, len(topics), batch_size):
         batch_topics = topics[i : i + batch_size]
-        payload = {
-            topic: _prioritize_deltas(by_topic[topic], limit=10)
-            for topic in batch_topics
-        }
+        payload = {topic: _prioritize_deltas(by_topic[topic], limit=10) for topic in batch_topics}
         user_prompt = (
             "Distill PlaybookRules for these clause topics from the extracted negotiation deltas:\n"
             + json.dumps(payload, indent=2)
@@ -851,7 +846,7 @@ def mine_playbook(
     pb = Playbook(
         name=playbook_name,
         our_role="customer" if our_role == "customer" else "vendor",
-        updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        updated_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         rules=all_rules,
     )
     for tpl in template_profiles:

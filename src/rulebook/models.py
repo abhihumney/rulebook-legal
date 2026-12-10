@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field
 
 from rulebook import __version__
 
-
 # ---------------------------------------------------------------------------
 # OOXML / Document Models
 # ---------------------------------------------------------------------------

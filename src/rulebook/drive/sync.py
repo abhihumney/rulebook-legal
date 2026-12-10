@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 import time
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -83,15 +84,15 @@ class DriveSyncReport(BaseModel):
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def today_spend_key() -> str:
-    return f"spend_usd:{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+    return f"spend_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
 
 
 def today_budget_bonus_key() -> str:
-    return f"budget_bonus_usd:{datetime.now(timezone.utc).strftime('%Y-%m-%d')}"
+    return f"budget_bonus_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
 
 
 def get_today_spend(db: RulebookDB) -> float:
@@ -144,7 +145,7 @@ def parse_deal_value_from_filename(filename: str) -> tuple[float | None, str]:
     mult = {"k": 1_000.0, "m": 1_000_000.0}.get((m.group(2) or "").lower(), 1.0)
     deal_value = round(amount * mult, 2)
 
-    cleaned = f"{stem[:m.start()]}{stem[m.end():]}"
+    cleaned = f"{stem[: m.start()]}{stem[m.end() :]}"
     cleaned = re.sub(r"\(\s*\)|\[\s*\]", "", cleaned)
     cleaned = re.sub(r"_{2,}", "_", cleaned)
     cleaned = re.sub(r"-{2,}", "-", cleaned)
@@ -289,7 +290,7 @@ class DriveSyncEngine:
         try:
             reviewed_doc = parse_docx(lawyer_v2_local)
             reviewed_shingles = compute_shingle_hashes(reviewed_doc)
-        except Exception:
+        except Exception:  # noqa: BLE001 - unparseable reviewed docx means no shingle match; None is the fallback
             return None
         if not reviewed_shingles:
             return None
@@ -304,7 +305,7 @@ class DriveSyncEngine:
             try:
                 orig_doc = parse_docx(orig_path_str)
                 orig_shingles = compute_shingle_hashes(orig_doc)
-            except Exception:
+            except Exception:  # noqa: BLE001, S112 - skip an unparseable candidate while matching the reviewed docx
                 continue
             if not orig_shingles:
                 continue
@@ -343,9 +344,7 @@ class DriveSyncEngine:
         )
         effective_max_spend = get_effective_daily_budget(
             self.db,
-            self.settings.drive_max_spend_usd
-            if max_spend_usd is None
-            else max_spend_usd,
+            self.settings.drive_max_spend_usd if max_spend_usd is None else max_spend_usd,
         )
         report = DriveSyncReport(
             started_at=started_at,
@@ -486,9 +485,11 @@ class DriveSyncEngine:
             for prec in r.precedents
         )
         before_prec_urls: dict[tuple[str, str, str], str] = {
-            (r.clause_id, prec.deal_id.strip().lower(), prec.quote.strip()[:60].lower()): normalize_drive_url(
-                prec.source_file
-            )
+            (
+                r.clause_id,
+                prec.deal_id.strip().lower(),
+                prec.quote.strip()[:60].lower(),
+            ): normalize_drive_url(prec.source_file)
             for r in playbook.rules
             for prec in r.precedents
         }
@@ -545,7 +546,10 @@ class DriveSyncEngine:
                             report.errors.append(
                                 "New precedent files detected, but no LLM client is configured for auto-mining."
                             )
-                        elif effective_max_spend > 0 and self._get_today_spend() >= effective_max_spend:
+                        elif (
+                            effective_max_spend > 0
+                            and self._get_today_spend() >= effective_max_spend
+                        ):
                             mining_deferred = True
                             msg = (
                                 f"Deferred precedent mining: daily spend cap reached "
@@ -577,16 +581,11 @@ class DriveSyncEngine:
                                 )
                                 self._add_today_spend(mine_delta.estimated_cost_usd)
 
-                            if playbook.rules:
-                                playbook = merge_playbooks(playbook, mined)
-                            else:
-                                playbook = mined
+                            playbook = merge_playbooks(playbook, mined) if playbook.rules else mined
                             for tpl in self.db.list_templates():
                                 playbook = enrich_playbook_with_template(playbook, tpl)
                             playbook_dirty = True
-                            report.precedents_mined_deals = [
-                                t.deal_name for t in dirty_triplets
-                            ]
+                            report.precedents_mined_deals = [t.deal_name for t in dirty_triplets]
                             report.actions.append(
                                 DriveSyncAction(
                                     folder="precedents",
@@ -725,9 +724,7 @@ class DriveSyncEngine:
             local_in = self.backend.download_file(
                 f, self.cache_dir / "inbox" / f.file_id / safe_name
             )
-            local_ai_v1 = (
-                self.cache_dir / "for_legal_review" / f.file_id / f"{stem}_AI_v1.docx"
-            )
+            local_ai_v1 = self.cache_dir / "for_legal_review" / f.file_id / f"{stem}_AI_v1.docx"
             manifest = review_document(
                 str(local_in),
                 str(local_ai_v1),
@@ -772,9 +769,7 @@ class DriveSyncEngine:
             ready_meta: DriveFileMeta | None = None
             if auto_sanitize:
                 ready_name = f"{customer_stem}_Customer_Ready.docx"
-                local_ready = (
-                    self.cache_dir / "ready_to_send" / f.file_id / ready_name
-                )
+                local_ready = self.cache_dir / "ready_to_send" / f.file_id / ready_name
                 sanitize_docx(
                     local_ai_v1,
                     local_ready,
@@ -895,7 +890,9 @@ class DriveSyncEngine:
 
             orig_local = Path(str(inbox_meta.get("original_local_path") or manifest.source_docx))
             ai_v1_local = Path(str(inbox_meta.get("ai_v1_local_path") or manifest.output_docx))
-            deal_label = str(inbox_meta.get("stem") or inbox_meta.get("deal_name") or Path(f.name).stem)
+            deal_label = str(
+                inbox_meta.get("stem") or inbox_meta.get("deal_name") or Path(f.name).stem
+            )
 
             fb_items, prs = analyze_feedback(
                 orig_local,
@@ -931,16 +928,10 @@ class DriveSyncEngine:
             if sanitize_reviewed:
                 inbox_stem = str(inbox_meta.get("stem") or Path(f.name).stem)
                 customer_stem = str(
-                    inbox_meta.get("customer_stem")
-                    or parse_deal_value_from_filename(inbox_stem)[1]
+                    inbox_meta.get("customer_stem") or parse_deal_value_from_filename(inbox_stem)[1]
                 )
                 ready_name = f"{customer_stem}_Customer_Ready.docx"
-                local_ready_rev = (
-                    self.cache_dir
-                    / "ready_to_send"
-                    / f.file_id
-                    / ready_name
-                )
+                local_ready_rev = self.cache_dir / "ready_to_send" / f.file_id / ready_name
                 sanitize_docx(
                     local_lawyer_v2,
                     local_ready_rev,

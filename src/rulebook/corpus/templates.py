@@ -7,7 +7,7 @@ import hashlib
 import json
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -27,9 +27,7 @@ TOC_LINE_RE = re.compile(r"(?:\.{4,}|\t)\s*\d+\s*$")
 WORD_RE = re.compile(r"[a-z0-9]+")
 
 
-def _classify_topic_safe(
-    text: str, heading: str = "", *, parent_heading: str = ""
-) -> str:
+def _classify_topic_safe(text: str, heading: str = "", *, parent_heading: str = "") -> str:
     # Local import avoids circular import between templates.py and trajectory.py.
     from rulebook.corpus.trajectory import classify_clause_topic
 
@@ -86,7 +84,7 @@ def build_template_profile(
         agreement_type=agreement_type,
         our_role=our_role,
         source_path=str(path_obj),
-        created_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        created_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         paragraph_count=len(doc.paragraphs),
         shingles=shingles,
         clauses=clauses,
@@ -179,12 +177,8 @@ def enrich_playbook_with_template(
 
     for rule in updated.rules:
         has_lang = bool(rule.standard_language.strip())
-        is_baseline = (
-            rule.metadata.get("standard_language_source") == "cold_start_baseline"
-        )
-        if has_lang and not (
-            rule.lock_state != "locked" and (overwrite_baseline or is_baseline)
-        ):
+        is_baseline = rule.metadata.get("standard_language_source") == "cold_start_baseline"
+        if has_lang and not (rule.lock_state != "locked" and (overwrite_baseline or is_baseline)):
             continue
         matching = by_topic.get(rule.clause_id, [])
         if not matching:
@@ -258,7 +252,7 @@ def seed_playbook_from_template(
     pb = Playbook(
         name=playbook_name,
         our_role=template.our_role,
-        updated_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        updated_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         rules=all_rules,
     )
     return enrich_playbook_with_template(pb, template)

@@ -59,6 +59,63 @@ Documentation = "https://github.com/abhihumney/rulebook-legal#readme"
 [tool.hatch.build.targets.wheel]
 packages = ["src/rulebook"]
 
+[tool.ruff]
+target-version = "py312"
+# 100 matches the existing code (most non-string lines are well under it) and
+# keeps the formatter diff to line wrapping rather than a wholesale reflow.
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "BLE",
+    "SIM",
+    # Only the try-except-pass/continue codes from S: the full S family flags
+    # non-security hashes (Drive fingerprints) and LLM prompt text as SQL.
+    # Broader security auditing is tracked separately (WC-17/WC-18).
+    "S110",
+    "S112",
+    # Single codes that fired under the old (unconfigured) baseline.
+    "FURB167",
+    "PERF102",
+    "PIE810",
+    "PLR1730",
+    "PT031",
+    "RUF012",
+    "RUF022",
+]
+ignore = [
+    # E501 is deliberately not selected: `ruff format` owns line wrapping
+    # and long LLM prompt strings cannot be split mechanically.
+    # str+Enum models stay explicit until a dedicated migration (WC-12).
+    "UP042",
+    # PEP 695 generics deferred: the shared TypeVar is also used by the
+    # LLMClient Protocol methods, so converting only two functions would
+    # split one abstraction in two.
+    "UP047",
+    # stacklevel=2 on warnings.warn calls is polish, deferred so this
+    # first Ruff pass stays focused on correctness and modernization.
+    "B028",
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI and Typer declare parameters by calling File/Query/Depends and
+# typer.Option/Argument in parameter defaults; those calls are the
+# framework API, not the mutable-default bug B008 guards against.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Query",
+    "typer.Argument",
+    "typer.Option",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]

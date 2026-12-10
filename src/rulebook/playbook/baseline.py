@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from rulebook.models import CompanyProfile, FallbackBand, Playbook, PlaybookRule
@@ -32,7 +32,7 @@ COLD_START_CLAUSE_IDS: tuple[str, ...] = (
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _clean_text(raw: str, fallback: str) -> str:
@@ -78,9 +78,7 @@ def build_cold_start_playbook(profile: CompanyProfile) -> Playbook:
     )
 
     cap = _clean_text(profile.liability_cap, "1x 12-month fees")
-    super_cap = _clean_text(
-        profile.super_cap, "2x 12-month fees (max $1M) for security/indemnity"
-    )
+    super_cap = _clean_text(profile.super_cap, "2x 12-month fees (max $1M) for security/indemnity")
     cgl_limit = _clean_text(profile.insurance_cgl_limit, "$1M per occurrence / $2M aggregate")
     cyber_limit = _clean_text(profile.insurance_cyber_eo_limit, "$5M Cyber & Tech E&O")
 
@@ -830,7 +828,7 @@ def build_cold_start_playbook(profile: CompanyProfile) -> Playbook:
                 lock_state="approved",
                 favorable_direction=f"Requiring {company}'s prior written consent before any logo, name, or press release usage favors {company}.",
                 preferred_position=f"Provider may not use {company}'s name, trademarks, or logo in marketing or press releases without {company}'s prior written consent.",
-                standard_language=f"Neither party may issue a press release or use the other party's name, logo, or trademarks in marketing materials without the other party's prior written consent.",
+                standard_language="Neither party may issue a press release or use the other party's name, logo, or trademarks in marketing materials without the other party's prior written consent.",
                 acceptable_range=[
                     FallbackBand(
                         condition="any",
@@ -1021,7 +1019,8 @@ def apply_profile_to_playbook(
             # Refresh parameterized baseline wording while preserving precedents, exemplars, and house template language.
             keep_lang = (
                 cur.standard_language
-                if cur.metadata.get("standard_language_source") not in (None, "", "cold_start_baseline")
+                if cur.metadata.get("standard_language_source")
+                not in (None, "", "cold_start_baseline")
                 and cur.standard_language.strip()
                 else base_rule.standard_language
             )

@@ -6,8 +6,6 @@ import os
 import re
 from typing import Literal
 
-from pydantic import BaseModel
-
 from rulebook.llm.client import (
     LLMClient,
     complete_json_with_options,
@@ -157,14 +155,10 @@ def build_contract_graph(
     # Semantic high-risk cross-clause edges (e.g., Liability Cap <-> Indemnification / Privacy).
     for _, group_a_kws, group_b_kws in SEMANTIC_RISK_LINKS:
         a_paras = [
-            p
-            for p in doc.paragraphs
-            if any(kw in p.text_accepted.lower() for kw in group_a_kws)
+            p for p in doc.paragraphs if any(kw in p.text_accepted.lower() for kw in group_a_kws)
         ]
         b_paras = [
-            p
-            for p in doc.paragraphs
-            if any(kw in p.text_accepted.lower() for kw in group_b_kws)
+            p for p in doc.paragraphs if any(kw in p.text_accepted.lower() for kw in group_b_kws)
         ]
         for pa in a_paras[:4]:
             for pb in b_paras[:4]:
@@ -182,7 +176,9 @@ def build_contract_graph(
                 )
 
     if llm_client is not None and doc.paragraphs:
-        preamble = "\n".join(p.text_accepted for p in doc.paragraphs[:15] if p.text_accepted.strip())
+        preamble = "\n".join(
+            p.text_accepted for p in doc.paragraphs[:15] if p.text_accepted.strip()
+        )
         if preamble:
             try:
                 base_effort = str(
@@ -197,7 +193,7 @@ def build_contract_graph(
                 )
                 if refined.us_labels:
                     party_map = refined
-            except Exception:
+            except Exception:  # noqa: BLE001, S110 - LLM party refinement is optional; the heuristic party map remains
                 # Deterministic heuristic remains safe fallback.
                 pass
 
@@ -215,7 +211,11 @@ def get_clause_context(
     """Return 1-hop dependency context for a clause: used defined terms + linked sections."""
     p = next((x for x in doc.paragraphs if x.index == paragraph_index), None)
     if p is None:
-        return {"party_map": graph.party_map.model_dump(), "defined_terms": [], "linked_clauses": []}
+        return {
+            "party_map": graph.party_map.model_dump(),
+            "defined_terms": [],
+            "linked_clauses": [],
+        }
 
     text = p.text_accepted
     used_terms = [
