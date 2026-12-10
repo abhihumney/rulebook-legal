@@ -1916,7 +1916,25 @@ def _resolve_cross_section_contradictions(
         new_repl = _clean_replacement_spacing(_clean_banned_chars(ne.replacement_span))
         if not new_target or new_target not in orig_u or new_target == new_repl:
             continue
-        if _is_heading_only_edit(orig_u, new_target, new_repl):
+        lead_part, body_part = split_inline_lead_in_and_body(orig_u)
+        is_standalone_banner = (
+            not p_node.is_table_cell
+            and len(orig_u) < 120
+            and (
+                not lead_part
+                or (
+                    len(body_part) < 90
+                    and bool(
+                        re.match(
+                            r"^(?:EXHIBIT|SCHEDULE|SECTION|ARTICLE|APPENDIX|ATTACHMENT|ANNEX)\b",
+                            orig_u.strip(),
+                            re.IGNORECASE,
+                        )
+                    )
+                )
+            )
+        )
+        if not is_standalone_banner and _is_heading_only_edit(orig_u, new_target, new_repl):
             continue
         new_acc = _simulate_accepted_paragraph(orig_u, new_target, new_repl).strip()
         if not new_acc and not is_standalone_banner:

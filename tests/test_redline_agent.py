@@ -1296,6 +1296,108 @@ def test_cross_section_pass_catches_unedited_sibling_and_schedule_contradictions
     assert edits[3].section == "S3.2"
 
 
+def test_cross_section_pass_empty_accepted_banner_deleted_but_body_skipped(
+    tmp_path: Path,
+) -> None:
+    """WC-11 regression: empty accepted text in cross-section new_edits must not crash.
+
+    The partner-audit path defines ``is_standalone_banner`` before checking for an
+    empty accepted paragraph; the cross-section path used the name without defining
+    it (F821), raising NameError whenever a new edit deleted the whole paragraph.
+    A standalone banner (short exhibit header) may be deleted outright, while
+    deleting a full body paragraph must be skipped.
+    """
+    from rulebook.models import PartyRoleMap, SurgicalEdit
+    from rulebook.review.redline_agent import _resolve_cross_section_contradictions
+
+    banner_text = "EXHIBIT D SOURCE CODE ESCROW GOVERNANCE RIDER FOR REGULATED CUSTOMER SERVICES"
+    body_text = (
+        "9.4 Escrow Deposit Terms. Supplier shall maintain source code escrow "
+        "deposits with a third party escrow agent and release criteria that "
+        "conflict with the edited escrow removal in Section 9.3."
+    )
+    doc_path = tmp_path / "cross_section_empty_accepted.docx"
+    build_synthetic_docx(
+        doc_path,
+        [
+            {"text": "9.3 Indemnification Procedures. Supplier shall have sole control over the defense and settlement of indemnified claims."},
+            {"text": "11.2 Information Security Program. Supplier shall implement standard AES-256 encryption at rest and TLS 1.3 in transit."},
+            {"text": banner_text},
+            {"text": body_text},
+        ],
+    )
+    doc = parse_docx(doc_path)
+    para_texts = {p.index: p.text_original for p in doc.paragraphs}
+    assert para_texts[2] == banner_text
+    assert para_texts[3] == body_text
+
+    edits = [
+        SurgicalEdit(
+            paragraph_index=0,
+            section="9.3",
+            clause_id="indemnification",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="sole control over the defense",
+            replacement_span="sole control over the defense and settlement",
+            internal_comment="Why: Vendor must control defense.",
+            risk_level="critical",
+        ),
+        SurgicalEdit(
+            paragraph_index=1,
+            section="11.2",
+            clause_id="data_privacy_security",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="standard AES-256 encryption",
+            replacement_span="standard AES-256 encryption at rest",
+            internal_comment="Why: Standard key management.",
+            risk_level="medium",
+        ),
+    ]
+
+    def handler(system_prompt: str, user_prompt: str) -> str:
+        payload = json.loads(user_prompt)
+        unedited_indices = {u["paragraph_index"] for u in payload.get("unedited_related_clauses", [])}
+        assert 2 in unedited_indices
+        assert 3 in unedited_indices
+        return json.dumps(
+            {
+                "revisions": [],
+                "new_edits": [
+                    {
+                        "paragraph_index": 2,
+                        "clause_id": "general",
+                        "target_span": banner_text,
+                        "replacement_span": "",
+                        "risk_level": "high",
+                        "external_comment": "Removed orphaned exhibit banner.",
+                        "fix_reason": "Deleted orphaned banner after removing its clauses.",
+                    },
+                    {
+                        "paragraph_index": 3,
+                        "clause_id": "indemnification",
+                        "target_span": body_text,
+                        "replacement_span": "",
+                        "risk_level": "high",
+                        "external_comment": "Should be skipped: deletes a body paragraph.",
+                        "fix_reason": "Deleting the whole body paragraph must be skipped.",
+                    },
+                ],
+            }
+        )
+
+    resolved = _resolve_cross_section_contradictions(
+        edits,
+        para_texts,
+        doc,
+        MockLLMClient(handler=handler),
+        party_map=PartyRoleMap(us_labels=["Supplier"], counterparty_labels=["Company"]),
+    )
+    # Banner deletion kept (1), body-paragraph deletion skipped, no NameError.
+    assert resolved == 1
+    assert [e.paragraph_index for e in edits] == [0, 1, 2]
+    assert edits[-1].replacement_span == ""
+
+
 def test_first_pass_prompt_enforces_preferred_first_and_batch_size_8(
     tmp_path: Path,
 ) -> None:
