@@ -107,14 +107,19 @@ def _parse_env_example(root: Path) -> dict[str, str]:
     return values
 
 
-def _config_defaults() -> tuple[str, str]:
+def _config_defaults() -> tuple[str, str, str, str]:
     src_dir = REPO_ROOT / "src"
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
     from rulebook.config import RulebookSettings
 
     settings = RulebookSettings(_env_file=None)
-    return str(settings.reasoning_effort), str(settings.openrouter_max_tokens)
+    return (
+        str(settings.reasoning_effort),
+        str(settings.openrouter_max_tokens),
+        str(settings.max_upload_bytes),
+        str(settings.max_upload_files),
+    )
 
 
 def check_versions(root: Path) -> list[str]:
@@ -145,7 +150,9 @@ def check_versions(root: Path) -> list[str]:
             mismatches.append(f"{location}: found {actual!r}, expected {expected!r}")
 
     env_values = _parse_env_example(root)
-    default_effort, default_tokens = _config_defaults()
+    default_effort, default_tokens, default_upload_bytes, default_upload_files = (
+        _config_defaults()
+    )
     env_checks = [
         (
             ".env.example RULEBOOK_REASONING_EFFORT",
@@ -156,6 +163,16 @@ def check_versions(root: Path) -> list[str]:
             ".env.example RULEBOOK_OPENROUTER_MAX_TOKENS",
             env_values.get("RULEBOOK_OPENROUTER_MAX_TOKENS", "<missing>"),
             default_tokens,
+        ),
+        (
+            ".env.example RULEBOOK_MAX_UPLOAD_BYTES",
+            env_values.get("RULEBOOK_MAX_UPLOAD_BYTES", "<missing>"),
+            default_upload_bytes,
+        ),
+        (
+            ".env.example RULEBOOK_MAX_UPLOAD_FILES",
+            env_values.get("RULEBOOK_MAX_UPLOAD_FILES", "<missing>"),
+            default_upload_files,
         ),
     ]
     for location, actual, expected in env_checks:

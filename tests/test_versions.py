@@ -84,6 +84,8 @@ def test_env_example_matches_config_defaults() -> None:
     settings = RulebookSettings(_env_file=None)
     assert env_values["RULEBOOK_REASONING_EFFORT"] == settings.reasoning_effort
     assert env_values["RULEBOOK_OPENROUTER_MAX_TOKENS"] == str(settings.openrouter_max_tokens)
+    assert env_values["RULEBOOK_MAX_UPLOAD_BYTES"] == str(settings.max_upload_bytes)
+    assert env_values["RULEBOOK_MAX_UPLOAD_FILES"] == str(settings.max_upload_files)
 
 
 def test_new_playbook_defaults_to_package_version() -> None:
