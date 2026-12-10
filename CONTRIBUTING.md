@@ -79,10 +79,13 @@ mock LLM client, so it spends no API credits.
 | Check | Command | When to run |
 | :--- | :--- | :--- |
 | Python tests | `uv run pytest -q` | On every Python change |
+| Python coverage | `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-fail-under=75` | On every Python change; CI enforces the 75% floor on Python 3.12 and 3.13 (WC-13) |
+| Lint and format | `uv run ruff check src tests`, `uv run ruff format --check src tests` | On every Python change; runs in CI (WC-11, WC-13) |
 | Type checking | `uv run mypy src/rulebook` | On every Python change; runs in CI (WC-12) |
 | Version consistency | `uv run python scripts/check_versions.py` | On any change touching versions; CI fails on drift |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
+| Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
 
 Notes:
 
@@ -128,12 +131,11 @@ Style expectations today:
   `word-addin/manifest.xml`, or `examples/sample_playbook.yaml`; run
   `uv run python scripts/check_versions.py` and fix drift the way WC-02 set up.
 
-Ruff configuration and formatting landed in WC-11 (`uvx ruff check src tests`
-and `uvx ruff format --check src tests`; CI wiring for Ruff is WC-13), and
-mypy type checking landed in WC-12 (`uv run mypy src/rulebook`, run in CI).
-Web lint fixes are still pending as WC-36 in `docs/WORLD_CLASS_PLAN.md`.
-Until a gate lands in CI, match the style of the surrounding code and rely
-on the $0 gates in section 3.
+Ruff configuration and formatting landed in WC-11, and mypy type checking
+landed in WC-12. CI wiring for all of these gates (Python 3.12 and 3.13
+test matrix with the coverage floor, Ruff check and format check, mypy,
+web typecheck and build, and both Docker builds) landed in WC-13. Web
+lint fixes are still pending as WC-36 in `docs/WORLD_CLASS_PLAN.md`.
 
 ## 5. Pull request expectations
 

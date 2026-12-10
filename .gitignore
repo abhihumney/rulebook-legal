@@ -9,6 +9,9 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+.coverage
+coverage.xml
+htmlcov/
 
 # Environment & secrets
 .env
