@@ -90,7 +90,7 @@ that actually covers the whole project. Everything in this phase is $0.
 
 ### 1.1 License and version identity
 
-- [ ] **WC-01 Replace `LICENSE` with the verbatim Apache-2.0 text.**
+- [x] **WC-01 Replace `LICENSE` with the verbatim Apache-2.0 text.**
   Problem: the current file is 11,275 bytes vs 11,358 canonical, with
   paraphrased clauses (for example section 4(d) and section 8 wording), so
   GitHub classifies it as "Other" / NOASSERTION instead of Apache-2.0.
@@ -622,6 +622,7 @@ Append one row per working session. Include verification numbers, not just
 | 2026-12-10 | Initial audit + this plan | Baseline evidence recorded; WC-01 to WC-48 defined | pytest 83 passed; coverage 80%; ruff 251 errors (default rules); tsc pass; next build pass; community health 28% | Merged to `main` as `331aa88` (PR #1) |
 | 2026-12-10 | PR #1 merged; standing delegation recorded | Plan landed on `main` (`331aa88`, branch deleted). Maintainer delegated commit/push/merge timing decisions to the agent for routine repo work (see Decision Log) | `gh pr view 1` state MERGED; local `main` fast-forwarded to `331aa88`; `docs/WORLD_CLASS_PLAN.md` present on `main`; AGENTS.md read-first item 3 present | `331aa88` (PR #1) |
 | 2026-12-10 | Canonical reusable session prompt added | Replaced the earlier suggested prompt with the paste-ready end-to-end prompt above (read plan, implement next WC item, verify $0, update plan, PR, squash-merge on green CI, verify on `main`; stop only at paid spend, account actions, destructive ops) | Docs-only change; CI on `main` to confirm after push | This commit |
+| 2026-12-10 | WC-01 verbatim Apache-2.0 license | Replaced paraphrased `LICENSE` (11,275 bytes, GitHub `NOASSERTION`) with canonical text from apache.org (11,358 bytes) keeping only appendix `Copyright 2026 Rulebook Contributors`; added `NOTICE` (572 bytes) with project name and copyright. Baseline before edit: `gh api .../license` spdx `NOASSERTION`, community health 28%, `uv run pytest -q` 83 passed, 3 warnings | `diff` canonical vs `LICENSE`: single hunk at line 190, only appendix copyright line differs (exit 1 expected); `wc -c LICENSE` 11352, `NOTICE` 572; after edit `uv run pytest -q` 83 passed, 3 warnings in 1.21s; GitHub `spdx_id: Apache-2.0` to confirm after merge to `main` (PR branch license detection pending) | PR for `chore/wc-01-apache-license-verbatim` (see PR) |
 | (next) | | | | |
 
 ## Progress tracker
