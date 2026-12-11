@@ -58,6 +58,7 @@ nav:
       - ADR-0006 Privacy boundary: adr/0006-privacy-boundary-local-corpora.md
       - ADR-0007 API key auth: adr/0007-shared-api-key-authentication.md
       - ADR-0008 Database future: adr/0008-database-future-and-postgres-trigger.md
+      - ADR-0009 Schema migrations: adr/0009-versioned-sqlite-schema-migrations.md
   - CLI reference: cli.md
   - HTTP API: api.md
   - Playbook schema: playbook-schema.md

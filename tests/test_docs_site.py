@@ -110,6 +110,7 @@ def test_nav_covers_required_structure_and_files_exist() -> None:
         "adr/0006-privacy-boundary-local-corpora.md",
         "adr/0007-shared-api-key-authentication.md",
         "adr/0008-database-future-and-postgres-trigger.md",
+        "adr/0009-versioned-sqlite-schema-migrations.md",
     }
     assert required <= set(files)
     assert len(files) == len(set(files))
@@ -256,6 +257,7 @@ def test_new_docs_pages_have_no_em_dash_or_broken_relative_links() -> None:
         "adr/0006-privacy-boundary-local-corpora.md",
         "adr/0007-shared-api-key-authentication.md",
         "adr/0008-database-future-and-postgres-trigger.md",
+        "adr/0009-versioned-sqlite-schema-migrations.md",
     ]
     assert "\u2014" not in (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     for name in new_pages:

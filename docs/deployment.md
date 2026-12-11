@@ -215,6 +215,7 @@ for the tracked status.
 | Back up | Copy `playbook.yaml`, the SQLite file (stop the backend first, include `-wal`/`-shm` sidecars or checkpoint), and the uploads folder, or snapshot the `rulebook_data` volume |
 | Delete everything | Stop the stack, then `docker compose down -v`, or delete the local paths in [Providers and privacy](providers-and-privacy.md) |
 | Update | Pull the new release, rebuild (`docker compose up --build` or `uv sync`), and run `uv run python scripts/check_versions.py` from a clone |
+| Upgrade the database schema | Back up the SQLite file first (see Back up row). Opening the database in a new build runs any pending ordered migrations automatically and records them in the `schema_migrations` table (mirrored to `PRAGMA user_version`, ADR-0009); a database stamped with a newer schema version than the build supports is refused with a plain-English error instead of being rewritten, so upgrade Rulebook rather than downgrading the file |
 | Check health | `GET /healthz` on the loopback API (liveness only; the Compose healthcheck polls it) |
 | Rotate a provider key | Replace it in `.env` on the host, restart the service, and revoke the old key at the provider. Never commit either value |
 | Rotate the API key | Replace `RULEBOOK_API_KEY` in `.env` on the host, restart the stack (Compose passes the same value to the API and web services, so no client header changes are needed for dashboard or Word flows), and update every direct API client's header. Never commit the value |
