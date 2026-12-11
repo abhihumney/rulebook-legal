@@ -61,11 +61,7 @@ function extractDiffPairs(pr: PlaybookPR): Array<{ before: string; after: string
   const patchAfter =
     patch.after_span ?? patch.position ?? patch.preferred_position ?? patch.walk_away_red_line;
   if (patchBefore || patchAfter) {
-    pushPair(
-      patchBefore,
-      patchAfter,
-      patch.source_deal || (pr.supporting_deals[0] ?? ""),
-    );
+    pushPair(patchBefore, patchAfter, patch.source_deal || (pr.supporting_deals[0] ?? ""));
   }
   for (const ex of rawExamples) {
     pushPair(ex.before, ex.after, ex.deal);
@@ -335,9 +331,7 @@ export default function PlaybookUpdatesPage() {
     try {
       await revertPR(pr.pr_id, force);
       forceDialogRef.current?.close();
-      setStatusMsg(
-        `Reverted "${humanizeTopic(pr.rule_id)}" update from your Living Playbook.`,
-      );
+      setStatusMsg(`Reverted "${humanizeTopic(pr.rule_id)}" update from your Living Playbook.`);
       setRefreshTick((t) => t + 1);
       await loadUpdates();
     } catch (err) {
@@ -385,7 +379,10 @@ export default function PlaybookUpdatesPage() {
       merged.before_span = patchBeforeSpan.trim();
       merged.after_span = patchAfterSpan.trim();
       merged.notes = patchNotes.trim();
-    } else if (activePr.change_type === "update_preferred" || activePr.change_type === "add_new_rule") {
+    } else if (
+      activePr.change_type === "update_preferred" ||
+      activePr.change_type === "add_new_rule"
+    ) {
       merged.preferred_position = patchPosition.trim();
     } else if (activePr.change_type === "tighten_red_line") {
       merged.walk_away_red_line = patchMaxLimit.trim();
@@ -451,9 +448,7 @@ export default function PlaybookUpdatesPage() {
                 Auto-Accepted (Seen {pr.evidence_count}x)
               </span>
             ) : pr.status === "approved" ? (
-              <span className="badge badge-approved">
-                Accepted (Seen {pr.evidence_count}x)
-              </span>
+              <span className="badge badge-approved">Accepted (Seen {pr.evidence_count}x)</span>
             ) : pr.status === "dismissed" ? (
               <span className="badge badge-neutral">Ignored</span>
             ) : (
@@ -771,8 +766,8 @@ export default function PlaybookUpdatesPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: "1.9rem" }}>Suggested Playbook Updates</h1>
           <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-            Patterns seen 3+ times across deals auto-apply to your Playbook (except Locked
-            policies) with 1-click Undo.
+            Patterns seen 3+ times across deals auto-apply to your Playbook (except Locked policies)
+            with 1-click Undo.
           </p>
         </div>
         <button
@@ -865,9 +860,7 @@ export default function PlaybookUpdatesPage() {
 
           {oneOffPending.length > 0 && (
             <details className="disclosure" open={recurringPending.length === 0}>
-              <summary>
-                Single-Deal Suggestions (Seen 1x - {oneOffPending.length})
-              </summary>
+              <summary>Single-Deal Suggestions (Seen 1x - {oneOffPending.length})</summary>
               <div className="form-stack" style={{ marginTop: "0.85rem" }}>
                 {oneOffPending.map(renderPRCard)}
               </div>
@@ -880,9 +873,7 @@ export default function PlaybookUpdatesPage() {
 
       {/* Human-Friendly Adjust & Accept Dialog */}
       <dialog ref={editDialogRef} aria-labelledby={editTitleId}>
-        <h1 id={editTitleId}>
-          Adjust Update: {activePr ? humanizeTopic(activePr.rule_id) : ""}
-        </h1>
+        <h1 id={editTitleId}>Adjust Update: {activePr ? humanizeTopic(activePr.rule_id) : ""}</h1>
         {activePr && (
           <form className="form-stack" onSubmit={(e) => void handleAdjustSubmit(e)}>
             {activePr.change_type === "add_acceptable_fallback" && (

@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  ApiError,
-  estimateReview,
-  fetchOverview,
-  fetchReviews,
-  reviewDownloadUrl,
-} from "./api";
+import { ApiError, estimateReview, fetchOverview, fetchReviews, reviewDownloadUrl } from "./api";
 
 interface FakeResponseInit {
   status?: number;
@@ -40,7 +34,10 @@ describe("requestJson via exported helpers", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        fakeResponse({ status: 429, body: '{"detail":"Too many review starts. Try again later."}' }),
+        fakeResponse({
+          status: 429,
+          body: '{"detail":"Too many review starts. Try again later."}',
+        }),
       ),
     );
 

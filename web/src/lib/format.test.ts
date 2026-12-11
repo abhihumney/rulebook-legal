@@ -65,9 +65,7 @@ describe("humanizeCondition", () => {
   it("covers the any-deal and repeated-acceptance conditions", () => {
     expect(humanizeCondition("any")).toBe("for any deal size");
     expect(humanizeCondition("")).toBe("for any deal size");
-    expect(humanizeCondition("verified_repeated_acceptance")).toBe(
-      "when counterparty pushes back",
-    );
+    expect(humanizeCondition("verified_repeated_acceptance")).toBe("when counterparty pushes back");
   });
 
   it("formats deal-value thresholds", () => {

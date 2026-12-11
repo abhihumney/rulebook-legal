@@ -116,11 +116,7 @@ function coalesceRawOps(ops: RawOp[]): RawOp[] {
   const pass1: RawOp[] = [];
   for (const op of ops) {
     const prev = pass1[pass1.length - 1];
-    if (
-      prev &&
-      prev.type !== "equal" &&
-      op.type !== "equal"
-    ) {
+    if (prev && prev.type !== "equal" && op.type !== "equal") {
       prev.type = "replace";
       prev.oldTokens.push(...op.oldTokens);
       prev.newTokens.push(...op.newTokens);
@@ -247,14 +243,18 @@ function absorbWordBoundaryPunctuation(rawOps: RawOp[]): RawOp[] {
     const nextOp = i + 1 < ops.length ? ops[i + 1] : null;
     const nextStartsPunct = Boolean(
       nextOp &&
-        nextOp.type === "equal" &&
-        nextOp.oldTokens.length > 0 &&
-        /^[,;:.!?)]/.test(nextOp.oldTokens[0]),
+      nextOp.type === "equal" &&
+      nextOp.oldTokens.length > 0 &&
+      /^[,;:.!?)]/.test(nextOp.oldTokens[0]),
     );
     const shouldAbsorbLeft =
       (oldStartsWs && !newStartsWs && (op.type === "replace" || !nextOp || nextStartsPunct)) ||
       (newStartsPunct && i > 0 && ops[i - 1].type === "equal") ||
-      (op.type === "replace" && oldStartsPunct && newStartsWs && i > 0 && ops[i - 1].type === "equal");
+      (op.type === "replace" &&
+        oldStartsPunct &&
+        newStartsWs &&
+        i > 0 &&
+        ops[i - 1].type === "equal");
 
     if (shouldAbsorbLeft && i > 0 && ops[i - 1].type === "equal") {
       const prev = ops[i - 1];
@@ -282,8 +282,10 @@ function absorbWordBoundaryPunctuation(rawOps: RawOp[]): RawOp[] {
 
     // 2. If a replace/delete ends with whitespace in oldTokens while newTokens does not end
     // with whitespace, absorb the next equal non-whitespace word so trailing spaces aren't orphaned.
-    const oldEndsWs = op.oldTokens.length > 0 && /^\s+$/.test(op.oldTokens[op.oldTokens.length - 1]);
-    const newEndsWs = op.newTokens.length > 0 && /^\s+$/.test(op.newTokens[op.newTokens.length - 1]);
+    const oldEndsWs =
+      op.oldTokens.length > 0 && /^\s+$/.test(op.oldTokens[op.oldTokens.length - 1]);
+    const newEndsWs =
+      op.newTokens.length > 0 && /^\s+$/.test(op.newTokens[op.newTokens.length - 1]);
     if (
       oldEndsWs &&
       !newEndsWs &&
@@ -327,7 +329,11 @@ function anchorAmbiguousShortOps(rawOps: RawOp[]): RawOp[] {
 
     let anchored = false;
     let nextIdx = i + 1;
-    while (nextIdx < ops.length && ops[nextIdx].type === "equal" && ops[nextIdx].oldTokens.length === 0) {
+    while (
+      nextIdx < ops.length &&
+      ops[nextIdx].type === "equal" &&
+      ops[nextIdx].oldTokens.length === 0
+    ) {
       nextIdx += 1;
     }
     if (nextIdx < ops.length && ops[nextIdx].type === "equal") {
@@ -440,9 +446,7 @@ export function computeSurgicalDiffOps(before: string, after: string): DiffOp[] 
   }
 
   const normalized = anchorAmbiguousShortOps(
-    absorbWordBoundaryPunctuation(
-      trimReplaceWhitespace(coalesceRawOps(combined)),
-    ),
+    absorbWordBoundaryPunctuation(trimReplaceWhitespace(coalesceRawOps(combined))),
   );
 
   const result: DiffOp[] = [];

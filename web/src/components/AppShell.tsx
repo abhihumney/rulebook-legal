@@ -61,7 +61,9 @@ export default function AppShell({
       <header className="topbar">
         <div className="topbar-inner">
           <Link href="/" className="brand">
-            <span className="brand-mark" aria-hidden="true">R</span>
+            <span className="brand-mark" aria-hidden="true">
+              R
+            </span>
             <span>Rulebook</span>
           </Link>
 
@@ -128,8 +130,8 @@ export default function AppShell({
         {budget?.exceeded && (
           <div className="banner banner-warning" role="status" aria-live="polite">
             <div>
-              <strong>Daily review budget reached</strong> (${budget.today_spend_usd.toFixed(2)} of $
-              {budget.daily_budget_usd.toFixed(2)} used today).
+              <strong>Daily review budget reached</strong> (${budget.today_spend_usd.toFixed(2)} of
+              ${budget.daily_budget_usd.toFixed(2)} used today).
             </div>
             <button
               type="button"

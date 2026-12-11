@@ -90,6 +90,7 @@ mock LLM client, so it spends no API credits.
 | SEC benchmark smoke ($0) | `uv run python scripts/eval_sec_msas.py --mock` | On changes to review or benchmark behavior; downloads the three pinned SEC exhibits and runs the MockLLM path with invariant checks (WC-26) |
 | Offline trap rubric ($0) | `uv run pytest -q tests/test_trap_rubric.py` | On changes to clause routing, batch dispositions, or invariant checks; named synthetic trap cases in `tests/conftest.py`, run by the full suite in CI (WC-27) |
 | Web lint | `cd web && pnpm run lint` | On any `web/` change; runs in CI in the Web job (WC-36) |
+| Web format | `cd web && pnpm run format:check` (fix with `cd web && pnpm run format`) | On any `web/` change; Prettier at print-width 100, runs in CI in the Web job after lint (WC-36a) |
 | Web unit tests | `cd web && pnpm run test` | On any `web/` change; Vitest over the pure logic in `web/src/lib/` (`wordDiff`, `wordBridge` helpers, `format`, `api`), runs in CI in the Web job (WC-37) |
 | Web browser smoke | `cd web && pnpm run test:e2e` (needs a prior `pnpm build` and `pnpm exec playwright install chromium`) | On `web/` changes that touch rendering or API calls; one Playwright Chromium spec with the API mocked at the network layer, so it stays $0 and LLM-free (WC-37) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
@@ -148,11 +149,12 @@ test matrix with the coverage floor, Ruff check and format check, mypy,
 web typecheck and build, and both Docker builds) landed in WC-13. Web
 lint landed in WC-36: ESLint 9 with a flat config (`web/eslint.config.mjs`,
 `next/core-web-vitals` plus `next/typescript`) runs as `pnpm run lint` in
-the CI Web job. Formatting for `web/` is ESLint only for now (no Prettier
-gate): 11 of the 13 checked web source files fail a Prettier check even
-at print-width 100, so adopting Prettier needs a dedicated reformat change
-rather than a ride-along here (tracked as WC-36a in
-`docs/WORLD_CLASS_PLAN.md`, sequenced after WC-37 and before WC-38).
+the CI Web job. Web formatting landed in WC-36a: Prettier at print-width
+100 (`web/.prettierrc.json`, ignores in `web/.prettierignore`) runs as
+`pnpm run format:check` in the CI Web job after lint, with
+`eslint-config-prettier` in the flat config turning off the rules that
+would conflict with the formatter. Run `pnpm run format` in `web/` to fix
+formatting; do not hand-format around it.
 Frontend tests landed in WC-37: Vitest unit tests for the pure logic in
 `web/src/lib/` and one Playwright Chromium smoke spec (`web/e2e/`) that
 renders the dashboard with the API mocked, covering the onboarding

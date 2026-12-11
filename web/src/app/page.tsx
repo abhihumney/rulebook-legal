@@ -95,46 +95,49 @@ export default function ContractsWorkspacePage() {
     return "";
   }, [dealPreset, customDealValue]);
 
-  const loadData = useCallback(async (selectRunId?: string, forceNewMode = false) => {
-    setLoadingList(true);
-    try {
-      const [list, ov] = await Promise.all([fetchReviews(), fetchOverview()]);
-      setReviews(list);
-      const skipped =
-        typeof window !== "undefined" &&
-        window.sessionStorage.getItem("rulebook_skip_onboarding") === "1";
-      if (
-        !forceNewMode &&
-        !skipped &&
-        ov.onboarding &&
-        !ov.onboarding.completed &&
-        ov.playbook.rule_count === 0 &&
-        list.length === 0
-      ) {
-        router.replace("/onboarding");
-        return;
-      }
-      if (forceNewMode || list.length === 0) {
-        if (list.length === 0) setSelectedDetail(null);
-        if (forceNewMode) setMode("new");
-      } else {
-        const targetId = selectRunId || list[0]?.run_id;
-        if (targetId) {
-          const detail = await fetchReviewDetail(targetId);
-          setSelectedDetail(detail);
-          setMode("detail");
+  const loadData = useCallback(
+    async (selectRunId?: string, forceNewMode = false) => {
+      setLoadingList(true);
+      try {
+        const [list, ov] = await Promise.all([fetchReviews(), fetchOverview()]);
+        setReviews(list);
+        const skipped =
+          typeof window !== "undefined" &&
+          window.sessionStorage.getItem("rulebook_skip_onboarding") === "1";
+        if (
+          !forceNewMode &&
+          !skipped &&
+          ov.onboarding &&
+          !ov.onboarding.completed &&
+          ov.playbook.rule_count === 0 &&
+          list.length === 0
+        ) {
+          router.replace("/onboarding");
+          return;
         }
+        if (forceNewMode || list.length === 0) {
+          if (list.length === 0) setSelectedDetail(null);
+          if (forceNewMode) setMode("new");
+        } else {
+          const targetId = selectRunId || list[0]?.run_id;
+          if (targetId) {
+            const detail = await fetchReviewDetail(targetId);
+            setSelectedDetail(detail);
+            setMode("detail");
+          }
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error
+            ? `Could not connect to the Rulebook server (${err.message}). Start it with 'uv run rulebook serve'.`
+            : "Could not load reviewed contracts.",
+        );
+      } finally {
+        setLoadingList(false);
       }
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? `Could not connect to the Rulebook server (${err.message}). Start it with 'uv run rulebook serve'.`
-          : "Could not load reviewed contracts.",
-      );
-    } finally {
-      setLoadingList(false);
-    }
-  }, [router]);
+    },
+    [router],
+  );
 
   useEffect(() => {
     void loadData();
@@ -644,55 +647,47 @@ export default function ContractsWorkspacePage() {
             /* Mode B: Focused Single-Deal Workspace */
             <div className="form-stack">
               {(selectedDetail.review_status === "incomplete" ||
-                (selectedDetail.failed_batches?.length ?? 0) > 0) && (() => {
-                const failedBatches = selectedDetail.failed_batches ?? [];
-                const failedCount = selectedDetail.failed_batch_count ?? failedBatches.length;
-                const unreviewedNames = Array.from(
-                  new Set(
-                    failedBatches
-                      .map((fb) => humanizeTopic(fb.clause_id))
-                      .filter(Boolean),
-                  ),
-                );
-                const firstReason = failedBatches.find((fb) => fb.error_message)?.error_message;
-                const totalBatches = selectedDetail.total_batches ?? 0;
-                const completedBatches = selectedDetail.completed_batches ?? 0;
-                return (
-                  <div
-                    className="banner banner-danger"
-                    role="alert"
-                    style={{ display: "block" }}
-                  >
-                    <div style={{ fontWeight: 700, marginBottom: "0.35rem" }}>
-                      Incomplete Review: {failedCount} clause group(s) were NOT reviewed
-                      {totalBatches > 0
-                        ? ` (${completedBatches} of ${totalBatches} groups completed)`
-                        : ""}
-                    </div>
-                    {unreviewedNames.length > 0 && (
-                      <div style={{ marginBottom: "0.25rem" }}>
-                        <strong>Unreviewed sections:</strong> {unreviewedNames.join(", ")}
+                (selectedDetail.failed_batches?.length ?? 0) > 0) &&
+                (() => {
+                  const failedBatches = selectedDetail.failed_batches ?? [];
+                  const failedCount = selectedDetail.failed_batch_count ?? failedBatches.length;
+                  const unreviewedNames = Array.from(
+                    new Set(failedBatches.map((fb) => humanizeTopic(fb.clause_id)).filter(Boolean)),
+                  );
+                  const firstReason = failedBatches.find((fb) => fb.error_message)?.error_message;
+                  const totalBatches = selectedDetail.total_batches ?? 0;
+                  const completedBatches = selectedDetail.completed_batches ?? 0;
+                  return (
+                    <div className="banner banner-danger" role="alert" style={{ display: "block" }}>
+                      <div style={{ fontWeight: 700, marginBottom: "0.35rem" }}>
+                        Incomplete Review: {failedCount} clause group(s) were NOT reviewed
+                        {totalBatches > 0
+                          ? ` (${completedBatches} of ${totalBatches} groups completed)`
+                          : ""}
                       </div>
-                    )}
-                    {firstReason && (
-                      <div style={{ marginBottom: "0.25rem" }}>
-                        <strong>Reason:</strong> {firstReason}
+                      {unreviewedNames.length > 0 && (
+                        <div style={{ marginBottom: "0.25rem" }}>
+                          <strong>Unreviewed sections:</strong> {unreviewedNames.join(", ")}
+                        </div>
+                      )}
+                      {firstReason && (
+                        <div style={{ marginBottom: "0.25rem" }}>
+                          <strong>Reason:</strong> {firstReason}
+                        </div>
+                      )}
+                      <div>
+                        Do not treat this document as a complete redline or send to the counterparty
+                        until the skipped sections are reviewed.
                       </div>
-                    )}
-                    <div>
-                      Do not treat this document as a complete redline or send to the counterparty
-                      until the skipped sections are reviewed.
                     </div>
-                  </div>
-                );
-              })()}
+                  );
+                })()}
 
               {(selectedDetail.invariant_violations?.length ?? 0) > 0 && (
                 <div className="banner banner-danger" role="alert" style={{ display: "block" }}>
                   <div style={{ fontWeight: 700, marginBottom: "0.35rem" }}>
-                    Consistency checks flagged{" "}
-                    {selectedDetail.invariant_violations?.length} issue(s): lawyer review
-                    required before sending
+                    Consistency checks flagged {selectedDetail.invariant_violations?.length}{" "}
+                    issue(s): lawyer review required before sending
                   </div>
                   <ul style={{ margin: "0 0 0.35rem 1.1rem", padding: 0 }}>
                     {selectedDetail.invariant_violations?.map((violation, idx) => (
@@ -700,8 +695,8 @@ export default function ContractsWorkspacePage() {
                     ))}
                   </ul>
                   <div>
-                    Check each flagged paragraph pair in the redline before this document
-                    goes to the counterparty.
+                    Check each flagged paragraph pair in the redline before this document goes to
+                    the counterparty.
                   </div>
                 </div>
               )}
@@ -809,11 +804,7 @@ export default function ContractsWorkspacePage() {
               </div>
 
               {/* Tab 1: Spacious Clause Cards */}
-              <div
-                role="tabpanel"
-                aria-labelledby="tab-redlines"
-                hidden={activeTab !== "redlines"}
-              >
+              <div role="tabpanel" aria-labelledby="tab-redlines" hidden={activeTab !== "redlines"}>
                 <div className="form-stack">
                   <div className="pill-group" role="group" aria-label="Filter redlines by risk">
                     {(
@@ -846,10 +837,7 @@ export default function ContractsWorkspacePage() {
                     filteredRecords.map((rec, idx) => {
                       const parsed = parseInternalComment(rec.edit.internal_comment);
                       return (
-                        <article
-                          key={`${rec.edit.paragraph_index}-${idx}`}
-                          className="clause-card"
-                        >
+                        <article key={`${rec.edit.paragraph_index}-${idx}`} className="clause-card">
                           <div className="clause-card-header">
                             <div className="btn-row">
                               <h2 className="clause-card-title">
@@ -886,11 +874,7 @@ export default function ContractsWorkspacePage() {
                                 </p>
                               )}
                               {parsed.extraLines.map((ln, lIdx) => (
-                                <p
-                                  key={lIdx}
-                                  className="hint"
-                                  style={{ margin: "0 0 0.35rem" }}
-                                >
+                                <p key={lIdx} className="hint" style={{ margin: "0 0 0.35rem" }}>
                                   {ln}
                                 </p>
                               ))}
@@ -899,7 +883,9 @@ export default function ContractsWorkspacePage() {
                                   rec.resolved_precedents.length > 0)) && (
                                 <div className="btn-row" style={{ marginTop: "0.35rem" }}>
                                   {parsed.pastDealsSegments.some((s) => s.type === "link") ? (
-                                    <span style={{ fontSize: "0.86rem", color: "var(--ink-secondary)" }}>
+                                    <span
+                                      style={{ fontSize: "0.86rem", color: "var(--ink-secondary)" }}
+                                    >
                                       <strong>Past deals: </strong>
                                       {parsed.pastDealsSegments.map((seg, sIdx) =>
                                         seg.type === "link" && seg.url ? (
@@ -997,11 +983,7 @@ export default function ContractsWorkspacePage() {
               </div>
 
               {/* Tab 3: Teach Rulebook (Lawyer_v2.docx) */}
-              <div
-                role="tabpanel"
-                aria-labelledby="tab-teach"
-                hidden={activeTab !== "teach"}
-              >
+              <div role="tabpanel" aria-labelledby="tab-teach" hidden={activeTab !== "teach"}>
                 <section className="surface-card">
                   <h2 style={{ margin: "0 0 0.35rem", fontSize: "1.35rem" }}>
                     Teach Rulebook from your Word edits
@@ -1014,7 +996,9 @@ export default function ContractsWorkspacePage() {
 
                   <form className="form-stack" onSubmit={(e) => void handleFeedbackSubmit(e)}>
                     <div className="field">
-                      <label htmlFor={feedbackInputId}>Upload your reviewed Word file (.docx)</label>
+                      <label htmlFor={feedbackInputId}>
+                        Upload your reviewed Word file (.docx)
+                      </label>
                       <input
                         id={feedbackInputId}
                         type="file"
@@ -1034,11 +1018,18 @@ export default function ContractsWorkspacePage() {
                   </form>
 
                   {feedbackResult && (
-                    <div className="banner banner-success" style={{ marginTop: "1rem" }} role="status">
+                    <div
+                      className="banner banner-success"
+                      style={{ marginTop: "1rem" }}
+                      role="status"
+                    >
                       <span>
                         Analyzed {feedbackResult.feedback_count} clause(s):{" "}
-                        <strong>{feedbackResult.auto_accepted_count ?? 0}</strong> auto-added to Playbook,{" "}
-                        <strong>{feedbackResult.pending_count ?? feedbackResult.prs_generated}</strong>{" "}
+                        <strong>{feedbackResult.auto_accepted_count ?? 0}</strong> auto-added to
+                        Playbook,{" "}
+                        <strong>
+                          {feedbackResult.pending_count ?? feedbackResult.prs_generated}
+                        </strong>{" "}
                         suggested update(s) queued for review.
                       </span>
                       <Link href="/prs" className="btn btn-sm">
@@ -1059,7 +1050,8 @@ export default function ContractsWorkspacePage() {
         {estimate && (
           <div className="form-stack">
             <p style={{ margin: 0 }}>
-              <strong>{cleanDealTitle(estimate.filename)}</strong> ({humanizePaperType(estimate.detected_paper_type)}
+              <strong>{cleanDealTitle(estimate.filename)}</strong> (
+              {humanizePaperType(estimate.detected_paper_type)}
               {estimate.matched_template ? ` · matches ${estimate.matched_template}` : ""})
             </p>
 
@@ -1077,8 +1069,7 @@ export default function ContractsWorkspacePage() {
             </div>
 
             <p className="hint" style={{ margin: 0 }}>
-              Customer-ready filename will be{" "}
-              <strong>{estimate.customer_ready_filename}</strong>
+              Customer-ready filename will be <strong>{estimate.customer_ready_filename}</strong>
               {estimate.deal_value
                 ? ` · applying $${estimate.deal_value.toLocaleString()} fallback rules.`
                 : "."}
@@ -1087,8 +1078,9 @@ export default function ContractsWorkspacePage() {
             {estimate.budget.exceeded && (
               <div className="banner banner-warning">
                 <div>
-                  <strong>Daily budget reached</strong> (${estimate.budget.today_spend_usd.toFixed(2)} of{" "}
-                  ${estimate.budget.daily_budget_usd.toFixed(2)} used today).
+                  <strong>Daily budget reached</strong> ($
+                  {estimate.budget.today_spend_usd.toFixed(2)} of $
+                  {estimate.budget.daily_budget_usd.toFixed(2)} used today).
                 </div>
               </div>
             )}

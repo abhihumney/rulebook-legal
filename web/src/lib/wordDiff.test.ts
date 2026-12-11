@@ -70,7 +70,11 @@ describe("computeSurgicalDiffOps", () => {
 
   it.each([
     ["word replacement", "Pay within thirty days.", "Pay within 30 days."],
-    ["inserted words", "Either party may terminate.", "Either party may terminate for convenience."],
+    [
+      "inserted words",
+      "Either party may terminate.",
+      "Either party may terminate for convenience.",
+    ],
     ["deleted words", "Either party may terminate for convenience.", "Either party may terminate."],
     ["punctuation change", "Documentation shall be provided.", "Documentation, shall be provided."],
     ["complete rewrite", "Fees are due monthly.", "Fees are payable annually in advance."],
