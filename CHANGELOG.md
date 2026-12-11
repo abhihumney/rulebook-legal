@@ -250,6 +250,15 @@ work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   `web/.dockerignore` keeping host build artifacts out of the web image;
   existing root-created data volumes need a one-time `chown` on upgrade
   (WC-30).
+- God files split with no behavior change (WC-42): the redline agent
+  gates moved into `redline_*` modules beside a `review_document`
+  facade, the API into `ApiContext`, shared helpers, and per-resource
+  routers behind `create_app`, the CLI into per-group command modules
+  behind the Typer assembly, and the Word taskpane into a
+  `useWordTaskpane` hook, a `WordWorkbenchNode` component, and pure
+  `wordWorkbench` helpers. Existing import paths keep working through
+  the facades, total coverage rose to 86.29%, and no source file is
+  now 1,500 lines or longer.
 
 ### Fixed
 

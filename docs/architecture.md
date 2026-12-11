@@ -60,7 +60,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | Next.js web dashboard | `web/` on port 3000 | FastAPI on port 8000 over HTTP |
 | Word taskpane | `/word` in `web/`, sideloaded via `word-addin/manifest.xml` | FastAPI over HTTPS through the local Word proxy |
-| CLI | `rulebook` Typer app in `src/rulebook/cli.py` | The same core functions in-process, no HTTP |
+| CLI | `rulebook` Typer app assembled in `src/rulebook/cli.py` from `src/rulebook/commands/` | The same core functions in-process, no HTTP |
 | Drive watch | `rulebook drive watch` in `src/rulebook/drive/sync.py` | Core review functions directly, driven by folder changes |
 
 The dashboard and the taskpane are the only surfaces that go through
@@ -73,9 +73,9 @@ one review pipeline. The Word add-in manifest is covered in
 
 | Component | Module | Role |
 | :--- | :--- | :--- |
-| FastAPI app | `src/rulebook/api/server.py` | HTTP routes for reviews, Playbook, PRs, templates, onboarding, and Drive; owns the in-memory job registry and the Playbook write lock |
+| FastAPI app | `src/rulebook/api/server.py` (assembly), `src/rulebook/api/context.py`, `src/rulebook/api/routers/` | `create_app` wires one router module per resource (reviews, Playbook, PRs, templates, onboarding, overview) around shared `ApiContext` state, which owns the in-memory job registry and the Playbook write lock |
 | OOXML parser and graph | `src/rulebook/ooxml/parser.py`, `src/rulebook/review/graph.py` | Parses `.docx` into paragraphs (including table cells) with tracked changes preserved, then builds the Contract Dependency Graph (party roles, defined terms, cross-references) |
-| Redline agent | `src/rulebook/review/redline_agent.py` | Topic routing, batched LLM review, minimal-diff guardrail, cross-section contradiction checks, numeric invariant checks, and readability QA before any edit is accepted |
+| Redline agent | `src/rulebook/review/redline_agent.py` plus its `redline_*` gate modules in the same package | Topic routing, batched LLM review, minimal-diff guardrail, cross-section contradiction checks, numeric invariant checks, and readability QA before any edit is accepted; `review_document` stays in the facade module |
 | LLM client | `src/rulebook/llm/client.py` | One protocol over OpenRouter (ZDR optional), Anthropic, OpenAI, Gemini, Ollama, and the `$0` `MockLLMClient` used in tests |
 | Playbook store | `src/rulebook/playbook/store.py` | Loads and saves `playbook.yaml` and persists manifests, feedback, PRs, templates, and Drive items in SQLite |
 
@@ -109,14 +109,14 @@ ceiling until the tracked changes land.
   write sharing and no hosted database. The migration path is
   tracked as WC-44.
 - **In-memory job registry.** Review jobs started through the API
-  are tracked in a plain `jobs` dict inside
-  `src/rulebook/api/server.py`. Restarting the API process loses
+  are tracked in a plain `jobs` dict on `ApiContext`
+  (`src/rulebook/api/context.py`). Restarting the API process loses
   in-flight job progress (finished manifests persist in SQLite), and
   a second API replica would not see the first replica's jobs. Run
   one API process per database.
 - **Thread-locked Playbook writes.** Playbook mutations through the
   API and CLI are serialized with a `threading.Lock`
-  (`playbook_lock` in `src/rulebook/api/server.py`) so concurrent
+  (`playbook_lock` on `ApiContext` in `src/rulebook/api/context.py`) so concurrent
   PR approvals and auto-accepts cannot interleave half-written
   YAML. The lock is per-process: it does not coordinate across
   processes or hosts, so keep one writer per Playbook file.

@@ -2,8 +2,8 @@
 
 All commands run through ``typer.testing.CliRunner`` against synthetic
 fixtures in ``tmp_path``. LLM-backed commands are wired to ``MockLLMClient``
-by patching the factory functions in ``rulebook.cli`` so no network call or
-paid credit is ever spent.
+by patching the factory functions in the owning ``rulebook.commands``
+modules (WC-42 split) so no network call or paid credit is ever spent.
 """
 
 from __future__ import annotations
@@ -16,8 +16,11 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-import rulebook.cli as cli_module
 from rulebook.cli import _print_drive_report, app
+from rulebook.commands import corpus as corpus_commands
+from rulebook.commands import drive as drive_commands
+from rulebook.commands import playbook as playbook_commands
+from rulebook.commands import review as review_commands
 from rulebook.corpus.templates import build_template_profile
 from rulebook.drive.sync import DriveSyncAction, DriveSyncReport
 from rulebook.llm.client import MockLLMClient
@@ -50,14 +53,23 @@ Handler = Callable[[str, str], str]
 
 
 def _patch_llm(monkeypatch: pytest.MonkeyPatch, handler: Handler) -> MockLLMClient:
-    """Point the CLI LLM factories at MockLLMClient instances (main + triage)."""
+    """Point the CLI LLM factories at MockLLMClient instances (main + triage).
+
+    WC-42 moved each command group into its own ``rulebook.commands``
+    module, so the factories are patched where each command looks them up.
+    ``raising=False`` covers groups that import only one of the factories.
+    """
     main_mock = MockLLMClient(handler=handler)
-    monkeypatch.setattr(cli_module, "create_llm_client", lambda _settings=None: main_mock)
-    monkeypatch.setattr(
-        cli_module,
-        "create_triage_llm_client",
-        lambda _settings=None: MockLLMClient(handler=handler),
-    )
+    for module in (corpus_commands, review_commands, playbook_commands, drive_commands):
+        monkeypatch.setattr(
+            module, "create_llm_client", lambda _settings=None: main_mock, raising=False
+        )
+        monkeypatch.setattr(
+            module,
+            "create_triage_llm_client",
+            lambda _settings=None: MockLLMClient(handler=handler),
+            raising=False,
+        )
     return main_mock
 
 
@@ -159,7 +171,7 @@ def test_cli_mine_with_auto_detected_and_explicit_authors(
 ) -> None:
     _patch_llm(monkeypatch, lambda _s, _u: json.dumps({"rules": []}))
     monkeypatch.setattr(
-        cli_module, "auto_detect_internal_authors", lambda _triplets: {"Synthetic Counsel"}
+        corpus_commands, "auto_detect_internal_authors", lambda _triplets: {"Synthetic Counsel"}
     )
     runner = CliRunner()
     corpus = tmp_path / "Customer Paper" / "SyntheticDeal"
