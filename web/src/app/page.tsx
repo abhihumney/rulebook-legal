@@ -687,6 +687,25 @@ export default function ContractsWorkspacePage() {
                 );
               })()}
 
+              {(selectedDetail.invariant_violations?.length ?? 0) > 0 && (
+                <div className="banner banner-danger" role="alert" style={{ display: "block" }}>
+                  <div style={{ fontWeight: 700, marginBottom: "0.35rem" }}>
+                    Consistency checks flagged{" "}
+                    {selectedDetail.invariant_violations?.length} issue(s): lawyer review
+                    required before sending
+                  </div>
+                  <ul style={{ margin: "0 0 0.35rem 1.1rem", padding: 0 }}>
+                    {selectedDetail.invariant_violations?.map((violation, idx) => (
+                      <li key={`${violation.kind}-${idx}`}>{violation.detail}</li>
+                    ))}
+                  </ul>
+                  <div>
+                    Check each flagged paragraph pair in the redline before this document
+                    goes to the counterparty.
+                  </div>
+                </div>
+              )}
+
               {/* Deal Header & 2 Crystal-Clear Downloads */}
               <section className="surface-card" aria-labelledby="deal-title">
                 <div

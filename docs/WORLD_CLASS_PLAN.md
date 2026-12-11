@@ -800,6 +800,184 @@ which needs cost approval like any paid LLM run.
 
 ---
 
+## Phase 2.6: Pilot readiness (Series A GC)
+
+Added 2026-12-11 at maintainer request after the WC-26 Meta live test
+(Session Log). The live run reproduced the historical costs within
+roughly 3x and kept batch completion and file integrity on all three
+SEC exhibits, but it also produced one real remaining invariant
+violation (an edit-introduced inverted super-cap on Capital
+One/Inspirato) and 19 split-boundary flags on Anthem/Castlight that on
+inspection were detector false positives (11 repeated SEC banner
+paragraphs flattened into the body by HTML conversion, 2 page footers,
+6 enumeration list items). A Series A general counsel deciding whether
+to pilot or pay will judge exactly those two things: whether invariant
+failures are loud and precise, and whether redline quality is proven
+against lawyer ground truth on their own paper under a deployment that
+survives a security review. Items WC-49 and WC-50 land in the same PR
+(precision before loudness: surfacing noisy flags would train lawyers
+to ignore the gate); WC-51 to WC-54 sequence the remaining work.
+
+- [x] **WC-49 Precision pass on split-boundary detection and SEC conversion.**
+  Problem: `_is_mid_sentence_split` treated any paragraph starting
+  lowercase as a sentence continuation, so enumeration items (`a.`,
+  `b.`, `ii.`, `iii.`) and EDGAR page furniture flattened into body
+  paragraphs (the confidentiality banner repeated 73 times in the
+  Anthem exhibit, plus `Page N` footers) generated false
+  `split_boundary_orphan` violations whenever the neighboring real
+  paragraph was edited. On the live Anthem run all 19 flags were in
+  these three classes; none was a sentence broken between consecutive
+  prose paragraphs.
+  Fix: list-label guard in `_is_mid_sentence_split` (labels matching
+  `^(?:[a-z]{1,2}|[ivx]{1,5})\.\\s+[A-Z]` are items, not continuations);
+  repeated-furniture guard in the section 4 check (paragraphs of 80+
+  chars appearing verbatim 3+ times are page furniture, never prose
+  continuations); `scripts/eval_sec_msas.py` conversion drops exact
+  duplicates of 80+ chars seen 5+ times and short `Page N` footers.
+  Acceptance: new unit tests cover list items, repeated furniture, the
+  genuine uppercase-continuation split (still flagged), and converter
+  furniture stripping; Mock smoke on the downloaded Anthem exhibit
+  converts 664 paragraphs / 29,932 words (was 810 / 32,925).
+  Verify: `uv run pytest -q tests/test_word_addin.py
+  tests/test_eval_sec_msas.py -k "invariant or furniture or split"`.
+
+- [x] **WC-50 Surface remaining invariant violations as a hard gate.**
+  Problem: `_verify_numeric_and_logical_invariants` violations that
+  survive cross-section QA were only appended as `Warning:` lines
+  inside Word comments, invisible in the web UI and API. The Capital
+  One live-test edit that capped an exceptions paragraph at $1,000,000
+  under an existing $2,000,000 general cap (inverted super-cap,
+  introduced by the edit, not present in the source) would have shipped
+  behind a comment a lawyer may never open.
+  Fix: typed `InvariantViolationNote` (kind, paragraph_indices, detail)
+  on `ReviewManifest`, populated in `review_document` from the
+  remaining violations and threaded through `apply_surgical_redlines`;
+  Word comment warnings are kept unchanged. API review
+  summary/detail payloads carry `invariant_violation_count` and
+  `invariant_violations`; the dashboard deal workspace renders a
+  `role="alert"` banner listing each violation detail with a
+  do-not-send instruction. Blocking or auto-repairing edits is WC-52,
+  deliberately not bundled here.
+  Acceptance: integration test drives `review_document` to an inverted
+  super-cap and asserts the structured manifest field plus the kept
+  comment warning; serializer test asserts the API fields; web
+  typecheck and build pass.
+  Verify: `uv run pytest -q`, `cd web && pnpm exec tsc --noEmit &&
+  pnpm build`.
+
+- [ ] **WC-51 Shadow-mode lawyer-graded pilot protocol.**
+  Goal: produce the precision evidence a GC actually asks for, without
+  any confidential document entering this repo.
+  Fix: add `docs/PILOT_PROTOCOL.md` with (1) deal selection: 3 to 5
+  closed deals per pilot team spanning customer paper and our paper,
+  each with the counterparty draft, the final lawyer redline, and the
+  playbook version in force at review time, all kept outside the repo
+  per `AGENTS.md`; (2) shadow mode: Rulebook drafts are generated and
+  graded but never sent, replacing the sending step with diff review
+  in Word (the Word UX gate in `AGENTS.md` applies to one generated and
+  one sanitized `.docx` per pilot); (3) grading rubric per edit
+  (accept as-is / accept modified / reject / missed trap), plus
+  invariant-gate false-alarm tracking from WC-50 fields and
+  accept-all readability spot checks at split boundaries; (4) decision
+  thresholds recorded before the pilot starts (suggested starting
+  point for maintainer discussion: at least 70% of edits accepted
+  as-is or with minor wording changes, zero missed critical traps,
+  zero unresolved invariant violations after lawyer triage); (5) a
+  counts-only scorecard template (deal sizes, edits, dispositions,
+  minutes saved self-reported by the reviewing lawyer) that is safe to
+  publish in this repo with no contract text, names, or filenames.
+  Acceptance: protocol doc merged, scorecard template renders from a
+  synthetic example at $0, and the first pilot's counts-only scorecard
+  is recorded in the Session Log. Depends on WC-27 (synthetic rubric
+  runs in CI so regressions are caught before pilots see them).
+  Live model spend for pilot runs needs the usual estimate and
+  approval per run; the protocol template includes the estimate line
+  (historical anchor: $0.10 to $0.85 per agreement depending on model).
+  Verify: doc links resolve, template example validates with
+  `scripts/` tooling or a unit test, no tracked file contains pilot
+  contract text (privacy grep).
+
+- [ ] **WC-52 Decide and implement the invariant policy for remaining violations.**
+  Decision needed (record in Decision Log when taken, informed by
+  WC-51 pilot data): warn-only (current WC-50 behavior), block, or
+  auto-repair. Recommended sequence: keep warn-and-surface until pilot
+  volume shows the false-alarm rate, then block the deterministic
+  numeric classes. Fix shape if blocking is adopted: after
+  cross-section QA, re-run `_verify_numeric_and_logical_invariants`;
+  edits participating in a violation of a blocking kind (starting
+  with `inverted_super_cap`) are removed, recorded on the manifest as
+  dropped edits with the violation detail, and the check re-runs to a
+  fixpoint before `apply_surgical_redlines`. `split_boundary_orphan`
+  stays warn-only until WC-49 precision data from real `.docx` inputs
+  (not SEC conversions) exists. A `RULEBOOK_INVARIANT_POLICY` setting
+  (`warn` default, `block`) keeps the behavior reversible and testable
+  in both modes through the API.
+  Acceptance: policy decision recorded with pilot evidence; both modes
+  covered by tests (inverted super-cap edit dropped under `block`,
+  kept and surfaced under `warn`); docs (`SECURITY.md` limitations,
+  README trust block, `docs/PRIVACY_AND_SECURITY.md` controls) updated
+  in the same PR. Verify: `uv run pytest -q` plus the WC-51 scorecard
+  false-alarm numbers cited in the PR.
+
+- [ ] **WC-53 Hosted pilot deployment path (auth, health, Word manifest).**
+  Goal: remove the three deployment blockers a Series A security
+  review will raise, in dependency order. This item does not redesign
+  WC-33/WC-34/WC-35; it sequences them into a pilotable deployment.
+  Fix: (1) WC-33 shared API key enforced via dependency/no-op-when-unset
+  with tests in both modes, plus `docker-compose.yml` and `.env.example`
+  wiring so the key is on by default in the shipped compose stack;
+  (2) WC-34 `GET /healthz` liveness endpoint used by the compose
+  healthcheck instead of `/api/overview`; (3) WC-35 in-process rate
+  limits on the expensive endpoints returning plain-English 429s the
+  web UI renders; (4) WC-31 parameterization of the Word manifest
+  (production HTTPS origin and icons documented, localhost manifest
+  kept as the dev path) so a pilot firm can sideload against the
+  hosted stack. Update `SECURITY.md` supported guidance, the README
+  no-auth warning, and `docs/PRIVACY_AND_SECURITY.md` in the same PRs
+  as each sub-step lands.
+  Acceptance: `docker compose up` reaches `/onboarding` behind the API
+  key, unauthenticated API calls are rejected with the configured key
+  unset in local dev and enforced in compose, healthcheck uses
+  `/healthz`, and a Word sideload against the HTTPS manifest is
+  human-verified per the Word UX gate. Maintainer-only inputs (real
+  domain, certificates, Microsoft partner account for AppSource) stay
+  explicit checklist items, per WC-31.
+  Verify: API tests for key on/off modes and 429s, compose smoke, CI
+  green; record the human Word check in the Session Log.
+
+- [ ] **WC-54 Pilot packaging and pricing decision.**
+  Decision needed (maintainer, record in Decision Log): what is sold
+  to pilot firms and at what anchor. Inputs: WC-51 scorecard (minutes
+  saved, acceptance rate), WC-53 deployment cost shape, and the
+  current bring-your-own-key model (historical model spend $0.10 to
+  $0.85 per agreement at the recorded 2026-12-11 prices). Options to
+  evaluate explicitly: self-hosted support contract (license stays
+  Apache-2.0, paid support/SLA), hosted single-tenant pilot (per-firm
+  compose/VPS with the firm supplying provider keys), and hosted
+  multi-tenant (needs the WC-44 database trigger decision first).
+  Include the buyer math a Series A GC will do: lawyer hours saved per
+  enterprise agreement versus outside counsel overflow rates, and the
+  cost of one missed liability trap as the risk side of the ledger.
+  Acceptance: decision recorded with the chosen packaging, price
+  anchor, support scope, and DPA/subprocessor statement drafted in
+  `SECURITY.md` or a linked docs page; no pricing claims are published
+  to the README until the decision lands. Blocked on WC-51 results and
+  WC-53.
+
+### Phase 2.6 exit criteria
+
+- [ ] Invariant violations are precise (no list-item or page-furniture
+  false alarms on SEC conversions or synthetic docs) and loud
+  (manifest, API, and dashboard banner).
+- [ ] A counts-only shadow pilot scorecard exists with pre-agreed
+  thresholds, produced without confidential text in the repo.
+- [ ] The invariant policy (warn vs block per kind) is decided from
+  pilot data and implemented behind a setting with both modes tested.
+- [ ] A pilot firm can deploy behind an API key with a healthcheck and
+  a production Word manifest path, and the docs say so honestly.
+
+---
+
 ## Phase 3 (P2): Best-in-class differentiators
 
 Goal: the signals maintainers of top projects in this space carry. Higher
@@ -925,6 +1103,10 @@ items that reference them.
 | 2026-12-11 | WC-26 SEC sources are pinned by accession number and exhibit filename: Anthem/Castlight is Castlight Health (CIK 1433714) accession `0001433714-19-000036` exhibit `ex101softwareasaservic.htm` (the November 1, 2015 SaaS Agreement as amended October 19, 2019, including its appended exhibits and amendments in the same HTML file); Capital One/Inspirato is Inspirato (CIK 1820566) accession `0001820566-25-000031` exhibit `ispo-20241231x10kxexx1015.htm` (Exhibit 10.15 to its 2024 10-K, the September 29, 2023 Master Services Agreement between Capital One Services, LLC and Inspirato LLC); JPMorgan/CompoSecure is CompoSecure (CIK 1823144) accession `0001104659-21-154308` exhibit `tm2135648d1_ex10-30.htm` (Exhibit 10.30 to the December 29, 2021 8-K, the January 4, 2008 Master Services Agreement between JPMorgan Chase Bank, N.A. and CompoSecure, L.L.C.). The Anthem exhibit converts to 32,925 words in this script's counting (810 paragraphs) versus the README's 19,058 word count, which corresponds roughly to the main agreement body before its appended exhibits and amendments (the first signature block ends near word 20,692 in the stripped exhibit text); Capital One (17,971 vs 17,302) and JPMorgan (13,767 vs 12,730) are close. Word counts are therefore informational in the report, and the README table numbers are not edited by this item | Done (WC-26) |
 | 2026-12-11 | WC-26 playbook and model pinning: the script defaults to the tracked cold-start baseline (20 clauses from `build_cold_start_playbook` with a default `CompanyProfile`), overridable with `--playbook`; the historical README runs used an unrecorded (mined, private) playbook and an unrecorded model and date, so exact reproduction of edit, batch, and cost numbers is not achievable from the repo alone and live comparison is a drift report under the stated tolerances in `scripts/eval_sec_msas.py` (edits within 30%, average diff within 0.15, favorable untouched within 50% or 5 clauses, cost at most 3x plus a $0.30 allowance), with word and batch counts informational. Live mode records provider, model, triage model, reasoning effort, and OpenRouter max tokens / ZDR flag from `RulebookSettings` (never any key), and the SEC User-Agent is read from `RULEBOOK_SEC_USER_AGENT` / `--sec-user-agent` and never written to a report. Reports and converted/redlined documents default to gitignored `runs/sec_eval/` and contain counts, hashes, and usage only, never contract text excerpts | Done (WC-26) |
 | 2026-12-11 | WC-26 verification scope replaces the live-run half of the acceptance text, following the WC-21 pattern: the item requires a live run to reproduce the README table, but any live run spends paid LLM credits, which the standing delegation and `AGENTS.md` reserve for an estimate plus explicit approval. The implementing session therefore verified the $0 MockLLM smoke path end to end on the real SEC downloads (all four invariants pass on all three exhibits, $0.00 cost) and the live gate (exit 2 with the $0.372 historical-total estimate before any network or provider call), and did not execute a live run. The live reproduction remains a separate maintainer-approved action: run `uv run python scripts/eval_sec_msas.py --live --i-approve-spend`, then update the README only by dated footnote that keeps the historical numbers (the script never edits the README). WC-27 (synthetic offline rubric) is not claimed by this item | Done (WC-26) |
+| 2026-12-11 | Pilot-readiness planning (Phase 2.6, WC-49 to WC-54) added at maintainer request after the WC-26 Meta live test: the GC pilot/pay blockers identified from that run (invariant failures surfacing only as Word comment warnings, no lawyer-graded quality evidence, localhost/no-auth deployment) become tracked items here rather than IMPLEMENTATION_PLAN.md, which WC-24 marked as a historical record. WC-27 (synthetic rubric), WC-31 (production Word manifest), WC-33 (API auth), WC-34 (health/logging), and WC-35 (rate limits) keep their existing items and are sequenced by WC-51/WC-53 instead of being duplicated | Done (planning) |
+| 2026-12-11 | Correction to the WC-26 Meta live-test summary given in session: the 19 Anthem `split_boundary_orphan` flags are detector false positives, not broken sentences introduced by edits. Re-inspection of the converted input and redlined output paragraph pairs (2026-12-11) classifies all 19 as: 11 pairs whose previous paragraph is the repeated SEC confidentiality banner flattened into the body by HTML conversion, 2 pairs whose next paragraph is a `Page N` footer, and 6 enumeration pairs (`a.`/`b.`, `c.`/`d.`, `ii.`/`iii.`) whose lowercase labels satisfy the continuation heuristic. In each case the flagged neighbors were never consecutive prose in the source exhibit. The Capital One `inverted_super_cap` flag is real and was introduced by an edit (source paragraph was uncapped for fraud/gross negligence; the edit inserted a $1,000,000 ceiling under the existing $2,000,000 general cap) | Done (WC-49) |
+| 2026-12-11 | WC-49/WC-50 land in one PR (precision before loudness): WC-50 surfaces remaining invariant violations in the manifest, API, and dashboard, which would train lawyers to ignore the gate if the false-positive classes from the Anthem live run were still present, so the detector precision fixes (list-label guard, repeated-furniture guard, SEC converter furniture stripping) are part of the same change. Invariant policy stays warn-and-surface in this PR; blocking/auto-repair per kind is deferred to WC-52 with pilot false-alarm data, because dropping edits automatically is a behavior change a GC should approve with evidence, not an inference from one live run | Done (WC-49, WC-50) |
+| 2026-12-11 | WC-49 detector guards are narrow by design: the list-label regex requires the label plus a capitalized next word (continuation fragments starting with a lowercase word followed by lowercase text still flag, and the genuine split test with an uppercase continuation still flags via the incomplete-previous path), and the furniture guard only skips paragraph pairs touching a paragraph of 80+ chars repeated verbatim 3+ times in the same document. The converter-side strip is stricter (5+ exact duplicates, short `Page N` footers) because it only affects SEC exhibit conversion, where the banner repeated 73 times in the Anthem exhibit | Done (WC-49) |
 
 ## Session log
 
@@ -965,6 +1147,7 @@ Append one row per working session. Include verification numbers, not just
 | 2026-12-11 | WC-24 clean up stale internal docs; Phase 1 exit criteria ticked | Rewrote `docs/HANDOVER.md` as a current-state doc in place (see Decision Log): dated 2026-12-11 on the public base `bbb6b8c` (tag `v0.2.0-beta`), removed the `eb5fe9c` header and stale "(next is WC-20)" and "tracked as WC-24" pointers, kept the verified Workstream A/B/C paths and local-daemon rules, and added a short WC-01 to WC-25 summary pointing at this plan's Session Log. Added a pre-public-history banner to `docs/IMPLEMENTATION_PLAN.md` (body unchanged): its hashes and `v0.1.x` tags predate the public history and do not resolve on GitHub, `CHANGELOG.md` is the public version record, and the trailing Manual User Release Gate outcome lives in HANDOVER section 3. Reordered `AGENTS.md` read-first to this plan, then HANDOVER, then IMPLEMENTATION_PLAN as historical background. Added `CHANGELOG.md` Unreleased bullet and `tests/test_internal_docs.py` (9 tests: no pre-public hashes or stale gate in HANDOVER, HANDOVER hash tokens only `bbb6b8c`, banner before milestones with the remaining pre-public hashes under it, AGENTS order, referenced source paths exist, relative links resolve, no em dash). Verified and ticked the six Phase 1 exit criteria in the same session (see Decision Log). Baseline before edit on clean `main` (`13f0af2`): `uv run pytest -q` 157 passed, 3 warnings; coverage TOTAL 85% (7817 statements, 1151 missed, 85.28%); Ruff check pass, format 49 files; mypy success in 30 source files; `scripts/check_versions.py` passed; `git cat-file` showed `bbb6b8c` resolves and `eb5fe9c` / `20fc1d5` / `30d283f` missing; community health 100%, license `Apache-2.0`, branch protection contexts exactly the five WC-13 checks, main CI/CodeQL/Security scan success; `v0.2.0-beta` Release assets wheel, sdist, checksums, demo.mp4, demo.webm | `uv run pytest -q tests/test_internal_docs.py`: 9 passed; full `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-fail-under=80`: 166 passed, 3 warnings (157 baseline plus 9 new), TOTAL 85% (7817 statements, 1151 missed, unchanged), `Required test coverage of 80% reached. Total coverage: 85.28%`; `uv run ruff check src tests` All checks passed and `ruff format --check` 50 files already formatted; `uv run mypy src/rulebook` Success in 30 source files; `scripts/check_versions.py` passed; web tsc/build not run (no `web/` change; CI covers both); privacy/secrets grep over the diff: no secret-pattern hits (only the pre-existing `OPENROUTER_API_KEY` env var name in HANDOVER, no value), em-dash count 0 in the diff, `git status` showed only the six intended files (no `.env`/`runs/`/database files); PR #34 CI run 48726756702 success (Python 3.12 34s, Python 3.13 27s, Lint and types 14s, Web 43s, Docker 1m35s), PR CodeQL run 48726756691 success (Analyze python 40s, javascript-typescript 51s), PR Dependency Review run 48726756787 success (11s), PR Security scan run 48726756708 success (Python audit 11s, Web audit 16s); second head CI run 48727029895 attempts 1 and 2 failed only the Web job at the known `next/font` Google loader flake (`TypeError: Cannot read properties of null (reading '1')` in `loader.js`, as recorded under WC-18/WC-22; no `web/` code touched by this item and the first head Web job passed on the same web tree), attempt 3 rerun success with all checks green; post-merge on `main`: WC-24 and the Phase 1 exit criteria ticked at `08ab621`, main CI run 48727478057 success (Python 3.12 32s, Python 3.13 22s, Lint and types 13s, Web 41s, Docker 1m30s), main CodeQL run 48727478329 success (both language jobs), main Security scan run 48727477982 success (both audit jobs) | Merged `08ab621` (PR #34, squash, branch deleted; branch commits `3fd42bd`, `bcf4f28`) plus this follow-up docs commit |
 | 2026-12-11 | WC-26 ship the SEC benchmark as a runnable script | Added `scripts/eval_sec_msas.py`: downloads the three pinned SEC exhibits by CIK/accession/filename with a declared User-Agent (records source URL, retrieval date, byte count, SHA-256), converts exhibit HTML to `.docx` (block paragraphs, table rows joined with ` | `, SEC SGML preamble trimmed), and reviews with the pinned 20-clause cold-start baseline playbook (or `--playbook`). Default `--mock` path uses `MockLLMClient` at $0; `--live` records provider/model/triage/reasoning from `RulebookSettings` and exits 2 with the historical cost estimate ($0.372 total for the three README rows) unless `--i-approve-spend` is given, so no paid call can happen by accident. Asserts the four invariants as hard gates (output zip/parse/paragraph count, no remaining `_verify_numeric_and_logical_invariants` violations, favorable-untouched disjoint from edited with count reported, `completed == total` batches with no failures) and writes JSON plus Markdown reports (counts, hashes, and `LLMUsage` only, never contract excerpts) to gitignored `runs/sec_eval/`. Live drift uses stated tolerances (edits 30%, avg diff 0.15, favorable 50% or 5, cost 3x plus $0.30; word/batch counts informational, see Decision Log). The live path was not executed in this session (paid-spend boundary; see Decision Log for the replaced verification scope and the maintainer-approved follow-up command). README benchmark numbers are unchanged and gained a historical-results footnote pointing at the script; `CONTRIBUTING.md` gained the mock smoke gate row, `CHANGELOG.md` an Unreleased bullet, and `docs/HANDOVER.md` the WC-26 range and next-action pointer. Added `tests/test_eval_sec_msas.py` (11 tests: HTML conversion including SGML/table/entity cases, docx round trip, pinned source URLs/accession format, script claims checked against the README table itself, injected-fetcher download provenance and failure wrapping, fabricated inverted-super-cap plus favorable-overlap invariant failures, drift tolerances, mock offline end-to-end reports, live gate exit 2, unknown slug exit 1). Baseline before edit on clean `main` (`a218c34`): `uv run pytest -q` 166 passed, 3 warnings; Ruff check pass, format 50 files; mypy success in 30 source files; `scripts/check_versions.py` passed; no `scripts/eval_sec_msas.py` present; SEC source identification verified against EDGAR submissions/indexes per source (Castlight accession `0001433714-19-000036` EX-10.1, Inspirato `0001820566-25-000031` EX-10.15, CompoSecure `0001104659-21-154308` EX-10.30) | `uv run pytest -q tests/test_eval_sec_msas.py`: 11 passed; full `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-fail-under=80`: 177 passed, 3 warnings (166 baseline plus 11 new), TOTAL 85% (7817 statements, 1151 missed, unchanged), `Required test coverage of 80% reached. Total coverage: 85.28%`; `uv run ruff check src tests scripts` All checks passed and `ruff format --check src tests scripts` 55 files already formatted; `uv run mypy src/rulebook scripts/eval_sec_msas.py` Success, no issues in 31 source files; `scripts/check_versions.py` passed; real $0 Mock smoke on the SEC downloads (`uv run python scripts/eval_sec_msas.py --mock`, exit 0, 1.6s): Anthem/Castlight 751,104 bytes retrieved 2026-12-11, 32,925 words, 810 paragraphs, batches 55/55; Capital One/Inspirato 383,064 bytes, 17,971 words, 509 paragraphs, batches 30/30; JPMorgan/CompoSecure 181,321 bytes, 13,767 words, 398 paragraphs, batches 23/23; all four invariants PASS on all three exhibits, total cost $0.00, reports in gitignored `runs/sec_eval/` (`git status` clean of them); offline rerun against the downloaded sources for one slug also exit 0; live gate probe `uv run python scripts/eval_sec_msas.py --live` exits 2 printing the $0.372 historical-total estimate and creating no output directory; web `tsc`/build not run (no `web/` change; CI covers both); privacy/secrets grep over the full diff (including untracked new files) and em-dash grep: no hits, `git status` shows only the seven intended files (no `.env`/`runs/`/database files); PR #35 CI run 48730129674 success (all five required checks), PR CodeQL run 48730129507 success, PR Security scan run 48730129563 success, PR Dependency Review run 48730129692 success; post-merge on `main`: WC-26 checkbox ticked at `bbf82dc`, main CI run 48730382944 success, main CodeQL run 48730383300 success, main Security scan run 48730382879 success | Merged `bbf82dc` (PR #35, squash, branch deleted; branch commit `2e50013`) plus this follow-up docs commit |
 | 2026-12-11 | WC-26 Meta live test (follow-up test run, no code change) | At the maintainer's request to use the harness-connected Meta API instead of OpenRouter credits, ran the `scripts/eval_sec_msas.py` live path through a temporary uncommitted adapter (in `/private/tmp`, removed from the repo tree) that calls the bundled OpenCode CLI (`opencode run --archived --model meta/muse-ember-1.1#max --format json`) behind Rulebook's `LLMClient` protocol, reusing the script's client injection point. Per-source JSON/Markdown reports are in gitignored `runs/sec_eval_meta/`, `runs/sec_eval_meta_capitalone/`, and `runs/sec_eval_meta_anthem/`, merged at `runs/sec_eval_meta_combined/`. Results: JPMorgan/CompoSecure within drift tolerance on every gated field and all invariants pass; Capital One/Inspirato outside tolerance only on favorable count (52 vs 33), with 1 remaining `inverted_super_cap` violation (general cap $2,000,000 in p=393 exceeds super-cap $1,000,000 in p=394); Anthem/Castlight outside tolerance on edits, favorable count, and cost, with 19 `split_boundary_orphan` violations largely at HTML-conversion fragment boundaries, on the full 32,925-word exhibit (including appended exhibits and amendments) versus the README's 19,058-word main-body count. No corruptions, batch completion, and favorable-disjoint held on all three exhibits. The Meta model identity differs from the historical README runs, so no numbers were applied to the README table | 401 adapter calls, 0 failures, 3,796 seconds sequential across the three runs; provider-reported costs from the CLI `step_finish` events: JPMorgan $0.303748 (85 calls), Capital One $0.364355 (94 calls), Anthem $0.835079 (222 calls), total $1.503182. Edits vs README: 74 vs 59, 82 vs 77, 168 vs 81. Avg diff: 0.408 vs 0.371, 0.4536 vs 0.436, 0.4048 vs 0.280. Favorable untouched: 14 vs 22, 52 vs 33, 80 vs 16. Batches: 30/30, 39/39, 80/80, all completed with none failed. Reasoning tokens at `#max`: 639,599 / 772,110 / 1,798,842. `git status` clean of test artifacts (all outputs under gitignored `runs/`); this docs commit records the run | Test run only (this docs commit on `main`) |
+| 2026-12-11 | WC-49/WC-50 pilot-readiness Phase 2.6 plan plus invariant precision and hard-gate surfacing | Added Phase 2.6 (WC-49 to WC-54) to this plan at maintainer request: WC-49 ticks the split-detector/converter precision fixes, WC-50 ticks invariant surfacing, and WC-51 to WC-54 sequence the shadow pilot protocol, invariant blocking policy decision, hosted deployment path (via existing WC-31/WC-33/WC-34/WC-35), and packaging/pricing decision. Re-inspected all 19 Anthem live-test `split_boundary_orphan` paragraph pairs in the converted input and redlined output (see Decision Log correction: 11 SEC banner pairs, 2 page-footer pairs, 6 enumeration pairs, zero genuine broken sentences) and the Capital One inverted super-cap pair (edit-introduced). Code: list-label guard in `_is_mid_sentence_split`, repeated-furniture guard (80+ chars verbatim 3+ times) in the section 4 check, SEC converter furniture stripping (exact duplicates of 80+ chars seen 5+ times, short `Page N` footers) in `scripts/eval_sec_msas.py`, typed `InvariantViolationNote` on `ReviewManifest` populated in `review_document` and threaded through `apply_surgical_redlines` (Word comment warnings unchanged), API summary/detail fields `invariant_violation_count`/`invariant_violations`, dashboard `role="alert"` banner in the deal workspace plus `InvariantViolation` web type. Tests added: detector false-positive test in `tests/test_word_addin.py`, converter furniture test in `tests/test_eval_sec_msas.py`, `review_document` inverted-super-cap manifest integration test in `tests/test_redline_agent.py`, API serializer test in `tests/test_web_api.py`. Baseline before edit on clean `main` (`7e15445`): relevant subset (`test_word_addin.py`, `test_eval_sec_msas.py`, `test_redline_agent.py`) 52 passed | New tests: detector, converter, integration, and serializer tests pass (4 new). Full gates: `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-fail-under=80`: 181 passed, 3 warnings (177 baseline plus 4 new), TOTAL 85% (7834 statements, 1138 missed), `Required test coverage of 80% reached. Total coverage: 85.47%`; `uv run ruff check src tests scripts` All checks passed, format check 55 files already formatted; `uv run mypy src/rulebook scripts/eval_sec_msas.py` Success, no issues in 31 source files; `scripts/check_versions.py` passed; web `pnpm exec tsc --noEmit` exit 0 and `pnpm build` pass (6 routes, build artifacts removed/not committed); WC-49 verify selection (`-k "invariant or furniture or split"` on the two files) passes; Mock smoke rerun on already-downloaded sources with the converter change (`--mock --offline-dir runs/sec_eval/sources`, exit 0, all invariants pass, $0): Anthem converts to 664 paragraphs / 29,932 words (was 810 / 32,925: 73 banner repeats and page footers stripped), batches 39/39; privacy/secrets and em-dash greps over the diff: no hits; post-merge main CI recorded in the follow-up docs commit | Merged via this PR (squash, branch deleted; merge hash in follow-up docs commit) |
 | (next) | | | | |
 
 ## Progress tracker

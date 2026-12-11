@@ -2577,3 +2577,80 @@ def test_cleanup_pass_drafting_brackets_orphan_banners_and_playbook_rules(
             "california" in a.position.lower() and "cisg" in a.position.lower()
             for a in gov.acceptable_range
         )
+
+
+def test_review_manifest_surfaces_remaining_invariant_violations(tmp_path: Path) -> None:
+    """WC-50: a remaining inverted super-cap lands on the manifest as a hard gate.
+
+    Mirrors the Capital One live-test finding: an edit capping the
+    exceptions paragraph at $1M under an existing $2M general cap must
+    surface in ``manifest.invariant_violations`` (and keep its Word
+    comment warning), not only in comment text.
+    """
+    incoming = tmp_path / "caps.docx"
+    redlined = tmp_path / "caps_AI_v1.docx"
+    build_synthetic_docx(
+        incoming,
+        [
+            {
+                "text": 'This Agreement is entered into by Alpha Software ("Provider") and Client Co. ("Customer").'
+            },
+            {"text": "17.2 Aggregate liability shall not exceed Two Million Dollars ($2,000,000)."},
+            {
+                "text": (
+                    "17.3 Limitation of Liability Exceptions. The limitations in Sections 17.1 and 17.2 "
+                    "shall not apply to willful misconduct, subject to a super-cap of Five Million "
+                    "Dollars ($5,000,000)."
+                )
+            },
+        ],
+    )
+    playbook = load_playbook(
+        Path(__file__).resolve().parents[1] / "examples" / "sample_playbook.yaml"
+    )
+
+    def mock_handler(system_prompt: str, user_prompt: str) -> str:
+        if "Identify which party labels" in system_prompt:
+            return json.dumps(
+                {
+                    "us_labels": ["Provider"],
+                    "counterparty_labels": ["Customer"],
+                    "agreement_type": "SaaS Agreement",
+                    "our_role": "vendor",
+                }
+            )
+        evals = []
+        if "$5,000,000" in user_prompt:
+            evals.append(
+                {
+                    "paragraph_index": 2,
+                    "disposition": ClauseDisposition.PUSHBACK_REQUIRED.value,
+                    "target_span": "$5,000,000",
+                    "replacement_span": "$1,000,000",
+                    "risk_level": "critical",
+                    "internal_why": "Cap the indemnification exceptions.",
+                    "internal_precedent": "SyntheticDeal (Limitation of Liability) - bounded super-cap.",
+                    "external_rationale": "A defined super-cap keeps exposure predictable.",
+                    "rationale": "Bound the exceptions cap.",
+                }
+            )
+        return json.dumps({"evaluations": evals})
+
+    manifest = review_document(
+        str(incoming),
+        str(redlined),
+        playbook,
+        MockLLMClient(handler=mock_handler),
+    )
+    kinds = {v.kind for v in manifest.invariant_violations}
+    assert "inverted_super_cap" in kinds
+    violation = next(v for v in manifest.invariant_violations if v.kind == "inverted_super_cap")
+    assert violation.paragraph_indices == [1, 2]
+    assert "$2,000,000" in violation.detail
+    assert "$1,000,000" in violation.detail
+    # The Word comment warning is preserved alongside the structured field.
+    assert any(
+        "Warning:" in rec.edit.internal_comment
+        and "Inverted liability cap" in rec.edit.internal_comment
+        for rec in manifest.records
+    )

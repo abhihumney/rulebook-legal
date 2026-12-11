@@ -413,6 +413,10 @@ def _serialize_review_summary(
         "completed_batches": manifest.completed_batches,
         "failed_batch_count": len(manifest.failed_batches),
         "failed_batches": [fb.model_dump(mode="json") for fb in manifest.failed_batches],
+        "invariant_violation_count": len(manifest.invariant_violations),
+        "invariant_violations": [
+            iv.model_dump(mode="json") for iv in manifest.invariant_violations
+        ],
         "edit_count": len(manifest.records),
         "untouched_favorable_count": len(manifest.untouched_favorable),
         "risk_counts": _risk_counts(manifest),

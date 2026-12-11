@@ -61,6 +61,12 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   path, gates live runs behind `--i-approve-spend`, asserts the four
   universal invariants, and writes JSON plus Markdown reports with
   `LLMUsage` costs (WC-26).
+- Pilot-readiness invariant gate (Phase 2.6): split-boundary detection
+  no longer flags enumeration items or repeated page furniture, the
+  SEC converter strips EDGAR page banners/footers, and remaining
+  invariant violations (inverted super-caps and kin) are surfaced as a
+  hard gate on the review manifest, the API, and a dashboard alert
+  banner instead of Word-comment warnings only (WC-49, WC-50).
 
 ### Changed
 
