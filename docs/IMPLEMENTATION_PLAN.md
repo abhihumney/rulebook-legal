@@ -2,6 +2,19 @@
 
 **Project Goal:** Open-source (Apache-2.0), privacy-first B2B legal contract redlining engine that learns from historical negotiation trajectories (*Initial -> Redlines -> Final*), maintains a transparent Git-versioned Living Playbook, outputs surgical native `.docx` Track Changes with plain-English comments, and improves continuously via human-approved Playbook PRs and a native Microsoft Word Add-in.
 
+> **Historical record (pre-public history):** The milestones below describe
+> work built before the public squashed history, which starts at `bbb6b8c`
+> (tag `v0.2.0-beta`). Commit hashes and `v0.1.x` version tags in this file
+> predate that public history, do not resolve on GitHub, and are kept only
+> as a dated record of how the project was built (WC-24); see
+> `CHANGELOG.md` for how those versions are recorded publicly. The
+> unchecked "Manual User Release Gate" at the end also predates the public
+> launch; its outcome is recorded in [`HANDOVER.md`](HANDOVER.md) section 3
+> (WC-19). For current state read [`HANDOVER.md`](HANDOVER.md), and for open
+> source readiness status and next steps read
+> [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md), the status source of truth
+> for that work. Product direction stays in `ROADMAP.md` at the repo root.
+
 ---
 
 ## Milestone 1: Core Engine & Local CLI (`Complete - v0.1.0`)

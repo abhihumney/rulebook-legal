@@ -1,10 +1,17 @@
 # Rulebook - Session Handover
 
-**Last Updated:** 2026-12-08
-**Latest Committed Base:** `eb5fe9c` on `main` (+ Workstreams A, B, and C implemented)
+**Last Updated:** 2026-12-11
+**Public base:** `bbb6b8c`, the squashed public history start, tagged `v0.2.0-beta`
 **GitHub Repo:** `https://github.com/abhihumney/rulebook-legal`
 
-> **OSS readiness tracker:** [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) is the status source of truth for world-class open source work (WC-01 to WC-48), with a per-session log. Note: several commit hashes below predate the public squashed history (`bbb6b8c`, tag `v0.2.0-beta`); cleanup of stale references here is tracked as WC-24 in that plan. The release-gate outcome is recorded in section 3 below (WC-19).
+> **How the three internal docs relate:** [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md)
+> is the status source of truth for open source readiness work (WC-01 to
+> WC-48), with a per-session log. This file is the current-state summary
+> (verified features, local daemons, release-gate outcome).
+> [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) is a historical record
+> of milestones built before the public history: its commit hashes and
+> `v0.1.x` tags predate `bbb6b8c`, do not resolve on GitHub, and are marked
+> there as pre-public history (WC-24).
 
 ---
 
@@ -20,7 +27,15 @@
   - `web/src/app/word/page.tsx`: Moment 1 non-blocking banner after inline wording customizations / `Ready for Customer` (*"You customized N clause(s). Capture your edits for Playbook learning?"*), and Moment 2 **Learn from Final Doc** secondary action in both State 1 (with explicit baseline review selector) and State 3.
 - **Workstream C (Milestone 6 Public Open-Source Prep):**
   - Working-tree + `git log -p --all` privacy/secrets audit completed (`0` live secrets/keys in tracked files or git history; historical commit notes flagged for user review).
-  - `Dockerfile`, `web/Dockerfile`, `docker-compose.yml` (`127.0.0.1` localhost bindings, `RULEBOOK_API_URL=http://api:8000`, `word-proxy`), `.dockerignore`, refreshed `.env.example`, empty-`runs/` auto-redirect `/` -> `/onboarding` (with Skip escape hatch), `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`, `0.2.0-beta` version bumps, and refreshed `README.md`.
+  - `Dockerfile`, `web/Dockerfile`, `docker-compose.yml` (`127.0.0.1` localhost bindings, `RULEBOOK_API_URL=http://api:8000`, `word-proxy`), `.dockerignore`, refreshed `.env.example`, empty-`runs/` auto-redirect `/` -> `/onboarding` (with Skip escape hatch), `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`, and refreshed `README.md`. The first public tag is `v0.2.0-beta` (package `0.2.0b0`).
+- **Open source readiness since the public tag:** WC-01 to WC-25 in
+  [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) cover the Apache-2.0 license,
+  version unification, community health files, CI expansion (Python matrix,
+  Ruff, mypy, coverage floor, web, Docker, CodeQL), upload and OOXML
+  hardening (WC-16/WC-17), release automation (WC-20/WC-21), the hosted demo
+  assets (WC-22), and the privacy trust block plus threat model
+  (WC-23/WC-25). The dated per-item evidence is in that plan's Session Log;
+  this section intentionally does not repeat it.
 
 ---
 
@@ -39,4 +54,7 @@ The pre-public release gate has already happened: the repository is public under
 - **Dev key rotation: done.** The maintainer confirmed on 2026-12-11 that the dev `OPENROUTER_API_KEY` used before public promotion was rotated and a spend cap is set on the maintainer's OpenRouter account. No key material or cap value is recorded in this repository.
 - **Demo asset: recorded.** The pre-release recording was re-encoded under WC-22: the hosted MP4/WebM are release assets on `v0.2.0-beta`, linked from the README, and only the poster frame (`docs/demo-poster.jpg`) remains in the repo. The GIF blob remains in pre-WC-22 history (no history rewrite, see WC-22 in `WORLD_CLASS_PLAN.md`); re-recording the demo is tracked as WC-28.
 - **Docker smoke test: verified.** `docker compose up --build` was verified locally on 2026-12-11 in a Docker-enabled (Colima) environment, and CI builds both images on every PR (WC-13). See the Session Log in `WORLD_CLASS_PLAN.md`.
-- **Next actions:** follow the unchecked items in `WORLD_CLASS_PLAN.md` (next is WC-20), including the optional Pillar 4 regression rubric as WC-26/WC-27. Cleanup of the remaining stale references in this file (for example the `eb5fe9c` base above) is tracked as WC-24.
+- **Next actions:** follow the first unchecked item in
+  [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) (its Session Log and Decision
+  Log are the current record), including the optional Pillar 4 regression
+  rubric as WC-26/WC-27 in Phase 2.
