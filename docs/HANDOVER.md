@@ -28,14 +28,15 @@
 - **Workstream C (Milestone 6 Public Open-Source Prep):**
   - Working-tree + `git log -p --all` privacy/secrets audit completed (`0` live secrets/keys in tracked files or git history; historical commit notes flagged for user review).
   - `Dockerfile`, `web/Dockerfile`, `docker-compose.yml` (`127.0.0.1` localhost bindings, `RULEBOOK_API_URL=http://api:8000`, `word-proxy`), `.dockerignore`, refreshed `.env.example`, empty-`runs/` auto-redirect `/` -> `/onboarding` (with Skip escape hatch), `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`, and refreshed `README.md`. The first public tag is `v0.2.0-beta` (package `0.2.0b0`).
-- **Open source readiness since the public tag:** WC-01 to WC-25 in
+- **Open source readiness since the public tag:** WC-01 to WC-26 in
   [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) cover the Apache-2.0 license,
   version unification, community health files, CI expansion (Python matrix,
   Ruff, mypy, coverage floor, web, Docker, CodeQL), upload and OOXML
   hardening (WC-16/WC-17), release automation (WC-20/WC-21), the hosted demo
-  assets (WC-22), and the privacy trust block plus threat model
-  (WC-23/WC-25). The dated per-item evidence is in that plan's Session Log;
-  this section intentionally does not repeat it.
+  assets (WC-22), the privacy trust block plus threat model
+  (WC-23/WC-25), and the reproducible SEC benchmark script (WC-26). The
+  dated per-item evidence is in that plan's Session Log; this section
+  intentionally does not repeat it.
 
 ---
 
@@ -56,5 +57,5 @@ The pre-public release gate has already happened: the repository is public under
 - **Docker smoke test: verified.** `docker compose up --build` was verified locally on 2026-12-11 in a Docker-enabled (Colima) environment, and CI builds both images on every PR (WC-13). See the Session Log in `WORLD_CLASS_PLAN.md`.
 - **Next actions:** follow the first unchecked item in
   [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) (its Session Log and Decision
-  Log are the current record), including the optional Pillar 4 regression
-  rubric as WC-26/WC-27 in Phase 2.
+  Log are the current record), including the synthetic offline regression
+  rubric complementary to the SEC script as WC-27 in Phase 2.

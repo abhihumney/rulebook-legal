@@ -78,6 +78,8 @@ Verified end-to-end against public Fortune 500 SaaS/Enterprise MSAs filed on SEC
 | **Capital One Services / Inspirato** (Fortune 100 Banking MSA) | 17,302 words (19 articles) | 77 | 0.436 | 33 | 36/36 | **$0.147** | 0 |
 | **JPMorgan Chase Bank / CompoSecure** (Fortune 12 Banking MSA) | 12,730 words (14 articles) | 59 | 0.371 | 22 | 24/24 | **$0.101** | 0 |
 
+*(Historical maintainer results: the model, playbook, and run date behind the table above were not recorded when it was first published, so treat the numbers as historical rather than as a pinned reproduction. [`scripts/eval_sec_msas.py`](scripts/eval_sec_msas.py) (WC-26) pins the three SEC exhibits by accession number and URL, records the model, playbook, settings, retrieval date, and SHA-256 in its report, and asserts the four invariants (no corruptions, no remaining cross-section contradictions, favorable clauses untouched, batch completion). Run the $0 MockLLM smoke path with `uv run python scripts/eval_sec_msas.py --mock`. A live run spends API credits and requires `--live --i-approve-spend` (historical estimate about $0.37 total for the three agreements); if a live run drifts outside the stated tolerances, update this table with a dated footnote that keeps the historical numbers and records the new model, date, and playbook.)*
+
 *(Synthetic sample MSA included at [`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx) for immediate offline or live testing.)*
 
 ---
