@@ -10,7 +10,9 @@ from pathlib import Path
 def _detect_version() -> str:
     """Return the package version from installed metadata (single source: pyproject.toml)."""
     try:
-        return version("rulebook")
+        # Distribution name is rulebook-legal (WC-29); the import
+        # package stays rulebook.
+        return version("rulebook-legal")
     except PackageNotFoundError:
         pass
     # Source-tree fallback when the package is not installed: pyproject.toml

@@ -3,10 +3,12 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "rulebook"
+name = "rulebook-legal"
 version = "0.2.0b0"
 description = "Open-source, privacy-first B2B legal contract redlining engine with negotiation trajectory mining, contract dependency graphs, surgical OOXML track changes, and human-approved Living Playbook PRs."
-readme = "README.md"
+# PyPI long description (WC-29): a short install/quickstart page, not the
+# whole GitHub README. The repo README still renders on GitHub as before.
+readme = "PYPI_README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 authors = [

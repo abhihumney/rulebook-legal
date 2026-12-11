@@ -59,7 +59,7 @@ def _load_release_notes_module():
 
 def _write_fixture_root(root: Path, version: str) -> None:
     (root / "pyproject.toml").write_text(
-        f'[project]\nname = "rulebook"\nversion = "{version}"\n', encoding="utf-8"
+        f'[project]\nname = "rulebook-legal"\nversion = "{version}"\n', encoding="utf-8"
     )
     (root / "CHANGELOG.md").write_text(_SYNTHETIC_CHANGELOG, encoding="utf-8")
 
@@ -178,14 +178,48 @@ def test_release_workflow_shape_and_pins() -> None:
     triggers = workflow.get("on") or workflow.get(True)
     assert triggers["push"]["tags"] == ["v*"]
     assert "workflow_dispatch" in triggers
+    # WC-29: the manual dispatch defaults to a dry run and only uploads
+    # to TestPyPI when the testpypi target is chosen explicitly.
+    dispatch_inputs = triggers["workflow_dispatch"]["inputs"]
+    assert dispatch_inputs["publish_target"]["default"] == "dry-run"
+    assert dispatch_inputs["publish_target"]["options"] == ["dry-run", "testpypi"]
     assert workflow["permissions"] == {"contents": "read"}
 
     jobs = workflow["jobs"]
-    assert list(jobs) == ["release"]
+    assert list(jobs) == ["release", "publish-pypi", "publish-testpypi"]
     job = jobs["release"]
     assert job["permissions"] == {"contents": "write", "packages": "write"}
 
-    uses = [step["uses"] for step in job["steps"] if isinstance(step, dict) and "uses" in step]
+    # WC-29 trusted publishing: each publish job runs in the GitHub
+    # environment matching its registered pending publisher, needs the
+    # release job's exact artifacts, and carries id-token: write with
+    # no stored PyPI credential inputs.
+    for job_name, environment_name, index_url in [
+        ("publish-pypi", "pypi", "https://pypi.org/p/rulebook-legal/"),
+        ("publish-testpypi", "testpypi", "https://test.pypi.org/p/rulebook-legal/"),
+    ]:
+        publish_job = jobs[job_name]
+        assert publish_job["needs"] == "release"
+        assert publish_job["environment"] == {"name": environment_name, "url": index_url}
+        assert publish_job["permissions"] == {"contents": "read", "id-token": "write"}
+        publish_steps = [
+            step for step in publish_job["steps"] if "gh-action-pypi-publish" in step["uses"]
+        ]
+        assert len(publish_steps) == 1
+        publish_with = publish_steps[0].get("with", {})
+        assert "password" not in publish_with
+        assert "user" not in publish_with
+        assert publish_with["packages-dir"] == "dist/"
+    assert jobs["publish-pypi"]["if"] == "github.event_name == 'push'"
+    testpypi_with = jobs["publish-testpypi"]["steps"][-1]["with"]
+    assert testpypi_with["repository-url"] == "https://test.pypi.org/legacy/"
+    assert "testpypi" in jobs["publish-testpypi"]["if"]
+
+    uses = []
+    for any_job in jobs.values():
+        uses.extend(
+            step["uses"] for step in any_job["steps"] if isinstance(step, dict) and "uses" in step
+        )
     assert uses, "expected pinned action steps"
     for action in uses:
         name, _, ref = action.partition("@")

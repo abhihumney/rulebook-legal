@@ -1546,7 +1546,7 @@ wheels = [
 ]
 
 [[package]]
-name = "rulebook"
+name = "rulebook-legal"
 version = "0.2.0b0"
 source = { editable = "." }
 dependencies = [
