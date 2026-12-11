@@ -1,0 +1,83 @@
+name: Security scan
+
+# Dependency vulnerability audit (WC-18). Runs on pushes and pull
+# requests to main, plus a weekly scheduled run so newly disclosed
+# vulnerabilities in unchanged dependencies still surface.
+#
+# Policy: failures are decided by scripts/security_audit.py, not by the
+# audit tools' own exit codes. A critical-severity finding (or a Python
+# finding whose severity cannot be determined) fails the job; lower
+# severities are reported as warnings. The audit steps use
+# continue-on-error so the gate script always evaluates their JSON
+# report; a missing or malformed report exits 2 in the gate script and
+# fails closed. These jobs are deliberately not part of the WC-10
+# required status checks, matching the WC-14 CodeQL decision; the
+# separate Dependency Review workflow already blocks new critical
+# severities introduced by a pull request's dependency changes.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly on Monday at 06:27 UTC (off the top of the hour).
+    - cron: "27 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  python-audit:
+    name: Python dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          python-version: "3.12"
+      - name: Export the frozen lockfile to requirements
+        run: >-
+          uv export --frozen --all-extras --no-hashes --no-emit-project
+          --format requirements-txt
+          --output-file security-audit-requirements.txt
+      # pip-audit is pinned by version via uvx; bump the version here
+      # deliberately. --no-deps with --disable-pip audits the exact
+      # exported pins without a second pip resolution.
+      - name: Run pip-audit
+        id: pip-audit
+        continue-on-error: true
+        run: >-
+          uvx pip-audit@2.10.1 -r security-audit-requirements.txt
+          --no-deps --disable-pip --format json --progress-spinner off
+          --output pip-audit.json
+      - name: Fail on critical Python findings (WC-18)
+        run: uv run --frozen python scripts/security_audit.py python pip-audit.json
+
+  web-audit:
+    name: Web dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11.24.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      # pnpm audit reads web/pnpm-lock.yaml directly, so no install step
+      # is needed (verified with the pinned pnpm 11.24.0). The default
+      # audit level (low) keeps every advisory in the JSON report.
+      - name: Run pnpm audit
+        id: pnpm-audit
+        continue-on-error: true
+        working-directory: web
+        run: pnpm audit --json > pnpm-audit.json
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          python-version: "3.12"
+      - name: Fail on critical web findings (WC-18)
+        run: uv run --frozen python scripts/security_audit.py web web/pnpm-audit.json

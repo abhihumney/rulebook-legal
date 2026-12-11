@@ -83,6 +83,7 @@ mock LLM client, so it spends no API credits.
 | Lint and format | `uv run ruff check src tests`, `uv run ruff format --check src tests` | On every Python change; runs in CI (WC-11, WC-13) |
 | Type checking | `uv run mypy src/rulebook` | On every Python change; runs in CI (WC-12) |
 | Version consistency | `uv run python scripts/check_versions.py` | On any change touching versions; CI fails on drift |
+| Dependency security audit | `uv export --frozen --all-extras --no-hashes --no-emit-project --format requirements-txt --output-file security-audit-requirements.txt`, then `uvx pip-audit@2.10.1 -r security-audit-requirements.txt --no-deps --disable-pip --format json --progress-spinner off --output pip-audit.json`, then `uv run python scripts/security_audit.py python pip-audit.json`; in `web/`, `pnpm audit --json > pnpm-audit.json`, then `uv run python scripts/security_audit.py web web/pnpm-audit.json` | On any dependency change (`pyproject.toml`, `uv.lock`, `web/package.json`, `web/pnpm-lock.yaml`); CI runs both audits weekly and on PRs and fails on critical findings (WC-18) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
