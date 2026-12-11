@@ -62,7 +62,8 @@ super-cap: a specific cap below the general cap) surface on the review
 manifest, the API payload, and a dashboard alert banner, with a
 do-not-send instruction. Fix the flagged clauses with your lawyer
 before sending. Whether edits should be blocked or auto-repaired is a
-separate decision tracked as WC-52, informed by pilot data.
+separate decision tracked as WC-52, informed by pilot data (see the
+[Pilot protocol](PILOT_PROTOCOL.md)).
 
 ## How do I verify a change without spending anything?
 

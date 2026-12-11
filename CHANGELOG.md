@@ -17,6 +17,20 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Shadow-mode pilot protocol (WC-51): `docs/PILOT_PROTOCOL.md` defines
+  deal selection (3 to 5 closed deals spanning customer and our
+  paper, all kept outside the repo), drafts that are graded but never
+  sent, the per-edit rubric (accept as-is, accept modified, reject,
+  missed trap), invariant false-alarm tracking by kind, split-boundary
+  readability spot checks, and pre-recorded decision thresholds (at
+  least 70% acceptance, zero missed critical traps, zero unresolved
+  invariant violations). `scripts/pilot_scorecard.py` validates and
+  renders the counts-only scorecard against a strict allowlist schema
+  (unknown fields rejected) at $0; the tracked synthetic example
+  (`examples/pilot-scorecard.synthetic.json`) renders a passing
+  scorecard and is not pilot evidence. Live pilot spend still needs
+  the usual estimate and approval (historical anchor $0.10 to $0.85
+  per agreement).
 - Accessibility pass (WC-38): an axe-core Playwright spec
   (`web/e2e/accessibility.spec.ts`, WCAG 2.1 AA tags) audits the five
   web routes in the CI Web job (contrast fix for the muted text token,

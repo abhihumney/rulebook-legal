@@ -58,6 +58,7 @@ nav:
   - Deployment: deployment.md
   - Compatibility: compatibility.md
   - Accessibility: accessibility.md
+  - Pilot protocol: PILOT_PROTOCOL.md
   - Troubleshooting: troubleshooting.md
   - FAQ: faq.md
   - Releasing: RELEASING.md
