@@ -17,6 +17,15 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- OpenSSF Scorecard (WC-40): a weekly (plus push-to-`main` and
+  branch-protection-change) Scorecard workflow
+  (`.github/workflows/scorecard.yml`, `ossf/scorecard-action` pinned
+  by SHA) publishes SARIF results to the code-scanning dashboard and
+  to `api.scorecard.dev`, backing the badge at the top of the README.
+  The run reuses this repo's existing SHA pins and is deliberately
+  not a WC-10 required status check. First-run per-check findings
+  are recorded in `docs/WORLD_CLASS_PLAN.md`; signed releases and
+  provenance (WC-41) remain the lever for the Signed-Releases check.
 - Hosted pilot deployment path (WC-53): Docker Compose passes the
   same server-side `RULEBOOK_API_KEY` value (WC-33) to the API and web
   services, and the Next.js `/api/*` server route handler (replacing
