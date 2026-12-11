@@ -1,0 +1,227 @@
+# Changelog
+
+All notable changes to Rulebook are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Version numbers follow the single source of truth in `pyproject.toml`
+(`[project] version`, PEP 440), with derived forms explained in
+`docs/RELEASING.md`. Pre-1.0, minor and patch numbers may both carry
+breaking changes, so read the entries below rather than assuming
+semantic-versioning stability.
+
+Update the `Unreleased` section in the same pull request as any
+user-visible change. On release, move those entries under the new
+version heading with the release date. See `docs/RELEASING.md`.
+
+## [Unreleased]
+
+Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
+2026-12-11). There is no release version for this work yet.
+
+### Added
+
+- Community health files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+  `SECURITY.md`, issue templates, and a pull request template (WC-04
+  to WC-07).
+- Dependabot configuration for the `uv`, `npm` (pnpm), `docker`, and
+  `github-actions` ecosystems (WC-08).
+- CodeQL analysis for Python and JavaScript/TypeScript, and a
+  dependency review workflow for pull requests (WC-14).
+- A dependency security scan workflow: a Python audit of the frozen
+  lockfile export and a `pnpm audit` of `web/`, failing on critical
+  findings and warning on lower severities (WC-18).
+- Expanded CI: a Python 3.12 and 3.13 matrix with an 80% total
+  coverage floor, Ruff check and format check, mypy, web typecheck
+  and build, and Docker builds for both images (WC-13, floor raised
+  in WC-15).
+- CLI integration tests covering every Typer command group at $0,
+  and benchmark alignment tests (`tests/test_cli.py`,
+  `tests/test_benchmark.py`) (WC-15).
+- Upload caps: a configurable per-file limit (default 25 MB) and a
+  per-request file count limit (default 50), enforced while streaming
+  reads, with HTTP 413 responses (WC-16).
+- Hardened OOXML parsing (entities never resolved, no network access,
+  bounded tree depth) and zip limits checked from archive metadata
+  before any entry is read: 100 MiB total uncompressed size and 1000
+  entries by default (WC-17).
+- Repository metadata, topics, Discussions, and a custom social
+  preview image (WC-09).
+
+### Changed
+
+- `LICENSE` replaced with the verbatim Apache-2.0 text and a `NOTICE`
+  file added, so GitHub detects the license as `Apache-2.0` (WC-01).
+- Versions unified on `[project] version` in `pyproject.toml` as the
+  single source of truth, with `scripts/check_versions.py` syncing
+  and checking every derived static version in CI (WC-02).
+- `[project.urls]` added to `pyproject.toml` (Homepage, Repository,
+  Bug Tracker, Documentation) (WC-03).
+- `main` branch protection: pull requests required, the five CI jobs
+  required and up to date, squash-merge only, delete branch on merge,
+  no force pushes or deletions (WC-10, applied after WC-13).
+
+### Fixed
+
+- Latent crash in the cross-section new-edits path: an undefined
+  `is_standalone_banner` name, with a regression test (WC-11).
+- Drive workflow-suffix filename handling rewritten to remove a
+  regular-expression denial-of-service shape, validated against
+  58,338 generated filename combinations (WC-14 triage).
+- A `postcss` override in `web/pnpm-workspace.yaml` clearing four
+  Dependabot alerts fixed in the patched release range, without a
+  Next.js major upgrade (WC-14 triage).
+
+### Security
+
+- GitHub secret scanning, push protection, Dependabot alerts,
+  Dependabot security updates, and private vulnerability reporting
+  enabled (WC-05, WC-08).
+- Lawyer-feedback endpoint hardened: run IDs containing path
+  separators are rejected, and the resolved feedback directory must
+  stay inside the uploads root (WC-16).
+
+## [0.2.0-beta.0] - 2026-12-09
+
+Package version `0.2.0b0`, web version `0.2.0-beta.0`, Word manifest
+version `0.2.0.0`. Tagged as `v0.2.0-beta` (the existing tag omits the
+trailing `.0`; see `docs/RELEASING.md`). This is the first public
+tag. No GitHub Release page existed for it at the time this changelog
+was written; creating one is tracked as WC-21.
+
+### Added
+
+- Microsoft Word add-in: `word-addin/manifest.xml`, the local HTTPS
+  proxy on port 3443, the `/word` taskpane, and the Office.js bridge
+  (`web/src/lib/wordBridge.ts`).
+- Word-level track changes applied inside Word, with paragraph-scoped
+  resolution for long text, monotonic range checks, and
+  punctuation-spacing cleanup (`web/src/lib/wordDiff.ts`).
+- Two-bucket review queue (Needs Lawyer Decision and Standard
+  Playbook Cleanup), single-click table cards, a live progress and
+  checklist flow, inline Edit and Apply, Apply All, and Ready for
+  Customer stripping of internal notes.
+- Workflow-native in-Word learning: a non-blocking capture prompt
+  after inline edits, and Learn from Final Doc to diff a final
+  document against an earlier review.
+- Smart Playbook Updates: semantic similarity clustering of rule
+  proposals, backlog consolidation, `Seen Nx` ranking, auto-accept at
+  `Seen >= 3` across distinct deals (respecting locked rules), and
+  one-click undo through surgical revert.
+- Plain-English What Changed and Proposed Playbook Change cards, and
+  clause-topic filters on the `/prs` page.
+- Hybrid stage-capped reasoning with OpenRouter prompt caching and
+  cached-token telemetry.
+- Dockerfiles, a Docker Compose setup binding ports to `127.0.0.1`,
+  an empty-database redirect to `/onboarding`, a synthetic sample
+  MSA under `examples/`, and a refreshed `README.md`.
+
+## Pre-GitHub-release history
+
+The versions below were developed before the repository was public.
+No GitHub Release pages, public tags, or release dates exist for
+them. Entries were reconstructed retrospectively on 2026-12-11 from
+`docs/IMPLEMENTATION_PLAN.md` (WC-20) and are marked as pre-public
+history rather than presented as published releases. Commit hashes
+from that period predate the public squashed history and are not
+linked here.
+
+## [0.1.4] (pre-GitHub-release history)
+
+### Added
+
+- FastAPI backend and `rulebook serve` CLI, with a $0 pre-flight cost
+  and time estimator, a shared daily budget cap, and Playbook,
+  Template, and Playbook-PR endpoints.
+- Web UI: Deal Review Queue with drag-and-drop upload, quick
+  deal-size pills, async progress tracking, risk summary, and
+  precedent links.
+- Visual Living Playbook editor and Playbook PR review inbox.
+- Five-minute onboarding wizard, a parameterized 20-clause default
+  SaaS playbook, and company-profile injection into review prompts.
+- Cross-section contradiction pass, a whole-document partner
+  pre-send audit, and first-class table-cell redlining.
+
+## [0.1.3] (pre-GitHub-release history)
+
+### Added
+
+- Google Drive connector (OAuth and service account, plus a local
+  backend) across six watched workflow folders: templates,
+  precedents, inbox, for-legal-review, ready-to-send, and
+  reviewed-by-legal.
+- Incremental Drive sync.
+- Unattended watch and sync guardrails: a per-cycle file cap and a
+  daily spend budget cap persisted in SQLite.
+- Clickable precedent citations in Word comments, pruned when a
+  document is sanitized.
+
+## [0.1.2] (pre-GitHub-release history)
+
+### Added
+
+- Template onboarding CLI and SQLite store, with 5-gram shingle
+  fingerprints and categorized template clauses.
+- Automatic fingerprinting that distinguishes Our Paper from
+  Customer Paper even when track changes are off.
+- Silent counterparty-edit detection, reviewing only modified or
+  added clauses when track changes are off.
+- Day-one cold-start seeding into a new playbook and baseline
+  language (`standard_language`) on playbook rules.
+
+## [0.1.1] (pre-GitHub-release history)
+
+### Added
+
+- Semantic clause triage beyond keyword matching, with
+  whole-document semantic routing for unmatched paragraphs.
+- First-class Our Paper workflow: a `paper_type` option
+  (`auto`, `customer_paper`, `our_paper`), counterparty markup
+  splicing in the redliner, and Our Paper alignment and recall in
+  the benchmark.
+- Deduplicated and clustered Playbook PRs grouped by rule and theme,
+  with theme persistence in SQLite and evidence-count aggregation.
+- Token and cost telemetry (`LLMUsage`) across all providers,
+  including the mock client.
+- An optional separate triage model (`RULEBOOK_TRIAGE_MODEL`).
+
+## [0.1.0] (pre-GitHub-release history)
+
+Covers the core engine milestone and the real-corpus validation
+milestone, which the implementation plan records under the same
+version.
+
+### Added
+
+- Apache-2.0 repository scaffold, `.gitignore`, `.env.example`, and
+  `uv`-managed Python 3.12 packaging.
+- Typed Pydantic v2 schema for playbooks, deals, and review results.
+- Native OOXML `.docx` parser preserving tracked insertions and
+  deletions, numbering, tables, formatting, and comments.
+- Surgical OOXML track-changes writer with automatic comments and
+  relationship wiring, and a one-click sanitizer that strips
+  internal notes.
+- Corpus scanner grouping Customer Paper and Our Paper documents
+  into chronological deal triplets, a trajectory miner, a Living
+  Playbook YAML store, and a SQLite FTS5 precedent index.
+- Playbook PR engine with locked-rule protection.
+- Provider-agnostic BYO-LLM client: OpenRouter (with Zero Data
+  Retention), Anthropic, OpenAI, Gemini, Ollama, and a mock client
+  for offline tests.
+- Contract dependency graph covering party roles, defined terms,
+  and cross-references.
+- Four-gate surgical redline agent, closed-loop feedback analyzer,
+  and the Typer CLI (`inspect-corpus`, `mine`, `graph`, `review`,
+  `sanitize`, `benchmark`, `feedback`, `pr`).
+- An anonymized synthetic example playbook and an offline pytest
+  suite.
+- Real-corpus validation: automatic detection of internal authors
+  across a multi-deal corpus, playbook mining from training deals,
+  and topic- and rule-batched document evaluation.
+- A benchmark command reporting topic recall on held-out
+  Customer Paper deals.
+- Unified comment UX: one comment bubble per edit, internal
+  auto-notes stripped before sending, plain-English rationale and
+  past-deal notes, and bogus section-number filtering.
+- A `--max-clauses` fast spot-check mode, and Word inspection of
+  generated and sanitized `.docx` output.
+- Initial GitHub Actions CI.
