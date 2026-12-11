@@ -67,6 +67,14 @@ before sending. Whether edits should be blocked or auto-repaired is a
 separate decision tracked as WC-52, informed by pilot data (see the
 [Pilot protocol](PILOT_PROTOCOL.md)).
 
+## Is Rulebook available in languages other than English?
+
+No. The web UI is en-US only today, with no translation files, locale
+routes, or language setting. The measured string inventory per surface
+and the approach a future localization effort would take are recorded
+in [Localization readiness](localization.md). Localization is not a
+current product goal.
+
 ## Is there paid support or a hosted Rulebook?
 
 No. Rulebook is community-supported under Apache-2.0, pre-1.0, with
