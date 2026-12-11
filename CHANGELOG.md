@@ -73,6 +73,13 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   invariant violations (inverted super-caps and kin) are surfaced as a
   hard gate on the review manifest, the API, and a dashboard alert
   banner instead of Word-comment warnings only (WC-49, WC-50).
+- PyPI publishing (WC-29): the distribution is `rulebook-legal` with a
+  short PyPI long description (`PYPI_README.md`), and the release
+  workflow publishes the wheel and sdist to PyPI (tag push) and
+  TestPyPI (manual test upload) through trusted publishing with no
+  stored credentials. Install with
+  `pipx install rulebook-legal` (CLI-first; add `[web,drive]` extras
+  for the web API and Drive sync).
 
 ### Changed
 

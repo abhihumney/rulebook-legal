@@ -141,6 +141,20 @@ cd web && pnpm install && pnpm dev
 cd web && pnpm run word:https
 ```
 
+### Option C: CLI Only via `pipx` (PyPI)
+
+The published distribution is `rulebook-legal` (the short `rulebook`
+name already exists on PyPI), while the installed command stays
+`rulebook`. The base install is CLI-first. Add the `web` and `drive`
+extras only if you need the web API or Google Drive sync:
+
+```bash
+pipx install rulebook-legal
+rulebook --help
+# With the optional web and Drive extras:
+pipx install "rulebook-legal[web,drive]"
+```
+
 ### Step 1 -> Step 4 Workflow
 
 1. **5-Minute Setup (`/onboarding`):** Opening `http://localhost:3000` on a fresh database takes you straight to `/onboarding`. Confirm your company name, legal notice email, governing law, and caps, and optionally upload templates or past deals.

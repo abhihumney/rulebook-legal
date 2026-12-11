@@ -114,7 +114,9 @@ def build_release_notes(tag: str, pep440_version: str, changelog_text: str) -> s
         f"## Assets\n"
         f"\n"
         f"- Wheel and source distribution built with `uv build`, plus\n"
-        f"  `checksums-sha256.txt` covering both files.\n"
+        f"  `checksums-sha256.txt` covering both files. The same\n"
+        f"  distributions are published to PyPI as `rulebook-legal`\n"
+        f"  (WC-29) on automated tag releases.\n"
         f"- Docker images are published to GHCR for automated release\n"
         f"  runs (see `docs/RELEASING.md` for the image names).\n"
     )
