@@ -17,6 +17,11 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Web formatting gate (WC-36a): Prettier at print-width 100
+  (`cd web && pnpm run format:check`, fix with `pnpm run format`) and
+  `eslint-config-prettier` in the ESLint flat config. The CI Web job
+  runs the format check after lint on every PR. The one-time reformat
+  in this change is formatting only, with no behavior change.
 - Frontend tests and browser smoke test (WC-37): Vitest unit tests for
   the pure web logic (`web/src/lib/wordDiff.ts`, the `wordBridge.ts`
   helpers, `format.ts`, and the `api.ts` client helpers) run as
@@ -31,9 +36,8 @@ version heading with the release date. See `docs/RELEASING.md`.
   with the flat config in `web/eslint.config.mjs`
   (`next/core-web-vitals` plus `next/typescript`; `eslint-config-next`
   pinned to the locked Next version), replacing the deprecated
-  `next lint`. The CI Web job runs the lint step on every PR. Web
-  formatting stays ESLint only for now (no Prettier gate); adopting
-  Prettier needs a dedicated reformat change.
+  `next lint`. The CI Web job runs the lint step on every PR. The
+  Prettier formatting gate followed in WC-36a.
 - Rate limiting on expensive API starts (WC-35): review starts
   (`/api/reviews/start` and `/api/reviews/upload`, one bucket) and
   onboarding starts that stage files (`/api/onboarding/start` and

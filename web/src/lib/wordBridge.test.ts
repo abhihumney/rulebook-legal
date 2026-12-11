@@ -72,7 +72,9 @@ describe("computeFallbackEnvelope", () => {
 
   it("returns null when there is no changed text to trim to", () => {
     const target = "Unchanged text.";
-    expect(computeFallbackEnvelope(target, target, computeSurgicalDiffOps(target, target))).toBeNull();
+    expect(
+      computeFallbackEnvelope(target, target, computeSurgicalDiffOps(target, target)),
+    ).toBeNull();
   });
 });
 

@@ -87,9 +87,7 @@ const TIER_CARDS: Array<{
 ];
 
 function guessFileKind(filename: string): "template" | "deal" {
-  return /\b(?:template|standard|form|our[_\s-]*msa|blank)\b/i.test(filename)
-    ? "template"
-    : "deal";
+  return /\b(?:template|standard|form|our[_\s-]*msa|blank)\b/i.test(filename) ? "template" : "deal";
 }
 
 function tierForCount(count: number): OnboardingTier {
@@ -209,7 +207,8 @@ export default function OnboardingWizardPage() {
     if (!onlyField || onlyField === "legal_notice_email") {
       const email = candidate.legal_notice_email.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        nextErrors.legal_notice_email = "Enter a valid legal notice email (e.g. legal@company.com).";
+        nextErrors.legal_notice_email =
+          "Enter a valid legal notice email (e.g. legal@company.com).";
       } else {
         delete nextErrors.legal_notice_email;
       }
@@ -263,7 +262,9 @@ export default function OnboardingWizardPage() {
       }
     });
     if (rejected.length > 0) {
-      setErrorMsg(`Skipped unsupported file(s): ${rejected.join(", ")}. Only .docx and .pdf are supported.`);
+      setErrorMsg(
+        `Skipped unsupported file(s): ${rejected.join(", ")}. Only .docx and .pdf are supported.`,
+      );
     } else {
       setErrorMsg("");
     }
@@ -279,9 +280,7 @@ export default function OnboardingWizardPage() {
   const toggleFileKind = (id: string) => {
     setStagedFiles((prev) =>
       prev.map((item) =>
-        item.id === id
-          ? { ...item, kind: item.kind === "template" ? "deal" : "template" }
-          : item,
+        item.id === id ? { ...item, kind: item.kind === "template" ? "deal" : "template" } : item,
       ),
     );
   };
@@ -322,7 +321,10 @@ export default function OnboardingWizardPage() {
     const fd = new FormData();
     fd.append("profile_json", JSON.stringify(syncedProfile));
     fd.append("playbook_mode", existingPlaybookCount > 0 ? playbookMode : "replace");
-    fd.append("use_ai_mining", !skipFiles && useAiMining && stagedFiles.length > 0 ? "true" : "false");
+    fd.append(
+      "use_ai_mining",
+      !skipFiles && useAiMining && stagedFiles.length > 0 ? "true" : "false",
+    );
 
     const kindsMap: Record<string, "template" | "deal"> = {};
     if (!skipFiles) {
@@ -435,8 +437,7 @@ export default function OnboardingWizardPage() {
             { num: 2 as WizardStep, label: "2. Historical Agreements" },
             { num: 3 as WizardStep, label: "3. Playbook Ready" },
           ].map((item) => {
-            const state =
-              step === item.num ? "active" : step > item.num ? "done" : "todo";
+            const state = step === item.num ? "active" : step > item.num ? "done" : "todo";
             return (
               <li
                 key={item.num}
@@ -504,7 +505,8 @@ export default function OnboardingWizardPage() {
                 </h2>
                 <p className="muted" style={{ margin: "0.25rem 0 0" }}>
                   Pre-filled with standard Series A/B B2B SaaS defaults. Your exact values replace
-                  placeholders like <code>[Vendor Legal Email]</code> automatically during redlining.
+                  placeholders like <code>[Vendor Legal Email]</code> automatically during
+                  redlining.
                 </p>
               </div>
 
@@ -655,11 +657,11 @@ export default function OnboardingWizardPage() {
                   <input
                     type="checkbox"
                     checked={profile.exclude_un_cisg}
-                    onChange={(e) =>
-                      setProfile({ ...profile, exclude_un_cisg: e.target.checked })
-                    }
+                    onChange={(e) => setProfile({ ...profile, exclude_un_cisg: e.target.checked })}
                   />
-                  <span>Exclude UN CISG (Convention on Contracts for the International Sale of Goods)</span>
+                  <span>
+                    Exclude UN CISG (Convention on Contracts for the International Sale of Goods)
+                  </span>
                 </label>
               </fieldset>
 
@@ -886,8 +888,8 @@ export default function OnboardingWizardPage() {
                     Step 2: Historical Agreements (Optional: 0 to 10+ Docs)
                   </h2>
                   <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-                    Upload your standard MSA template and/or recent negotiated or executed deals,
-                    or skip with 0 docs to launch immediately.
+                    Upload your standard MSA template and/or recent negotiated or executed deals, or
+                    skip with 0 docs to launch immediately.
                   </p>
                 </div>
                 <span className="badge badge-draft">{tierBadgeLabel(activeTier)}</span>
@@ -940,7 +942,8 @@ export default function OnboardingWizardPage() {
                   Drop .docx or .pdf agreements here
                 </p>
                 <p className="hint" style={{ margin: "0 0 0.85rem" }}>
-                  Standard templates, redlined rounds, or executed agreements (multi-file selection supported).
+                  Standard templates, redlined rounds, or executed agreements (multi-file selection
+                  supported).
                 </p>
                 <input
                   id={uploadInputId}
@@ -1071,7 +1074,10 @@ export default function OnboardingWizardPage() {
               )}
 
               {stagedFiles.length > 0 && (
-                <div className="surface-card" style={{ background: "var(--surface-subtle)", padding: "1rem" }}>
+                <div
+                  className="surface-card"
+                  style={{ background: "var(--surface-subtle)", padding: "1rem" }}
+                >
                   <label className="radio-option">
                     <input
                       type="checkbox"
@@ -1080,8 +1086,9 @@ export default function OnboardingWizardPage() {
                     />
                     <span>
                       <strong>Deep AI Fallback Mining (Optional · uses LLM credits)</strong>: also
-                      distill conditional fallback bands from uploaded redlines using your configured
-                      LLM provider. Leave unchecked for instant $0 deterministic extraction.
+                      distill conditional fallback bands from uploaded redlines using your
+                      configured LLM provider. Leave unchecked for instant $0 deterministic
+                      extraction.
                     </span>
                   </label>
                 </div>
@@ -1178,8 +1185,10 @@ export default function OnboardingWizardPage() {
                     {result?.playbook_name || "Your SaaS Living Playbook"} is Ready
                   </h2>
                   <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-                    Every baseline clause is parameterized with {profile.company_legal_name || "your company"}
-                    &apos;s legal notice email, governing law, caps, COI limits, and SLA commitments.
+                    Every baseline clause is parameterized with{" "}
+                    {profile.company_legal_name || "your company"}
+                    &apos;s legal notice email, governing law, caps, COI limits, and SLA
+                    commitments.
                   </p>
                 </div>
                 {result && (
@@ -1265,15 +1274,14 @@ export default function OnboardingWizardPage() {
                             {rule.lock_state}
                           </span>
                           <span className="badge badge-neutral">
-                            {rule.fallbacks_count} fallback(s) · {rule.precedents_count} precedent(s)
+                            {rule.fallbacks_count} fallback(s) · {rule.precedents_count}{" "}
+                            precedent(s)
                           </span>
                         </div>
                       </div>
                       <div>
                         <div className="note-block-label">Standard Position</div>
-                        <p style={{ margin: 0, fontSize: "0.94rem" }}>
-                          {rule.preferred_position}
-                        </p>
+                        <p style={{ margin: 0, fontSize: "0.94rem" }}>{rule.preferred_position}</p>
                       </div>
                       {rule.standard_language && (
                         <div>

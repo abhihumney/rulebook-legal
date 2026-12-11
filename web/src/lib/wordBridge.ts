@@ -33,7 +33,12 @@ interface WordRange {
   compareLocationWith?(range: WordRange): WordRangeComparison;
   search(
     searchText: string,
-    options?: { matchCase?: boolean; matchWholeWord?: boolean; ignorePunct?: boolean; ignoreSpace?: boolean },
+    options?: {
+      matchCase?: boolean;
+      matchWholeWord?: boolean;
+      ignorePunct?: boolean;
+      ignoreSpace?: boolean;
+    },
   ): WordRangeCollection;
 }
 
@@ -47,7 +52,12 @@ interface WordParagraph {
   getRange(): WordRange;
   search(
     searchText: string,
-    options?: { matchCase?: boolean; matchWholeWord?: boolean; ignorePunct?: boolean; ignoreSpace?: boolean },
+    options?: {
+      matchCase?: boolean;
+      matchWholeWord?: boolean;
+      ignorePunct?: boolean;
+      ignoreSpace?: boolean;
+    },
   ): WordRangeCollection;
   load(props: string): void;
 }
@@ -72,7 +82,12 @@ interface WordBody {
   paragraphs?: WordParagraphCollection;
   search(
     searchText: string,
-    options?: { matchCase?: boolean; matchWholeWord?: boolean; ignorePunct?: boolean; ignoreSpace?: boolean },
+    options?: {
+      matchCase?: boolean;
+      matchWholeWord?: boolean;
+      ignorePunct?: boolean;
+      ignoreSpace?: boolean;
+    },
   ): WordRangeCollection;
   getComments?(): WordCommentCollection;
 }
@@ -217,7 +232,8 @@ function normalizeSliceBytes(raw: number[] | Uint8Array | string): Uint8Array {
 
 export async function exportOpenDocumentFile(filenameHint?: string): Promise<File> {
   const officeDoc = typeof window !== "undefined" ? window.Office?.context?.document : undefined;
-  const compressedType = typeof window !== "undefined" ? window.Office?.FileType?.Compressed : "compressed";
+  const compressedType =
+    typeof window !== "undefined" ? window.Office?.FileType?.Compressed : "compressed";
   if (!officeDoc?.getFileAsync) {
     throw new Error("Word document API is unavailable outside Microsoft Word.");
   }
@@ -275,7 +291,7 @@ export async function exportOpenDocumentFile(filenameHint?: string): Promise<Fil
 export function normalizeMatchText(s: string): string {
   return s
     .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
-    .replace(/[\u201C\u201D\u201E\u201F]/g, "\"")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -429,14 +445,7 @@ async function resolveParagraphScopedRange(
       const normIdx = normalizeMatchText(paraText).indexOf(normalizeMatchText(clean));
       offsetInPara = normIdx >= 0 ? normIdx : 0;
     }
-    const scoped = await searchNthInScope(
-      paraRange,
-      context,
-      clean,
-      paraText,
-      offsetInPara,
-      false,
-    );
+    const scoped = await searchNthInScope(paraRange, context, clean, paraText, offsetInPara, false);
     if (scoped) return scoped;
     if (normalizeMatchText(paraText) === normalizeMatchText(clean)) {
       return paraRange;
@@ -636,13 +645,7 @@ async function searchNthInScope(
           hits.load("items");
           await context.sync();
           if (hits.items.length > 0) {
-            const occ = countOccurrencesBefore(
-              fullText,
-              query,
-              offsetInFullText,
-              matchCase,
-              false,
-            );
+            const occ = countOccurrencesBefore(fullText, query, offsetInFullText, matchCase, false);
             if (occ < hits.items.length) {
               return hits.items[occ];
             }
@@ -683,9 +686,7 @@ async function searchNthInScope(
   const startAnchor = preserveEdgeSpace
     ? needle.slice(0, 110).trimEnd()
     : clean.slice(0, 110).trim();
-  const endAnchor = preserveEdgeSpace
-    ? needle.slice(-95).trimStart()
-    : clean.slice(-95).trim();
+  const endAnchor = preserveEdgeSpace ? needle.slice(-95).trimStart() : clean.slice(-95).trim();
   const startRange = await searchNthInScope(
     scope,
     context,
@@ -784,7 +785,8 @@ async function resolveSurgicalHunkActions(
       };
       const anchorAfterPrev = async (prev: Extract<DiffOp, { type: "equal" }>) => {
         const anchorSlice = prev.text.trimEnd().slice(-60).trim();
-        const anchorOff = prev.oldEnd - prev.text.slice(prev.text.trimEnd().length).length - anchorSlice.length;
+        const anchorOff =
+          prev.oldEnd - prev.text.slice(prev.text.trimEnd().length).length - anchorSlice.length;
         const anchorRange = await searchNthInScope(
           scope,
           context,
@@ -794,9 +796,8 @@ async function resolveSurgicalHunkActions(
         );
         if (!anchorRange) return false;
         const trailingWs = prev.text.slice(prev.text.trimEnd().length);
-        const insText = trailingWs && !/^\s/.test(op.newText)
-          ? `${trailingWs}${op.newText}`
-          : op.newText;
+        const insText =
+          trailingWs && !/^\s/.test(op.newText) ? `${trailingWs}${op.newText}` : op.newText;
         actions.push({
           kind: "insert",
           anchor: anchorRange,
@@ -896,13 +897,7 @@ export async function applyEditInWord(
     // Prefer surgical word-level Track Changes whenever meaningful unchanged words anchor the edit
     let appliedSurgically = false;
     if (hasMeaningfulEqualAnchor(ops)) {
-      const actions = await resolveSurgicalHunkActions(
-        range,
-        context,
-        ops,
-        edit.target_span,
-        word,
-      );
+      const actions = await resolveSurgicalHunkActions(range, context, ops, edit.target_span, word);
       if (actions && actions.length > 0) {
         // Apply right-to-left so earlier resolved ranges remain exact; keep earliest non-delete range for comments
         let firstNonDeleteRange: WordRange | null = null;

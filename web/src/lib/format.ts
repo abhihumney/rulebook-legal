@@ -46,8 +46,7 @@ const RISK_LABELS: Record<string, string> = {
 
 const DEAL_VAL_CURRENCY_RE =
   /(?:^|[\s_\-(\[])(?:\$|usd[\s_\-]*|acv[\s_\-]*)(\d+(?:,\d{3})*(?:\.\d+)?)\s*([km])?(?=$|[\s_\-)\].])/i;
-const DEAL_VAL_SUFFIX_RE =
-  /(?:^|[\s_\-(\[])(\d+(?:\.\d+)?)\s*([km])(?=$|[\s_\-)\].])/i;
+const DEAL_VAL_SUFFIX_RE = /(?:^|[\s_\-(\[])(\d+(?:\.\d+)?)\s*([km])(?=$|[\s_\-)\].])/i;
 
 export function humanizeTopic(clauseId: string): string {
   const key = clauseId.trim().toLowerCase();

@@ -143,9 +143,7 @@ test("redirects to onboarding on an empty database", async ({ page }) => {
   await mockApi(page, true);
   await page.goto("/");
   await expect(page).toHaveURL(/\/onboarding$/);
-  await expect(
-    page.getByRole("heading", { name: "5-Minute Rulebook Setup" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "5-Minute Rulebook Setup" })).toBeVisible();
 });
 
 test("uploads the synthetic sample and the estimate endpoint responds", async ({ page }) => {

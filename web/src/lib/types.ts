@@ -284,11 +284,7 @@ export interface PlaybookPR {
 }
 
 export type OnboardingTier =
-  | "none"
-  | "profile_only"
-  | "single_doc"
-  | "recommended_deals"
-  | "corpus";
+  "none" | "profile_only" | "single_doc" | "recommended_deals" | "corpus";
 
 export interface CompanyProfile {
   company_legal_name: string;

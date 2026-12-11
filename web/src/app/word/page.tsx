@@ -136,7 +136,12 @@ function groupRecordsIntoWorkbenchItems(records: IndexedRecord[]): WorkbenchItem
 }
 
 const FALLBACK_STEPS: ReviewJobStep[] = [
-  { id: "parse", label: "Read agreement & map parties", status: "active", detail: "Starting review…" },
+  {
+    id: "parse",
+    label: "Read agreement & map parties",
+    status: "active",
+    detail: "Starting review…",
+  },
   { id: "route", label: "Match playbook rules & route clauses", status: "pending" },
   { id: "evaluate", label: "Analyze clauses & draft redlines", status: "pending" },
   { id: "readability", label: "Verify Accept-All readability", status: "pending" },
@@ -208,7 +213,12 @@ export default function WordTaskpanePage() {
   const [customDrafts, setCustomDrafts] = useState<Record<string, LawyerDraft>>({});
   const [editingKey, setEditingKey] = useState("");
   const [busyKey, setBusyKey] = useState("");
-  const [bulkStatus, setBulkStatus] = useState<{ active: boolean; current: number; total: number; label: string }>({
+  const [bulkStatus, setBulkStatus] = useState<{
+    active: boolean;
+    current: number;
+    total: number;
+    label: string;
+  }>({
     active: false,
     current: 0,
     total: 0,
@@ -558,7 +568,11 @@ export default function WordTaskpanePage() {
   ) => {
     setErrorMsg("");
     try {
-      const found = await jumpToClauseInWord(targetSpan || rationale || "", section, paragraphIndex);
+      const found = await jumpToClauseInWord(
+        targetSpan || rationale || "",
+        section,
+        paragraphIndex,
+      );
       if (!found) {
         setStatusMsg(
           `Could not auto-scroll to Section ${section || "?"}: text may have changed in the document.`,
@@ -583,7 +597,9 @@ export default function WordTaskpanePage() {
     setBusyKey(key);
     setErrorMsg("");
     try {
-      const res = await applyEditInWord(effectiveEdit, { includeInternalNote: includeInternalNotes });
+      const res = await applyEditInWord(effectiveEdit, {
+        includeInternalNote: includeInternalNotes,
+      });
       if (!res.applied) {
         setErrorMsg(res.reason || "Could not locate target span in open Word document.");
         return;
@@ -720,7 +736,9 @@ export default function WordTaskpanePage() {
       });
       void refreshSidebarData();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not capture edits for Playbook learning.");
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not capture edits for Playbook learning.",
+      );
     } finally {
       setLearningSubmitting(false);
     }
@@ -830,7 +848,9 @@ export default function WordTaskpanePage() {
 
   const countRemainingIn = useCallback(
     (entries: IndexedRecord[]) =>
-      entries.filter(({ rec, key }) => Boolean(rec.edit.target_span) && !appliedKeys[key] && !dismissedKeys[key]).length,
+      entries.filter(
+        ({ rec, key }) => Boolean(rec.edit.target_span) && !appliedKeys[key] && !dismissedKeys[key],
+      ).length,
     [appliedKeys, dismissedKeys],
   );
 
@@ -873,11 +893,19 @@ export default function WordTaskpanePage() {
       const leadItem = node.items[0];
       return (
         <article key={node.id} className="word-table-card form-stack" style={{ gap: "0.55rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.4rem" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: "0.4rem",
+            }}
+          >
             <div>
               <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{node.title}</div>
               <div style={{ fontSize: "0.76rem", color: "var(--ink-secondary)" }}>
-                {node.items.length} table cell edits · {appliedInGroup} of {node.items.length} applied
+                {node.items.length} table cell edits · {appliedInGroup} of {node.items.length}{" "}
+                applied
               </div>
             </div>
             <div className="btn-row" style={{ gap: "0.25rem" }}>
@@ -912,7 +940,13 @@ export default function WordTaskpanePage() {
               className="btn btn-primary btn-sm"
               disabled={!hostInfo.isWordHost || bulkStatus.active || unappliedInGroup.length === 0}
               onClick={() =>
-                void applySpecificEntries(node.items, customDrafts, appliedKeys, dismissedKeys, true)
+                void applySpecificEntries(
+                  node.items,
+                  customDrafts,
+                  appliedKeys,
+                  dismissedKeys,
+                  true,
+                )
               }
             >
               {unappliedInGroup.length === 0
@@ -947,7 +981,14 @@ export default function WordTaskpanePage() {
                 const effectiveComment = draft ? draft.externalComment : rec.edit.external_comment;
                 return (
                   <div key={key} className="word-table-cell-row">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.35rem" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.35rem",
+                      }}
+                    >
                       <span style={{ fontSize: "0.75rem", fontWeight: 600 }}>
                         {humanizeTopic(rec.edit.clause_id)}
                       </span>
@@ -958,7 +999,8 @@ export default function WordTaskpanePage() {
                         </span>
                       </div>
                     </div>
-                    {rec.edit.target_span && renderClauseDiff(rec.edit.target_span, effectiveReplacement)}
+                    {rec.edit.target_span &&
+                      renderClauseDiff(rec.edit.target_span, effectiveReplacement)}
                     {isEditing ? (
                       <div className="form-stack" style={{ gap: "0.35rem" }}>
                         <textarea
@@ -971,7 +1013,8 @@ export default function WordTaskpanePage() {
                               ...prev,
                               [key]: {
                                 replacement: val,
-                                externalComment: prev[key]?.externalComment ?? rec.edit.external_comment,
+                                externalComment:
+                                  prev[key]?.externalComment ?? rec.edit.external_comment,
                               },
                             }));
                           }}
@@ -990,7 +1033,11 @@ export default function WordTaskpanePage() {
                           >
                             Apply Cell
                           </button>
-                          <button type="button" className="btn btn-sm" onClick={() => setEditingKey("")}>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setEditingKey("")}
+                          >
                             Done
                           </button>
                         </div>
@@ -1012,13 +1059,19 @@ export default function WordTaskpanePage() {
                         >
                           Locate
                         </button>
-                        <button type="button" className="btn btn-sm" onClick={() => setEditingKey(key)}>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => setEditingKey(key)}
+                        >
                           Edit
                         </button>
                         <button
                           type="button"
                           className="btn btn-primary btn-sm"
-                          disabled={!hostInfo.isWordHost || !rec.edit.target_span || busyKey === key}
+                          disabled={
+                            !hostInfo.isWordHost || !rec.edit.target_span || busyKey === key
+                          }
                           onClick={() => void handleApplyOne(rec, idx)}
                         >
                           {isApplied ? "Re-apply" : "Apply"}
@@ -1048,7 +1101,14 @@ export default function WordTaskpanePage() {
 
     return (
       <article key={key} className="word-card form-stack" style={{ gap: "0.55rem" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.4rem" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: "0.4rem",
+          }}
+        >
           <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>
             {rec.edit.section ? `Section ${rec.edit.section} · ` : ""}
             {humanizeTopic(rec.edit.clause_id)}
@@ -1065,7 +1125,16 @@ export default function WordTaskpanePage() {
         {rec.edit.target_span && renderClauseDiff(rec.edit.target_span, effectiveReplacement)}
 
         {isEditing && (
-          <div className="form-stack" style={{ gap: "0.45rem", padding: "0.55rem", background: "var(--surface-subtle)", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }}>
+          <div
+            className="form-stack"
+            style={{
+              gap: "0.45rem",
+              padding: "0.55rem",
+              background: "var(--surface-subtle)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border)",
+            }}
+          >
             <div className="field">
               <label htmlFor={editWordingId} style={{ fontSize: "0.76rem" }}>
                 Your Proposed Clause Wording (Live Redline Preview Above)
@@ -1123,11 +1192,7 @@ export default function WordTaskpanePage() {
               >
                 {busyKey === key ? "Applying…" : "Apply My Edit"}
               </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setEditingKey("")}
-              >
+              <button type="button" className="btn btn-sm" onClick={() => setEditingKey("")}>
                 Done
               </button>
               {isCustomized && (
@@ -1202,11 +1267,7 @@ export default function WordTaskpanePage() {
               Locate
             </button>
             {rec.edit.target_span && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setEditingKey(key)}
-              >
+              <button type="button" className="btn btn-sm" onClick={() => setEditingKey(key)}>
                 Edit
               </button>
             )}
@@ -1231,7 +1292,8 @@ export default function WordTaskpanePage() {
     );
   };
 
-  const jobSteps = activeJob?.steps && activeJob.steps.length > 0 ? activeJob.steps : FALLBACK_STEPS;
+  const jobSteps =
+    activeJob?.steps && activeJob.steps.length > 0 ? activeJob.steps : FALLBACK_STEPS;
   const liveEdits: LiveEditPreview[] = activeJob?.live_edits ?? [];
 
   return (
@@ -1255,7 +1317,11 @@ export default function WordTaskpanePage() {
       </header>
 
       {errorMsg && (
-        <div className="banner banner-danger" role="alert" style={{ padding: "0.6rem 0.75rem", fontSize: "0.82rem" }}>
+        <div
+          className="banner banner-danger"
+          role="alert"
+          style={{ padding: "0.6rem 0.75rem", fontSize: "0.82rem" }}
+        >
           <span>{errorMsg}</span>
           {budgetExceededPrompt && (
             <button
@@ -1280,7 +1346,12 @@ export default function WordTaskpanePage() {
       )}
 
       {statusMsg && (
-        <div className="banner banner-success" role="status" aria-live="polite" style={{ padding: "0.6rem 0.75rem", fontSize: "0.82rem" }}>
+        <div
+          className="banner banner-success"
+          role="status"
+          aria-live="polite"
+          style={{ padding: "0.6rem 0.75rem", fontSize: "0.82rem" }}
+        >
           <span>{statusMsg}</span>
           <button type="button" className="btn btn-sm" onClick={() => setStatusMsg("")}>
             Dismiss
@@ -1291,7 +1362,14 @@ export default function WordTaskpanePage() {
       {/* STATE 1: Frictionless Review Setup */}
       {!activeJob && !detail && (
         <section className="word-card form-stack" aria-label="Review open Word document">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: "0.5rem",
+            }}
+          >
             <div style={{ minWidth: 0 }}>
               <div className="note-block-label">Open Agreement</div>
               <div style={{ fontWeight: 600, fontSize: "0.92rem", wordBreak: "break-word" }}>
@@ -1381,7 +1459,9 @@ export default function WordTaskpanePage() {
           {hostInfo.isWordHost && (
             <div className="word-estimate-strip" role="status" aria-live="polite">
               {estimating ? (
-                <span style={{ color: "var(--ink-secondary)" }}>Scanning clauses for time &amp; cost estimate…</span>
+                <span style={{ color: "var(--ink-secondary)" }}>
+                  Scanning clauses for time &amp; cost estimate…
+                </span>
               ) : estimate ? (
                 <>
                   <span>
@@ -1398,7 +1478,9 @@ export default function WordTaskpanePage() {
                   </span>
                 </>
               ) : (
-                <span style={{ color: "var(--ink-secondary)" }}>Ready to estimate &amp; review</span>
+                <span style={{ color: "var(--ink-secondary)" }}>
+                  Ready to estimate &amp; review
+                </span>
               )}
             </div>
           )}
@@ -1427,7 +1509,9 @@ export default function WordTaskpanePage() {
                 onClick={() => {
                   setShowLearnFromFinalPanel((v) => !v);
                   if (!learnBaselineRunId) {
-                    setLearnBaselineRunId(matchBestBaselineRunId(hostInfo.documentName, recentReviews));
+                    setLearnBaselineRunId(
+                      matchBestBaselineRunId(hostInfo.documentName, recentReviews),
+                    );
                   }
                 }}
               >
@@ -1497,7 +1581,11 @@ export default function WordTaskpanePage() {
               )}
 
               {learnFinalResult && (
-                <div className="banner banner-success" role="status" style={{ padding: "0.55rem 0.7rem", fontSize: "0.8rem" }}>
+                <div
+                  className="banner banner-success"
+                  role="status"
+                  style={{ padding: "0.55rem 0.7rem", fontSize: "0.8rem" }}
+                >
                   <span>
                     Compared {learnFinalResult.feedbackCount} clause(s):{" "}
                     <strong>{learnFinalResult.autoAcceptedCount}</strong> auto-added to Playbook,{" "}
@@ -1516,7 +1604,10 @@ export default function WordTaskpanePage() {
             <div className="form-stack" style={{ gap: "0.6rem" }}>
               <div className="field">
                 <label htmlFor={paperTypeId} style={{ fontSize: "0.8rem" }}>
-                  Contract Type {estimate ? `(Detected: ${estimate.detected_paper_type === "our_paper" ? "Our Template" : "Customer Paper"})` : ""}
+                  Contract Type{" "}
+                  {estimate
+                    ? `(Detected: ${estimate.detected_paper_type === "our_paper" ? "Our Template" : "Customer Paper"})`
+                    : ""}
                 </label>
                 <select
                   id={paperTypeId}
@@ -1574,10 +1665,19 @@ export default function WordTaskpanePage() {
       {/* STATE 2: Live Progress Bar, 6-Step Checklist & Live Document Findings */}
       {activeJob && (
         <section className="word-card form-stack" aria-label="Review progress">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: "0.5rem",
+            }}
+          >
             <div style={{ minWidth: 0 }}>
               <div className="note-block-label">
-                {reviewMode === "auto_redline" ? "Reviewing & Auto-Redlining" : "Reviewing Agreement"}
+                {reviewMode === "auto_redline"
+                  ? "Reviewing & Auto-Redlining"
+                  : "Reviewing Agreement"}
               </div>
               <div style={{ fontWeight: 600, fontSize: "0.9rem", wordBreak: "break-word" }}>
                 {cleanDealTitle(activeJob.filename)}
@@ -1616,7 +1716,9 @@ export default function WordTaskpanePage() {
                   <div style={{ minWidth: 0 }}>
                     <div>{step.label}</div>
                     {step.detail && (
-                      <div style={{ fontSize: "0.75rem", color: "var(--ink-muted)", fontWeight: 400 }}>
+                      <div
+                        style={{ fontSize: "0.75rem", color: "var(--ink-muted)", fontWeight: 400 }}
+                      >
                         {step.detail}
                       </div>
                     )}
@@ -1627,8 +1729,13 @@ export default function WordTaskpanePage() {
           </ul>
 
           {liveEdits.length > 0 && (
-            <div className="form-stack" style={{ gap: "0.4rem", paddingTop: "0.25rem", borderTop: "1px solid var(--border)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div
+              className="form-stack"
+              style={{ gap: "0.4rem", paddingTop: "0.25rem", borderTop: "1px solid var(--border)" }}
+            >
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
                 <span className="note-block-label" style={{ margin: 0 }}>
                   Live Document Findings ({liveEdits.length})
                 </span>
@@ -1638,13 +1745,26 @@ export default function WordTaskpanePage() {
               </div>
               <div className="word-live-feed">
                 {liveEdits.map((item, li) => (
-                  <div key={`${item.paragraph_index}:${item.clause_id}:${li}`} className="word-live-item">
+                  <div
+                    key={`${item.paragraph_index}:${item.clause_id}:${li}`}
+                    className="word-live-item"
+                  >
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {item.section ? `Section ${item.section} · ` : ""}
                         {humanizeTopic(item.clause_id)}
                       </div>
-                      <span className={`badge badge-${item.risk_level}`} style={{ fontSize: "0.68rem", padding: "0.05rem 0.35rem" }}>
+                      <span
+                        className={`badge badge-${item.risk_level}`}
+                        style={{ fontSize: "0.68rem", padding: "0.05rem 0.35rem" }}
+                      >
                         {humanizeRiskLevel(item.risk_level)}
                       </span>
                     </div>
@@ -1676,13 +1796,21 @@ export default function WordTaskpanePage() {
         <section className="form-stack" aria-label="Proposed redlines">
           {/* Sticky Top Action Bar */}
           <div className="word-toolbar form-stack" style={{ gap: "0.55rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.4rem" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                gap: "0.4rem",
+              }}
+            >
               <div style={{ minWidth: 0 }}>
                 <strong style={{ fontSize: "0.92rem", display: "block" }}>
                   {cleanDealTitle(detail.source_name)}
                 </strong>
                 <span style={{ fontSize: "0.76rem", color: "var(--ink-secondary)" }}>
-                  {appliedTotalCount} of {detail.edit_count} applied · {detail.untouched_favorable_count} favorable kept
+                  {appliedTotalCount} of {detail.edit_count} applied ·{" "}
+                  {detail.untouched_favorable_count} favorable kept
                   {cachedPct > 0 ? ` · ${cachedPct}% cached` : ""}
                 </span>
               </div>
@@ -1697,7 +1825,9 @@ export default function WordTaskpanePage() {
 
             {bulkStatus.active && (
               <div className="form-stack" style={{ gap: "0.25rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.76rem" }}>
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", fontSize: "0.76rem" }}
+                >
                   <span style={{ color: "var(--ink-secondary)" }}>
                     Applying {bulkStatus.current} of {bulkStatus.total}: {bulkStatus.label}
                   </span>
@@ -1717,7 +1847,14 @@ export default function WordTaskpanePage() {
                 className="btn btn-primary btn-sm"
                 disabled={!hostInfo.isWordHost || bulkStatus.active || remainingApplyCount === 0}
                 onClick={() =>
-                  void applyRecordList(detail, true, customDrafts, appliedKeys, dismissedKeys, false)
+                  void applyRecordList(
+                    detail,
+                    true,
+                    customDrafts,
+                    appliedKeys,
+                    dismissedKeys,
+                    false,
+                  )
                 }
               >
                 {bulkStatus.active
@@ -1752,7 +1889,15 @@ export default function WordTaskpanePage() {
               </a>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "0.35rem" }}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: "0.35rem",
+              }}
+            >
               <div className="pill-group" role="group" aria-label="Filter by risk">
                 {(
                   [
@@ -1787,7 +1932,12 @@ export default function WordTaskpanePage() {
           </div>
 
           {showMoment1Banner && (
-            <div className="word-card form-stack" style={{ gap: "0.45rem", background: "var(--accent-soft)", borderColor: "#bfdbfe" }} role="region" aria-label="Capture edits for Playbook learning">
+            <div
+              className="word-card form-stack"
+              style={{ gap: "0.45rem", background: "var(--accent-soft)", borderColor: "#bfdbfe" }}
+              role="region"
+              aria-label="Capture edits for Playbook learning"
+            >
               <div style={{ fontSize: "0.84rem", fontWeight: 600, color: "#1e3a8a" }}>
                 {customizedWordingEntries.length >= 1
                   ? `You customized ${customizedWordingEntries.length} clause${customizedWordingEntries.length === 1 ? "" : "s"}. Capture your edits for Playbook learning?`
@@ -1815,7 +1965,11 @@ export default function WordTaskpanePage() {
           )}
 
           {learningResult && (
-            <div className="banner banner-success" role="status" style={{ padding: "0.55rem 0.7rem", fontSize: "0.8rem" }}>
+            <div
+              className="banner banner-success"
+              role="status"
+              style={{ padding: "0.55rem 0.7rem", fontSize: "0.8rem" }}
+            >
               <span>
                 Captured {learningResult.capturedCount} edit(s):{" "}
                 <strong>{learningResult.autoAcceptedCount}</strong> auto-added to Playbook,{" "}
@@ -1828,7 +1982,11 @@ export default function WordTaskpanePage() {
           )}
 
           {learnFinalResult && (
-            <div className="banner banner-success" role="status" style={{ padding: "0.55rem 0.7rem", fontSize: "0.8rem" }}>
+            <div
+              className="banner banner-success"
+              role="status"
+              style={{ padding: "0.55rem 0.7rem", fontSize: "0.8rem" }}
+            >
               <span>
                 Compared {learnFinalResult.feedbackCount} clause(s):{" "}
                 <strong>{learnFinalResult.autoAcceptedCount}</strong> auto-added to Playbook,{" "}
@@ -1841,7 +1999,10 @@ export default function WordTaskpanePage() {
           )}
 
           {visibleRecords.length === 0 ? (
-            <div className="word-card" style={{ textAlign: "center", color: "var(--ink-secondary)", fontSize: "0.85rem" }}>
+            <div
+              className="word-card"
+              style={{ textAlign: "center", color: "var(--ink-secondary)", fontSize: "0.85rem" }}
+            >
               No redlines match the current filter.
             </div>
           ) : (

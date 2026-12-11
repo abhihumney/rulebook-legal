@@ -51,7 +51,9 @@ export function fetchOverview(): Promise<OverviewResponse> {
   return requestJson<OverviewResponse>("/api/overview");
 }
 
-export function addDailyBudget(addUsd: number): Promise<{ added_usd: number; budget: BudgetSnapshot }> {
+export function addDailyBudget(
+  addUsd: number,
+): Promise<{ added_usd: number; budget: BudgetSnapshot }> {
   return requestJson("/api/budget/add", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -248,10 +250,7 @@ export function revertPR(
   });
 }
 
-export function dismissPR(
-  prId: string,
-  reason: string,
-): Promise<{ pr: PlaybookPR }> {
+export function dismissPR(prId: string, reason: string): Promise<{ pr: PlaybookPR }> {
   return requestJson(`/api/prs/${encodeURIComponent(prId)}/dismiss`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

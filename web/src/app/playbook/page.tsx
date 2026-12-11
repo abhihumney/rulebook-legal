@@ -139,9 +139,7 @@ export default function PlaybookHandbookPage() {
         prev
           ? {
               ...prev,
-              rules: prev.rules.map((r) =>
-                r.clause_id === updated.clause_id ? updated : r,
-              ),
+              rules: prev.rules.map((r) => (r.clause_id === updated.clause_id ? updated : r)),
             }
           : prev,
       );
@@ -353,9 +351,7 @@ export default function PlaybookHandbookPage() {
         }}
       >
         <div>
-          <h1 style={{ margin: 0, fontSize: "1.9rem" }}>
-            {playbook?.name || "Living Playbook"}
-          </h1>
+          <h1 style={{ margin: 0, fontSize: "1.9rem" }}>{playbook?.name || "Living Playbook"}</h1>
           <p className="muted" style={{ margin: "0.25rem 0 0" }}>
             Your team&apos;s commercial negotiation rules, fallback bands, and standard templates.
           </p>
@@ -391,11 +387,7 @@ export default function PlaybookHandbookPage() {
       </div>
 
       {/* Tab 1: Clause Policies */}
-      <div
-        role="tabpanel"
-        aria-labelledby="pb-tab-policies"
-        hidden={activeTab !== "policies"}
-      >
+      <div role="tabpanel" aria-labelledby="pb-tab-policies" hidden={activeTab !== "policies"}>
         {loading ? (
           <div className="surface-card">
             <p className="muted" style={{ margin: 0 }}>
@@ -444,7 +436,8 @@ export default function PlaybookHandbookPage() {
                       <span className={`badge badge-${rule.lock_state}`}>{rule.lock_state}</span>
                     </div>
                     <span className="rail-item-meta">
-                      {rule.acceptable_range.length} fallback(s) · {rule.precedents.length} precedent(s)
+                      {rule.acceptable_range.length} fallback(s) · {rule.precedents.length}{" "}
+                      precedent(s)
                     </span>
                   </button>
                 ))}
@@ -542,9 +535,7 @@ export default function PlaybookHandbookPage() {
                     </div>
 
                     <div className="field">
-                      <label htmlFor={favorableId}>
-                        When to Leave Untouched (Favorable to Us)
-                      </label>
+                      <label htmlFor={favorableId}>When to Leave Untouched (Favorable to Us)</label>
                       <textarea
                         id={favorableId}
                         disabled={isLocked}
@@ -776,11 +767,7 @@ export default function PlaybookHandbookPage() {
       </div>
 
       {/* Tab 2: Standard Templates */}
-      <div
-        role="tabpanel"
-        aria-labelledby="pb-tab-templates"
-        hidden={activeTab !== "templates"}
-      >
+      <div role="tabpanel" aria-labelledby="pb-tab-templates" hidden={activeTab !== "templates"}>
         <div className="form-stack">
           <section className="surface-card">
             <h2 style={{ margin: "0 0 0.3rem", fontSize: "1.35rem" }}>
@@ -788,8 +775,8 @@ export default function PlaybookHandbookPage() {
             </h2>
             <p className="muted" style={{ margin: "0 0 1rem" }}>
               Upload your company&apos;s own template (.docx or .pdf). Rulebook uses it to
-              automatically recognize when a contract is &ldquo;Our Paper&rdquo; (even if a
-              customer turned Track Changes off) and populates baseline clause wording ($0).
+              automatically recognize when a contract is &ldquo;Our Paper&rdquo; (even if a customer
+              turned Track Changes off) and populates baseline clause wording ($0).
             </p>
 
             <form className="form-stack" onSubmit={(e) => void handleUploadTemplate(e)}>
