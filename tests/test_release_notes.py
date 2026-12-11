@@ -210,6 +210,8 @@ def test_release_workflow_shape_and_pins() -> None:
         assert "password" not in publish_with
         assert "user" not in publish_with
         assert publish_with["packages-dir"] == "dist/"
+        # PEP 740 attestations are WC-41 scope, not the first upload.
+        assert publish_with["attestations"] is False
     assert jobs["publish-pypi"]["if"] == "github.event_name == 'push'"
     testpypi_with = jobs["publish-testpypi"]["steps"][-1]["with"]
     assert testpypi_with["repository-url"] == "https://test.pypi.org/legacy/"
