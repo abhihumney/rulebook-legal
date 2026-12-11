@@ -17,6 +17,15 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Sustainability statement (WC-47): `.github/FUNDING.yml` lists the
+  maintainer's GitHub handle for voluntary GitHub Sponsors support
+  (enrollment is a pending maintainer account action; sponsorship
+  does not change the Apache-2.0 terms), and the new
+  `docs/sustainability.md` page states what community support covers
+  today, that no paid support contract, hosted service, SLA, or price
+  is offered in this repository (packaging and pricing stay with the
+  WC-54 maintainer decision), and the license "AS IS" no-warranty
+  position. Guarded by `tests/test_sustainability.py`.
 - Community cadence (WC-46): `MAINTAINERS.md` names the sole maintainer,
   review responsibilities per area, and how the team grows (handle row,
   `CODEOWNERS`, branch-protection revisit, announcement); monthly

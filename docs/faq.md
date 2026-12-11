@@ -67,6 +67,19 @@ before sending. Whether edits should be blocked or auto-repaired is a
 separate decision tracked as WC-52, informed by pilot data (see the
 [Pilot protocol](PILOT_PROTOCOL.md)).
 
+## Is there paid support or a hosted Rulebook?
+
+No. Rulebook is community-supported under Apache-2.0, pre-1.0, with
+best-effort issue and Discussions review by the sole maintainer and
+no SLA. No paid support contract, hosted service, or price is offered
+in this repository today; self-hosting with your own provider keys
+and the shadow-mode [Pilot protocol](PILOT_PROTOCOL.md) are the
+supported evaluation paths. See
+[Sustainability and support](sustainability.md) for what community
+support covers, what it does not, and how voluntary sponsorship
+through `.github/FUNDING.yml` works (enrollment pending, see that
+page).
+
 ## How do I verify a change without spending anything?
 
 `uv run pytest -q` runs the full suite against the mock client at `$0`.

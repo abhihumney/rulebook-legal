@@ -43,6 +43,7 @@ demo image kept in the repo.
 | Host it for a team, honestly | [Deployment](deployment.md) |
 | Check Word, browser, and runtime versions before installing | [Compatibility](compatibility.md) |
 | Accessibility target, audited routes, and known limits | [Accessibility](accessibility.md) |
+| What community support means, and what paid support is not offered today | [Sustainability and support](sustainability.md) |
 | Shadow-mode lawyer-graded pilot: deals, rubric, thresholds, scorecard | [Pilot protocol](PILOT_PROTOCOL.md) |
 | Word, Ollama, Drive, or cost problems | [Troubleshooting](troubleshooting.md) |
 
