@@ -89,6 +89,7 @@ mock LLM client, so it spends no API credits.
 | Dependency security audit | `uv export --frozen --all-extras --no-hashes --no-emit-project --format requirements-txt --output-file security-audit-requirements.txt`, then `uvx pip-audit@2.10.1 -r security-audit-requirements.txt --no-deps --disable-pip --format json --progress-spinner off --output pip-audit.json`, then `uv run python scripts/security_audit.py python pip-audit.json`; in `web/`, `pnpm audit --json > pnpm-audit.json`, then `uv run python scripts/security_audit.py web web/pnpm-audit.json` | On any dependency change (`pyproject.toml`, `uv.lock`, `web/package.json`, `web/pnpm-lock.yaml`); CI runs both audits weekly and on PRs and fails on critical findings (WC-18) |
 | SEC benchmark smoke ($0) | `uv run python scripts/eval_sec_msas.py --mock` | On changes to review or benchmark behavior; downloads the three pinned SEC exhibits and runs the MockLLM path with invariant checks (WC-26) |
 | Offline trap rubric ($0) | `uv run pytest -q tests/test_trap_rubric.py` | On changes to clause routing, batch dispositions, or invariant checks; named synthetic trap cases in `tests/conftest.py`, run by the full suite in CI (WC-27) |
+| Pilot scorecard ($0) | `uv run python scripts/pilot_scorecard.py validate examples/pilot-scorecard.synthetic.json` and `... render examples/pilot-scorecard.synthetic.json` | On changes to the shadow pilot protocol or scorecard schema (`docs/PILOT_PROTOCOL.md`, `scripts/pilot_scorecard.py`); counts-only synthetic example, no contract text (WC-51) |
 | Web lint | `cd web && pnpm run lint` | On any `web/` change; runs in CI in the Web job (WC-36) |
 | Web format | `cd web && pnpm run format:check` (fix with `cd web && pnpm run format`) | On any `web/` change; Prettier at print-width 100, runs in CI in the Web job after lint (WC-36a) |
 | Web unit tests | `cd web && pnpm run test` | On any `web/` change; Vitest over the pure logic in `web/src/lib/` (`wordDiff`, `wordBridge` helpers, `format`, `api`), runs in CI in the Web job (WC-37) |
@@ -166,6 +167,11 @@ headless easily, so Word bridge behavior stays
 covered at the unit level (plus the Python-side tests in
 `tests/test_word_addin.py`), and the human Word `.docx` inspection gate
 still applies at deployment.
+The shadow pilot protocol (WC-51, `docs/PILOT_PROTOCOL.md`) grades
+Rulebook drafts on closed deals outside the repo and publishes only a
+counts-only scorecard, validated and rendered by
+`scripts/pilot_scorecard.py` against a strict allowlist schema; the
+tracked example is synthetic and is not pilot evidence.
 
 ## 5. Pull request expectations
 

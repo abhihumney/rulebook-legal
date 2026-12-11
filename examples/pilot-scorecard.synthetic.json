@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "pilot_code": "SYNTHETIC-1",
+  "synthetic_example": true,
+  "recorded_on": "2026-12-11",
+  "thresholds_recorded_on": "2026-12-10",
+  "provider": "mock",
+  "model": "MockLLMClient synthetic example",
+  "playbook_version": "synthetic-example-playbook-v1",
+  "thresholds": {
+    "min_acceptance_rate": 0.7,
+    "max_missed_critical_traps": 0,
+    "max_unresolved_invariant_violations": 0
+  },
+  "deals": [
+    {
+      "deal_code": "D-S1",
+      "paper_type": "customer_paper",
+      "word_count": 18420,
+      "edit_count": 20,
+      "dispositions": {
+        "accept_as_is": 12,
+        "accept_modified": 4,
+        "reject": 4
+      },
+      "missed_traps": {
+        "critical": 0,
+        "non_critical": 1
+      },
+      "invariant_violations": {
+        "raised": 2,
+        "confirmed": 1,
+        "false_alarm": 1,
+        "unresolved": 0,
+        "by_kind": {
+          "split_boundary_orphan": {
+            "raised": 2,
+            "confirmed": 1,
+            "false_alarm": 1,
+            "unresolved": 0
+          }
+        }
+      },
+      "readability_spot_checks": {
+        "checked": 6,
+        "unreadable": 0
+      },
+      "minutes_saved_reported": 95,
+      "model_cost_usd": 0.42
+    },
+    {
+      "deal_code": "D-S2",
+      "paper_type": "our_paper",
+      "word_count": 12110,
+      "edit_count": 14,
+      "dispositions": {
+        "accept_as_is": 7,
+        "accept_modified": 3,
+        "reject": 4
+      },
+      "missed_traps": {
+        "critical": 0,
+        "non_critical": 0
+      },
+      "invariant_violations": {
+        "raised": 1,
+        "confirmed": 1,
+        "false_alarm": 0,
+        "unresolved": 0,
+        "by_kind": {
+          "inverted_super_cap": {
+            "raised": 1,
+            "confirmed": 1,
+            "false_alarm": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "readability_spot_checks": {
+        "checked": 4,
+        "unreadable": 0
+      },
+      "minutes_saved_reported": 60,
+      "model_cost_usd": 0.18
+    },
+    {
+      "deal_code": "D-S3",
+      "paper_type": "customer_paper",
+      "word_count": 26300,
+      "edit_count": 16,
+      "dispositions": {
+        "accept_as_is": 9,
+        "accept_modified": 3,
+        "reject": 4
+      },
+      "missed_traps": {
+        "critical": 0,
+        "non_critical": 2
+      },
+      "invariant_violations": {
+        "raised": 3,
+        "confirmed": 1,
+        "false_alarm": 2,
+        "unresolved": 0,
+        "by_kind": {
+          "split_boundary_orphan": {
+            "raised": 2,
+            "confirmed": 0,
+            "false_alarm": 2,
+            "unresolved": 0
+          },
+          "assignment_merger_contradiction": {
+            "raised": 1,
+            "confirmed": 1,
+            "false_alarm": 0,
+            "unresolved": 0
+          }
+        }
+      },
+      "readability_spot_checks": {
+        "checked": 5,
+        "unreadable": 1
+      },
+      "minutes_saved_reported": 110,
+      "model_cost_usd": 0.61
+    }
+  ]
+}
