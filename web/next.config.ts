@@ -1,20 +1,13 @@
 import type { NextConfig } from "next";
 
-const apiOrigin = process.env.RULEBOOK_API_URL || "http://127.0.0.1:8000";
-
+// `/api/*` is proxied by the server route handler in
+// `src/app/api/[...path]/route.ts` (WC-53), not by rewrites: only a route
+// handler can inject the server-side `RULEBOOK_API_KEY` header (WC-33)
+// while keeping the key out of the browser. `RULEBOOK_API_URL` is read by
+// that handler at request time (default `http://127.0.0.1:8000` locally,
+// `http://api:8000` in Docker Compose).
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  experimental: {
-    proxyTimeout: 600_000,
-  },
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${apiOrigin}/api/:path*`,
-      },
-    ];
-  },
 };
 
 export default nextConfig;

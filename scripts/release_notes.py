@@ -42,8 +42,10 @@ _KNOWN_LIMITATIONS = """\
 
 - Pre-1.0: the API has no built-in authentication by default and must
   stay on localhost (127.0.0.1) or a private network, unless
-  RULEBOOK_API_KEY is set (WC-33 shared key, not per-user auth) or an
-  authenticated reverse proxy is in front of it.
+  RULEBOOK_API_KEY is set (WC-33 shared key, not per-user auth; in
+  the shipped Compose stack the web server injects the same
+  server-side value upstream, WC-53) or an authenticated reverse
+  proxy is in front of it.
 - The Word add-in manifest checked into this repository points at
   https://localhost:3443 and is a development/sideload path; a
   production manifest is generated from the WC-31 template against a

@@ -17,6 +17,18 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Hosted pilot deployment path (WC-53): Docker Compose passes the
+  same server-side `RULEBOOK_API_KEY` value (WC-33) to the API and web
+  services, and the Next.js `/api/*` server route handler (replacing
+  the rewrite proxy, which could not add headers) injects it upstream
+  for dashboard, Word taskpane, and download requests while stripping
+  client-supplied credential headers, so a keyed pilot stack works
+  without exposing the key to the browser. Unset stays the local
+  no-key default on both services. The Compose healthcheck already
+  polls the WC-34 `/healthz` endpoint and the WC-35 rate limits apply
+  unchanged; a real domain, certificates, Partner Center enrollment,
+  and the human Word inspection remain deployment-time maintainer
+  actions under WC-31.
 - Shadow-mode pilot protocol (WC-51): `docs/PILOT_PROTOCOL.md` defines
   deal selection (3 to 5 closed deals spanning customer and our
   paper, all kept outside the repo), drafts that are graded but never
@@ -84,8 +96,8 @@ version heading with the release date. See `docs/RELEASING.md`.
   and every `/api/*` request must present it as an `X-API-Key` or
   `Authorization: Bearer` header (HTTP 401 otherwise). Unset or blank
   disables the check, preserving the local default. One shared secret,
-  not per-user authentication; the dashboard, Word taskpane, and
-  download links do not present it yet (WC-53 wires the shipped stack).
+  not per-user authentication; dashboard, Word, and download
+  presentation through the shipped web stack followed in WC-53.
 - Compatibility matrix (WC-32b): a docs page stating, per Word surface
   (Word for the Web, Word for Mac, Windows Microsoft 365, Office
   2021/2024), browser, and runtime (Python 3.12/3.13, Node 22, pnpm

@@ -93,7 +93,12 @@ Known limitations that are not, by themselves, vulnerabilities:
 - **Optional shared API key, off by default (pre-1.0).** Setting
   `RULEBOOK_API_KEY` (WC-33) makes every `/api/*` request require that
   key as an `X-API-Key` or `Authorization: Bearer` header; unset, the
-  API has no authentication at all. The key is one shared secret, not
+  API has no authentication at all. In the shipped Docker Compose
+  stack the same server-side value is passed to the API and web
+  services, and the web server injects it upstream for dashboard,
+  Word taskpane, and download requests (WC-53), so setting the key
+  there does not break those flows and never exposes the value to
+  the browser. The key is one shared secret, not
   per-user authentication or SSO, and FastAPI's schema-only `/docs`
   and `/openapi.json` pages are not covered by it. The liveness-only
   `GET /healthz` endpoint is likewise exempt (WC-34): it returns

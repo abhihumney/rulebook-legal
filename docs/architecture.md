@@ -121,15 +121,17 @@ ceiling until the tracked changes land.
   YAML. The lock is per-process: it does not coordinate across
   processes or hosts, so keep one writer per Playbook file.
 
-Related deployment items, tracked separately: API authentication is
-an optional shared key, off by default (WC-33), a liveness-only
-`/healthz` endpoint and structured JSON logging (WC-34), and
-in-process rate limiting on expensive review and onboarding starts
-(WC-35, per client address as seen by the API, separate from the
-upload caps and the daily spend budget). The hosted pilot sequence
-that removes the remaining deployment limits is WC-53. Until then,
-keep the API on `127.0.0.1` or a private network, as described in
-[Deployment](deployment.md).
+Related deployment items: API authentication is an optional shared
+key (WC-33) that the shipped web stack injects server-side for
+dashboard, Word, and download requests (WC-53, off unless set on
+both the API and the web server), a liveness-only `/healthz`
+endpoint and structured JSON logging (WC-34), and in-process rate
+limiting on expensive review and onboarding starts (WC-35, per
+client address as seen by the API, separate from the upload caps
+and the daily spend budget). With a key set, the API can run behind
+it on a private network; keep the API on `127.0.0.1` or a private
+network, or behind an authenticated HTTPS reverse proxy, as
+described in [Deployment](deployment.md).
 
 ## Where to go next
 

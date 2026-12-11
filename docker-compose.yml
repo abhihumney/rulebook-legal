@@ -8,6 +8,12 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      # WC-53: the same server-side shared key (WC-33) is passed to the
+      # API and to the web proxy below. It is read from the host
+      # environment or the project `.env`; empty/unset keeps the local
+      # no-key behaviour, a set value enforces it in this stack.
+      - RULEBOOK_API_KEY=${RULEBOOK_API_KEY:-}
     volumes:
       - rulebook_data:/data
     healthcheck:
@@ -27,6 +33,10 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       - RULEBOOK_API_URL=http://api:8000
+      # Server-side only (WC-53): the Next.js `/api/*` route handler
+      # injects this as `X-API-Key` upstream. Never rename this to a
+      # `NEXT_PUBLIC_` variable or ship it into the browser bundle.
+      - RULEBOOK_API_KEY=${RULEBOOK_API_KEY:-}
     depends_on:
       api:
         condition: service_healthy

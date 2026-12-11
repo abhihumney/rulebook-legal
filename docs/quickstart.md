@@ -9,7 +9,11 @@ The offline paths below spend nothing.
 > **Security note.** The FastAPI backend has no built-in per-user
 > authentication. An optional shared API key (`RULEBOOK_API_KEY`, WC-33)
 > can require an `X-API-Key` or Bearer header on `/api/*`, and is off
-> unless you set it. `docker-compose.yml` binds ports `3000`, `8000`,
+> unless you set it. In Docker Compose, set a long random value in
+> `.env`: the same server-side value is passed to the API and web
+> services, and the web server injects it upstream for dashboard,
+> Word, and download requests (WC-53), so the key never reaches the
+> browser. `docker-compose.yml` binds ports `3000`, `8000`,
 > and `3443` to `127.0.0.1` for this reason. Keep it on localhost until
 > you put an authenticated HTTPS reverse proxy in front of it. See
 > [Deployment](deployment.md).

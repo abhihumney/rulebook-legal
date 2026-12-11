@@ -77,10 +77,13 @@ controls that machine, its `.env` file, or its backups.
   comparison, HTTP 401 otherwise, the key is never logged or echoed).
   Unset or blank disables the check, preserving the local default.
 - **Local-only defaults.** The CLI server binds `127.0.0.1`, and Docker
-  Compose binds all ports to `127.0.0.1`. The shipped Compose stack
-  does not set an API key by default, so loopback binding remains the
-  control for the dashboard flows until WC-53 wires the key through
-  the web proxy.
+  Compose binds all ports to `127.0.0.1`. Loopback binding remains the
+  default control; when a key is set, the shipped Compose stack
+  passes the same server-side value to the API and web services and
+  the web server's `/api/*` route handler injects it upstream
+  (WC-53), covering the dashboard, Word taskpane, and download flows
+  without exposing the key to the browser. Client-supplied credential
+  headers are stripped at that proxy.
 - **Repository hygiene.** `.env`, `runs/`, databases, and Drive token files
   are gitignored, and `tests/` and `examples/` contain synthetic fixtures
   only (see `CONTRIBUTING.md`).
@@ -117,14 +120,19 @@ controls that machine, its `.env` file, or its backups.
 
 ## Known gaps
 
-- **One shared key only (WC-33).** The optional API key is a single
-  shared secret, off by default: there are no per-user accounts, roles,
-  or SSO, anyone holding the key has full API access, the schema-only
-  `/docs` and `/openapi.json` pages are not covered by it, and the
-  browser dashboard, Word taskpane, and download links do not yet
-  present it (that wiring is WC-53). Keep the API on localhost or a
-  private network, or behind an authenticated HTTPS reverse proxy. Do
-  not expose it directly to the public internet.
+- **One shared key only (WC-33, wired by WC-53).** The optional API
+  key is a single shared secret, off unless set: there are no
+  per-user accounts, roles, or SSO, anyone holding the key has full
+  API access, and the schema-only `/docs` and `/openapi.json` pages
+  are not covered by it. The browser dashboard, Word taskpane, and
+  download links present it only indirectly, through the web
+  server's server-side proxy (WC-53), which is also why anyone who
+  can reach the dashboard on a keyed deployment can use the API
+  without holding the key: the proxy is inside the trust boundary,
+  so the authenticated reverse proxy in front of it remains the
+  per-user boundary. Keep the API on localhost or a private network,
+  or behind an authenticated HTTPS reverse proxy. Do not expose it
+  directly to the public internet.
 - **Rate limiting is coarse (WC-35 residual).** The WC-35 limiter is
   per client address as seen by the API process, in memory only: it
   resets on restart, is not coordinated across processes, is not
@@ -155,5 +163,5 @@ controls that machine, its `.env` file, or its backups.
 ## Updating this page
 
 Update this document whenever the controls or gaps above change,
-especially when WC-53 wires the WC-33 API key through the shipped web
-and Compose stack, or when the WC-35 rate-limit settings change.
+especially when the WC-33 API key or WC-35 rate-limit settings
+change, or when per-user authentication replaces the shared key.
