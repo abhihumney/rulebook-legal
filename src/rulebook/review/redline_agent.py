@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
+import logging
 import re
-import sys
 import threading
 import warnings
 from collections.abc import Callable
@@ -58,6 +58,8 @@ from rulebook.ooxml.redliner import (
 )
 from rulebook.playbook.store import RulebookDB
 from rulebook.review.graph import build_contract_graph, get_clause_context
+
+logger = logging.getLogger(__name__)
 
 SECTION_REF_CHECK_RE = re.compile(r"\bSections?\s+(\d+(?:\.\d+)*)\b", re.IGNORECASE)
 TOC_LINE_RE = re.compile(r"(?:\.{4,}|\t)\s*\d+\s*$")
@@ -2685,6 +2687,12 @@ def review_document(
 
     _report(5, "Reading agreement structure…")
     doc: DocumentTree = parse_docx(docx_path)
+    # Counts only (WC-34): paragraph count, never document text. The
+    # manifest run ID does not exist yet; it is logged at completion.
+    logger.info(
+        "review started",
+        extra={"event": "review_started", "paragraphs": len(doc.paragraphs)},
+    )
     _report(12, "Mapping parties & defined terms…")
     graph: ContractGraph = build_contract_graph(doc, our_role=role, llm_client=llm_client)
     _report(18, "Matching templates & routing clauses…")
@@ -3479,11 +3487,22 @@ def review_document(
             with suppress(Exception):
                 on_batch_edits(list(b_edits))
         untouched_favorable.extend(b_fav)
-        print(
-            f"  [{done_num}/{total_batches}] {cid} ({n_clauses} clauses) -> "
-            f"{len(b_edits)} edits, {len(b_fav)} favorable",
-            file=sys.stderr,
-            flush=True,
+        # Clause IDs and counts only (WC-34): batch clause text and
+        # proposed edits are contract content and stay out of logs.
+        logger.info(
+            "review batch completed: [%d/%d] %s (%d clauses) -> %d edits, %d favorable",
+            done_num,
+            total_batches,
+            cid,
+            n_clauses,
+            len(b_edits),
+            len(b_fav),
+            extra={
+                "clause_id": cid,
+                "event": "batch_completed",
+                "batch_done": done_num,
+                "batch_total": total_batches,
+            },
         )
 
     if total_batches <= 1:
@@ -3499,6 +3518,15 @@ def review_document(
                 else:
                     code, msg, is_fatal = _classify_batch_error(exc)
                     warnings.warn(f"Skipping batch {cid} due to error: {msg}")
+                logger.warning(
+                    "review batch skipped",
+                    extra={
+                        "clause_id": cid,
+                        "event": "batch_failed",
+                        "error_code": code,
+                        "error_type": type(exc).__name__,
+                    },
+                )
                 failed_batches.append(
                     FailedBatchNote(
                         clause_id=cid,
@@ -3568,6 +3596,15 @@ def review_document(
                     else:
                         code, msg, is_fatal = _classify_batch_error(exc)
                         warnings.warn(f"Skipping batch {cid} due to error: {msg}")
+                    logger.warning(
+                        "review batch skipped",
+                        extra={
+                            "clause_id": cid,
+                            "event": "batch_failed",
+                            "error_code": code,
+                            "error_type": type(exc).__name__,
+                        },
+                    )
                     failed_batches.append(
                         FailedBatchNote(
                             clause_id=cid,
@@ -3609,6 +3646,15 @@ def review_document(
                                 fatal_abort.set()
                                 for pending_fut in future_map:
                                     pending_fut.cancel()
+                        logger.warning(
+                            "review batch skipped",
+                            extra={
+                                "clause_id": cid,
+                                "event": "batch_failed",
+                                "error_code": code,
+                                "error_type": type(exc).__name__,
+                            },
+                        )
                         failed_batches.append(
                             FailedBatchNote(
                                 clause_id=cid,
@@ -3663,10 +3709,10 @@ def review_document(
             ),
         )
         if polished:
-            print(
-                f"  [Readability QA] Polished {polished} edit(s) for Accept-All clarity",
-                file=sys.stderr,
-                flush=True,
+            logger.info(
+                "readability QA polished %d edit(s) for Accept-All clarity",
+                polished,
+                extra={"event": "readability_qa", "polished": polished},
             )
         if len(candidate_edits) >= 2:
             _report(91, "Checking cross-section consistency…")
@@ -3681,10 +3727,10 @@ def review_document(
                 grouped_paragraphs=grouped_paragraphs,
             )
             if resolved:
-                print(
-                    f"  [Cross-Section QA] Resolved {resolved} cross-section contradiction(s)",
-                    file=sys.stderr,
-                    flush=True,
+                logger.info(
+                    "cross-section QA resolved %d contradiction(s)",
+                    resolved,
+                    extra={"event": "cross_section_qa", "resolved": resolved},
                 )
         if (
             full_document_audit
@@ -3704,12 +3750,16 @@ def review_document(
                     company_profile=active_profile,
                 )
                 if partner_fixes:
-                    print(
-                        f"  [Partner Audit] Caught {partner_fixes} missed issue(s) across full document",
-                        file=sys.stderr,
-                        flush=True,
+                    logger.info(
+                        "partner audit caught %d missed issue(s) across full document",
+                        partner_fixes,
+                        extra={"event": "partner_audit", "partner_fixes": partner_fixes},
                     )
             except Exception as exc:  # noqa: BLE001 - partner audit skipped with a warning; pre-audit edits are kept
+                logger.warning(
+                    "partner pre-send audit skipped",
+                    extra={"event": "partner_audit_skipped", "error_type": type(exc).__name__},
+                )
                 warnings.warn(f"Partner pre-send audit skipped due to error: {exc}")
     doc_notice_email = _extract_our_notice_email_from_doc(doc, graph.party_map)
     _substitute_company_placeholders(
@@ -3791,6 +3841,17 @@ def review_document(
         completed_batches=completed_batches,
         failed_batches=failed_batches,
         invariant_violations=invariant_violation_notes,
+    )
+    logger.info(
+        "review completed",
+        extra={
+            "run_id": manifest.run_id,
+            "event": "review_completed",
+            "status": review_status,
+            "edit_count": len(candidate_edits),
+            "failed_batches": len(failed_batches),
+            "invariant_violations": len(invariant_violation_notes),
+        },
     )
     _report(97, "Saving review results…")
     if db is not None:

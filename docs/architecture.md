@@ -121,9 +121,9 @@ ceiling until the tracked changes land.
   YAML. The lock is per-process: it does not coordinate across
   processes or hosts, so keep one writer per Playbook file.
 
-Related deployment limits, tracked separately: API authentication is
-an optional shared key, off by default (WC-33), no dedicated health endpoint or
-structured logging yet (WC-34), and no rate limiting beyond the
+Related deployment items, tracked separately: API authentication is
+an optional shared key, off by default (WC-33), a liveness-only `/healthz` endpoint and
+structured JSON logging (WC-34), and no rate limiting beyond the
 upload caps and the daily spend budget (WC-35). The hosted pilot
 sequence that removes them is WC-53. Until then, keep the API on
 `127.0.0.1` or a private network, as described in

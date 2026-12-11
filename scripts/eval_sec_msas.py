@@ -89,6 +89,7 @@ from rulebook.llm.client import (  # noqa: E402
     create_llm_client,
     create_triage_llm_client,
 )
+from rulebook.logging_config import configure_logging  # noqa: E402
 from rulebook.models import CompanyProfile, Playbook, ReviewManifest  # noqa: E402
 from rulebook.ooxml.parser import parse_docx  # noqa: E402
 from rulebook.playbook.baseline import build_cold_start_playbook  # noqa: E402
@@ -951,6 +952,10 @@ def main(argv: list[str] | None = None) -> int:
         + ", ".join(source.slug for source in SEC_SOURCES),
     )
     args = parser.parse_args(argv)
+
+    # Batch progress from review_document now arrives as structured
+    # log lines (WC-34) instead of stderr prints.
+    configure_logging(RulebookSettings().log_level)
 
     config = EvalConfig(
         mode="live" if args.live else "mock",

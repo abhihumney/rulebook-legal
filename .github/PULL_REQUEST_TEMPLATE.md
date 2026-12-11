@@ -15,6 +15,7 @@ Paste actual output (pass counts, exit codes), not just a claim that checks pass
 
 - [ ] No secrets, API keys, tokens, or real contract data in this PR: diff reviewed, and `git status` showed only intended files (no `.env`, `runs/`, databases, or Drive token files)
 - [ ] `tests/` and `examples/` changes use synthetic, anonymized fixtures only
+- [ ] New or changed log lines contain no contract text, payload content, real filenames or names, or secret values (run/job IDs, clause IDs, and counts only; log the error type and code, never the exception text)
 
 ## Behavior and docs
 

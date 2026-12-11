@@ -23,6 +23,7 @@ real customer data.
 | Never commit secrets | No API keys, tokens, client secrets, or service account files in tracked files. `.env.example` is the only env file in the repo, with empty values. |
 | Keep real corpora outside the repo | Confidential test agreements belong outside this repository. Do not copy them into `tests/`, `examples/`, `docs/`, or screenshots in a PR. |
 | Bug reports need synthetic repros | Attach the synthetic sample or a minimal synthetic `.docx`, not a real contract. Never paste contract text, keys, or internal notes into an issue. |
+| Logs carry IDs and counts only | Structured logs (`RULEBOOK_LOG_LEVEL`, WC-34) must never contain contract text, payload content, real filenames or names, or secret values. Log run/job/clause IDs, counts, and error types/codes, never exception text. The PR template checklist repeats this rule for reviewers. |
 
 Before committing, run a privacy and secrets check over your diff:
 

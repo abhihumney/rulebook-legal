@@ -23,6 +23,7 @@ from rulebook.corpus.trajectory import auto_detect_internal_authors, mine_playbo
 from rulebook.drive.client import WATCHED_FOLDERS, create_drive_backend
 from rulebook.drive.sync import DriveSyncEngine, DriveSyncReport
 from rulebook.llm.client import create_llm_client, create_triage_llm_client
+from rulebook.logging_config import configure_logging
 from rulebook.models import CompanyProfile, DealTriplet, ReviewManifest
 from rulebook.ooxml.parser import parse_docx
 from rulebook.ooxml.sanitizer import sanitize_docx
@@ -72,6 +73,9 @@ def _main_callback(
     ),
 ) -> None:
     """Rulebook command group entry point (version flag only)."""
+    # Structured JSON logging (WC-34) for the review and Drive paths;
+    # the API entrypoint configures the same handler in create_app.
+    configure_logging(RulebookSettings().log_level)
 
 
 @app.command("inspect-corpus")

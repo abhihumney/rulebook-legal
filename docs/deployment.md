@@ -13,8 +13,9 @@ before you expose one to a team.
   registry in the API process, and thread-locked Playbook writes. This
   suits a local or small private deployment, not multi-instance
   hosting.
-- **No rate limiting yet** (WC-35, open) and no dedicated health
-  endpoint (WC-34, open). The daily spend budget and the upload caps
+- **No rate limiting yet** (WC-35, open). `GET /healthz` is the
+  liveness endpoint and structured JSON logs carry run/job IDs and
+  counts only (WC-34). The daily spend budget and the upload caps
   (25 MB per file, 50 files per multi-file request, 100 MiB and 1000
   entries per `.docx` package) are the guards that exist today.
 
@@ -75,6 +76,31 @@ local default. Honest limits of this step:
   then, keep the dashboard flows on localhost or behind your
   authenticated reverse proxy as below.
 
+## Health and logs (WC-34)
+
+`GET /healthz` is a liveness-only endpoint: it returns
+`{"status": "ok", "version": ...}` without touching the Playbook,
+the database, or disk, so it stays cheap enough to poll every few
+seconds.
+
+```bash
+curl http://127.0.0.1:8000/healthz
+```
+
+It is deliberately exempt from `RULEBOOK_API_KEY`: the response
+carries no data, and the Compose healthcheck (which now polls
+`/healthz` instead of `/api/overview`) presents no key. The endpoint
+stays reachable with a key configured; every `/api/*` route still
+requires it.
+
+Logs are structured JSON lines on stderr, one object per event, with
+the level set by `RULEBOOK_LOG_LEVEL` (default `INFO`). Review jobs,
+redline batches, and Drive sync cycles log run/job/clause IDs and
+counts only. Contract text, payload content, real filenames, and
+secret values must never be logged; failures log the error type and
+code, not the exception text. See
+[Privacy and security](PRIVACY_AND_SECURITY.md).
+
 ## Private network or VPN (small team)
 
 Join the host to a private network or VPN and keep the bind addresses
@@ -107,8 +133,8 @@ clients:
 ## Hosted pilots
 
 The hosted pilot path (the WC-33 key wired through the shipped web
-and Compose stack, health endpoint, rate limits, production Word
-manifest) is sequenced as WC-53, and pilot quality evidence as
+and Compose stack, rate limits, and production Word manifest; the
+WC-34 health endpoint has landed) is sequenced as WC-53, and pilot quality evidence as
 WC-51, in
 [`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md).
 Until those land, describe any pilot deployment as what it is: a
@@ -122,6 +148,6 @@ lawyer reviewing every output.
 | Back up | Copy `playbook.yaml`, the SQLite file (stop the backend first, include `-wal`/`-shm` sidecars or checkpoint), and the uploads folder, or snapshot the `rulebook_data` volume |
 | Delete everything | Stop the stack, then `docker compose down -v`, or delete the local paths in [Providers and privacy](providers-and-privacy.md) |
 | Update | Pull the new release, rebuild (`docker compose up --build` or `uv sync`), and run `uv run python scripts/check_versions.py` from a clone |
-| Check health today | `GET /api/overview` on the loopback API (a dedicated `/healthz` is WC-34) |
+| Check health | `GET /healthz` on the loopback API (liveness only; the Compose healthcheck polls it) |
 | Rotate a provider key | Replace it in `.env` on the host, restart the service, and revoke the old key at the provider. Never commit either value |
 | Rotate the API key | Replace `RULEBOOK_API_KEY` in `.env` on the host, restart the API, and update every client header. Never commit the value |
