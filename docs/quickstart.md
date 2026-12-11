@@ -6,8 +6,10 @@ Pick one. All three need Python 3.12+ or Docker, and a live review needs
 an LLM provider key (see [Providers and privacy](providers-and-privacy.md)).
 The offline paths below spend nothing.
 
-> **Security note.** The FastAPI backend has no built-in authentication
-> yet (tracked as WC-33). `docker-compose.yml` binds ports `3000`, `8000`,
+> **Security note.** The FastAPI backend has no built-in per-user
+> authentication. An optional shared API key (`RULEBOOK_API_KEY`, WC-33)
+> can require an `X-API-Key` or Bearer header on `/api/*`, and is off
+> unless you set it. `docker-compose.yml` binds ports `3000`, `8000`,
 > and `3443` to `127.0.0.1` for this reason. Keep it on localhost until
 > you put an authenticated HTTPS reverse proxy in front of it. See
 > [Deployment](deployment.md).

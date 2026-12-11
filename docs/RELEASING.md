@@ -234,8 +234,10 @@ not apply. Keep the known-limitations list honest for this release.
 
 ### Known limitations
 
-- Pre-1.0: the API has no built-in authentication and must stay on
-  localhost (127.0.0.1) or a private network until WC-33 lands.
+- Pre-1.0: the API has no built-in per-user authentication and must
+  stay on localhost (127.0.0.1) or a private network. An optional
+  shared API key (`RULEBOOK_API_KEY`, WC-33) can gate `/api/*` for
+  direct clients; it is off by default and is not per-user auth.
 - The Word add-in manifest checked into this repo points at
   https://localhost:3443 and is a development/sideload path;
   a production manifest is generated from the WC-31 template

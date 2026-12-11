@@ -38,7 +38,7 @@ To delete local data, stop the backend or the Compose stack first, then delete t
 
 ### Run it as a local-only tool (for now)
 
-Pre-1.0, the FastAPI backend has **no built-in authentication**. Keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below). Optional API authentication is tracked as WC-33 in `docs/WORLD_CLASS_PLAN.md`.
+Pre-1.0, the FastAPI backend has **no built-in per-user authentication**. An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can require an `X-API-Key` or `Authorization: Bearer` header on `/api/*` requests; unset, there is no API authentication at all. Either way, keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below).
 
 For the fuller threat model, controls, and known gaps, see [`docs/PRIVACY_AND_SECURITY.md`](docs/PRIVACY_AND_SECURITY.md). To report a vulnerability privately, see [`SECURITY.md`](SECURITY.md).
 
@@ -97,7 +97,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-> **Security Note:** `docker-compose.yml` binds ports strictly to `127.0.0.1` (`3000`, `8000`, `3443`) because the FastAPI backend does not enforce built-in user authentication. If hosting for a team over a network, place Rulebook behind an authenticated HTTPS reverse proxy (SSO / VPN / Tailscale / Caddy / Nginx).
+> **Security Note:** `docker-compose.yml` binds ports strictly to `127.0.0.1` (`3000`, `8000`, `3443`) because the FastAPI backend has no built-in per-user authentication and the optional shared API key (`RULEBOOK_API_KEY`, WC-33) is off unless you set it. If hosting for a team over a network, place Rulebook behind an authenticated HTTPS reverse proxy (SSO / VPN / Tailscale / Caddy / Nginx).
 
 > **Container users (WC-30):** both images run as non-root users (the API as
 > uid 10001, the web image as `node`), and base images are pinned by digest.

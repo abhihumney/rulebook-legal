@@ -7,9 +7,15 @@ running locally, FastAPI serves interactive OpenAPI docs at
 `http://127.0.0.1:8000/docs`; this page is the map of what the endpoints
 do.
 
-> **No authentication yet.** Pre-1.0 the API has no built-in auth
-> (WC-33). Keep it on localhost or a private network, or behind an
-> authenticated HTTPS reverse proxy. See [Deployment](deployment.md).
+> **Optional shared API key (WC-33).** When the server operator sets
+> `RULEBOOK_API_KEY`, every `/api/*` request must send it as an
+> `X-API-Key` header or `Authorization: Bearer <key>`; missing or wrong
+> keys return HTTP 401 with a plain-English message. Unset or blank
+> disables the check (the local default). It is one shared secret, not
+> per-user authentication, and the schema-only `/docs` and
+> `/openapi.json` pages are not covered by it. Keep the API on
+> localhost or a private network, or behind an authenticated HTTPS
+> reverse proxy, either way. See [Deployment](deployment.md).
 > Uploads are capped while streaming: `RULEBOOK_MAX_UPLOAD_BYTES`
 > (default 25 MB per file) and `RULEBOOK_MAX_UPLOAD_FILES` (default 50
 > per multi-file request). Oversized requests return HTTP 413 with a

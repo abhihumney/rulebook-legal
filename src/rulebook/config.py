@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -63,6 +63,16 @@ class RulebookSettings(BaseSettings):
     ollama_base_url: str = Field(
         default="http://localhost:11434",
         validation_alias="OLLAMA_BASE_URL",
+    )
+
+    # Optional shared API key for the web API (WC-33). Empty (the default)
+    # means authentication is a no-op and the local UX is unchanged. When
+    # set, API requests must present it as X-API-Key or Authorization:
+    # Bearer (see api/server.py). SecretStr keeps the value out of reprs
+    # and logs; it is one shared secret, not per-user authentication.
+    api_key: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias="RULEBOOK_API_KEY",
     )
 
     agent_author: str = Field(

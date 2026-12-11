@@ -42,7 +42,8 @@ Reviews call the LLM provider you configure (OpenRouter with ZDR on by
 default, or direct Anthropic, OpenAI, or Gemini, or a local Ollama
 instance). Contract text in review prompts goes to that provider, so
 check its retention terms. Pre-1.0, the web API has no built-in
-authentication: keep it on localhost or a private network.
+per-user authentication (an optional shared API key, `RULEBOOK_API_KEY`,
+can gate `/api/*`): keep it on localhost or a private network.
 
 ## Learn more
 

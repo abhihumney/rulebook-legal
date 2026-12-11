@@ -17,6 +17,12 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Optional shared API key (WC-33): set `RULEBOOK_API_KEY` on the server
+  and every `/api/*` request must present it as an `X-API-Key` or
+  `Authorization: Bearer` header (HTTP 401 otherwise). Unset or blank
+  disables the check, preserving the local default. One shared secret,
+  not per-user authentication; the dashboard, Word taskpane, and
+  download links do not present it yet (WC-53 wires the shipped stack).
 - Compatibility matrix (WC-32b): a docs page stating, per Word surface
   (Word for the Web, Word for Mac, Windows Microsoft 365, Office
   2021/2024), browser, and runtime (Python 3.12/3.13, Node 22, pnpm

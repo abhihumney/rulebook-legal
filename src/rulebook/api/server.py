@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import shutil
 import tempfile
 import threading
@@ -15,7 +16,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
@@ -482,10 +483,39 @@ def create_app(
             return triage_llm_factory()
         return create_triage_llm_client(cfg)
 
+    def _require_api_key(request: Request) -> None:
+        """Enforce the optional shared API key (WC-33) as a FastAPI dependency.
+
+        No-op when ``RULEBOOK_API_KEY`` is unset or blank, preserving the
+        local UX. When configured, requests must present the key as
+        ``X-API-Key`` or ``Authorization: Bearer <key>``; anything else gets
+        a plain-English 401. The comparison is constant-time and neither
+        the configured nor a supplied key is ever logged or echoed.
+        """
+        expected = cfg.api_key.get_secret_value().strip()
+        if not expected:
+            return
+        supplied = request.headers.get("x-api-key", "").strip()
+        if not supplied:
+            authorization = request.headers.get("authorization", "").strip()
+            if authorization.lower().startswith("bearer "):
+                supplied = authorization[7:].strip()
+        if not supplied or not secrets.compare_digest(supplied, expected):
+            raise HTTPException(
+                status_code=401,
+                detail=(
+                    "A valid Rulebook API key is required. Send it as the "
+                    "X-API-Key header (or Authorization: Bearer) because "
+                    "RULEBOOK_API_KEY is configured on this server."
+                ),
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
     api = FastAPI(
         title="Rulebook Legal API",
         version=__version__,
         description="Privacy-first B2B legal contract redlining & Living Playbook API.",
+        dependencies=[Depends(_require_api_key)],
     )
     jobs_lock = threading.Lock()
     playbook_lock = threading.Lock()

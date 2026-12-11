@@ -18,7 +18,7 @@ and comment before a document is sent or signed.
 | Contracts in `.docx` form: uploads, generated redlines, lawyer feedback files, templates, onboarding documents, Drive sync downloads | Uploads folder (default `runs/web_uploads`, Docker `/data/web_uploads`) and your own output paths |
 | Living Playbook: rules, standard language, precedent quotes, company profile | Playbook YAML (default `playbook.yaml`, Docker `/data/playbook.yaml`) and the SQLite company profile record |
 | Review history: precedent quotes and summaries, review manifests and file paths, lawyer feedback including final text spans, Playbook PRs | SQLite database (default `runs/rulebook.db`, Docker `/data/rulebook.db`) |
-| API keys and tokens: provider keys, Google Drive OAuth token or service account file | Your environment or local `.env`, and the Drive token file (default `runs/drive_token.json`) |
+| API keys and tokens: provider keys, the optional `RULEBOOK_API_KEY` shared API key, Google Drive OAuth token or service account file | Your environment or local `.env`, and the Drive token file (default `runs/drive_token.json`) |
 | Backups you make of the paths above | Whichever storage you choose; Rulebook does not encrypt them for you |
 
 Rulebook does not encrypt the database, the Playbook YAML, or uploaded
@@ -71,9 +71,16 @@ controls that machine, its `.env` file, or its backups.
 - **Sanitizer.** The one-click sanitizer strips `[INTERNAL]` notes and the
   internal divider from comments and re-attributes AI edits before a
   document is sent to a customer. Run it, and still inspect the result.
+- **Optional shared API key (WC-33).** When `RULEBOOK_API_KEY` is set
+  on the server, every `/api/*` request must present it as an
+  `X-API-Key` or `Authorization: Bearer` header (constant-time
+  comparison, HTTP 401 otherwise, the key is never logged or echoed).
+  Unset or blank disables the check, preserving the local default.
 - **Local-only defaults.** The CLI server binds `127.0.0.1`, and Docker
-  Compose binds all ports to `127.0.0.1`, because the API has no built-in
-  authentication yet.
+  Compose binds all ports to `127.0.0.1`. The shipped Compose stack
+  does not set an API key by default, so loopback binding remains the
+  control for the dashboard flows until WC-53 wires the key through
+  the web proxy.
 - **Repository hygiene.** `.env`, `runs/`, databases, and Drive token files
   are gitignored, and `tests/` and `examples/` contain synthetic fixtures
   only (see `CONTRIBUTING.md`).
@@ -86,10 +93,14 @@ controls that machine, its `.env` file, or its backups.
 
 ## Known gaps
 
-- **No API authentication (WC-33, open).** Until optional API
-  authentication lands, anyone who can reach the API can use it. Keep it on
-  localhost or a private network, or behind an authenticated HTTPS reverse
-  proxy. Do not expose it directly to the public internet.
+- **One shared key only (WC-33).** The optional API key is a single
+  shared secret, off by default: there are no per-user accounts, roles,
+  or SSO, anyone holding the key has full API access, the schema-only
+  `/docs` and `/openapi.json` pages are not covered by it, and the
+  browser dashboard, Word taskpane, and download links do not yet
+  present it (that wiring is WC-53). Keep the API on localhost or a
+  private network, or behind an authenticated HTTPS reverse proxy. Do
+  not expose it directly to the public internet.
 - **No rate limiting yet (WC-35, open).** Expensive endpoints have no
   per-IP or per-key rate limit today; local-only deployment is the control
   until WC-35 lands.
@@ -116,5 +127,6 @@ controls that machine, its `.env` file, or its backups.
 ## Updating this page
 
 Update this document whenever the controls or gaps above change,
-especially when WC-33 (API authentication), WC-34 (health endpoint and
-structured logging), or WC-35 (rate limiting) land.
+especially when WC-34 (health endpoint and structured logging) or
+WC-35 (rate limiting) land, or when WC-53 wires the WC-33 API key
+through the shipped web and Compose stack.

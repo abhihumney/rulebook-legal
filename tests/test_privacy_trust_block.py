@@ -68,7 +68,8 @@ def test_trust_block_covers_storage_deletion_and_no_auth() -> None:
         "playbook.yaml",
         "/data/rulebook.db",
         "docker compose down -v",
-        "no built-in authentication",
+        "no built-in per-user authentication",
+        "RULEBOOK_API_KEY",
         "127.0.0.1",
     ):
         assert needle in block, needle

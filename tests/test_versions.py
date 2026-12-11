@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -90,6 +91,32 @@ def test_env_example_matches_config_defaults() -> None:
         settings.max_docx_uncompressed_bytes
     )
     assert env_values["RULEBOOK_MAX_DOCX_ZIP_ENTRIES"] == str(settings.max_docx_zip_entries)
+    default_key = RulebookSettings(_env_file=None, api_key="")
+    assert env_values["RULEBOOK_API_KEY"] == default_key.api_key.get_secret_value()
+
+
+def test_api_key_drift_mismatch_does_not_print_values(tmp_path: Path) -> None:
+    module = _load_check_versions_module()
+    for rel in (
+        "pyproject.toml",
+        "web/package.json",
+        "word-addin/manifest.xml",
+        "examples/sample_playbook.yaml",
+        ".env.example",
+    ):
+        dest = tmp_path / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(REPO_ROOT / rel, dest)
+    env_example = tmp_path / ".env.example"
+    env_example.write_text(
+        env_example.read_text(encoding="utf-8").replace(
+            "RULEBOOK_API_KEY=\n", "RULEBOOK_API_KEY=synthetic-wrong-value\n", 1
+        ),
+        encoding="utf-8",
+    )
+    mismatches = module.check_versions(tmp_path)
+    assert any("RULEBOOK_API_KEY" in m for m in mismatches), mismatches
+    assert "synthetic-wrong-value" not in "\n".join(mismatches)
 
 
 def test_new_playbook_defaults_to_package_version() -> None:

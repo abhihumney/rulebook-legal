@@ -29,9 +29,12 @@ short threat model is the
 
 ## Can I expose the API to my whole team?
 
-Not directly. Pre-1.0 the API has no built-in authentication (WC-33, so
-keep it on `127.0.0.1` or a private network or VPN) and the store is a
-single-instance SQLite design. The supported team shape today is a
+Not directly. Pre-1.0 the API has no built-in per-user authentication
+(an optional shared API key, `RULEBOOK_API_KEY` from WC-33, can gate
+`/api/*` for direct clients, but the dashboard and Word flows do not
+present it yet), so keep it on `127.0.0.1` or a private network or VPN,
+and the store is a single-instance SQLite design. The supported team
+shape today is a
 single-tenant instance behind your own authenticated HTTPS reverse
 proxy; see [Deployment](deployment.md).
 
