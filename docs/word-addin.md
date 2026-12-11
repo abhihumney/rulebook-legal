@@ -91,4 +91,6 @@ Office.js cannot run headless easily, so bridge logic is covered by
 unit-level tests from the Python side (`tests/test_word_addin.py`) and
 the web typecheck and build in CI. A human Word inspection (one
 generated `.docx` and one sanitized `.docx`) remains required at actual
-deployment time under the Word UX gate in `AGENTS.md`.
+deployment time under the Word UX gate in `AGENTS.md`. Which Word
+surfaces, browsers, and runtime versions are verified, documented, or
+untested is listed on [Compatibility](compatibility.md).

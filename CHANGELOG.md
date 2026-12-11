@@ -17,6 +17,12 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Compatibility matrix (WC-32b): a docs page stating, per Word surface
+  (Word for the Web, Word for Mac, Windows Microsoft 365, Office
+  2021/2024), browser, and runtime (Python 3.12/3.13, Node 22, pnpm
+  11.24.0), what is CI-verified, what is only a documented path, and
+  what is untested or not supported (LibreOffice, Google Docs taskpane,
+  PDF redlining output).
 - Architecture page (WC-32a): one Mermaid diagram mapping the user
   surfaces (web dashboard, Word taskpane, CLI, Drive watch) through
   the FastAPI and CLI core (parser, redline agent gates, LLM client,
