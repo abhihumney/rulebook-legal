@@ -757,6 +757,22 @@ which needs cost approval like any paid LLM run.
   `pipx` verification follows that upload, and the first real PyPI
   upload rides the next release tag. Guarded by
   `tests/test_pypi_publish.py` (see Decision Log).
+  Note (2026-12-11, TestPyPI stage): after two failed dispatches that
+  uploaded nothing (action pin and publish staging corrections in
+  the Decision Log), the TestPyPI test upload succeeded from `main`
+  `219abc5` (Release run `48769928855`, publish job 15s): TestPyPI
+  serves `rulebook-legal` `0.2.0b0` with wheel (196,041 bytes) and
+  sdist (654,374 bytes), the 54-line short description, and the four
+  project URLs, while real PyPI still returns 404. Clean-environment
+  verification passed from that TestPyPI upload: with a fresh pipx
+  home outside the repo, `pipx run --backend pip --index-url
+  https://test.pypi.org/simple/ --pip-args="--extra-index-url
+  https://pypi.org/simple/" --spec rulebook-legal rulebook --help`
+  printed the CLI help (exit 0) and `--version` printed
+  `rulebook 0.2.0b0` (exit 0). The next step is the `0.2.0b1`
+  release bump and tag `v0.2.0-beta.1`, whose tag-push publish job
+  carries the first real PyPI upload; the item is ticked only after
+  that upload and a clean pipx check against real PyPI are verified.
 
 - [x] **WC-30 Pin and slim the container images.**
   Pin base images by digest: `python:3.12-slim`, `ghcr.io/astral-sh/uv:latest`

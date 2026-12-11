@@ -164,9 +164,9 @@ def test_cli_expected_tag_from_pyproject(tmp_path: Path, capsys: pytest.CaptureF
 def test_real_changelog_has_section_for_current_version() -> None:
     module = _load_release_notes_module()
     changelog_text = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    # Current package version is 0.2.0b0 (npm form 0.2.0-beta.0).
-    section = module.extract_changelog_section(changelog_text, "0.2.0-beta.0")
-    assert "Microsoft Word add-in" in section
+    # Current package version is 0.2.0b1 (npm form 0.2.0-beta.1).
+    section = module.extract_changelog_section(changelog_text, "0.2.0-beta.1")
+    assert "rulebook-legal" in section
     assert "Unreleased" not in section.splitlines()[0]
 
 

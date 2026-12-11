@@ -274,11 +274,15 @@ not apply. Keep the known-limitations list honest for this release.
   version. Before the first real upload of a version, upload that
   version to TestPyPI first (manual Release workflow run with the
   `testpypi` target, section 3 step 11) and repeat the pipx check
-  against TestPyPI with `PIP_INDEX_URL=https://test.pypi.org/simple/`
-  and `PIP_EXTRA_INDEX_URL=https://pypi.org/simple/` (dependencies
-  live on the real index). A version uploaded to TestPyPI cannot
-  be re-uploaded there, so the test upload happens once per
-  candidate version.
+  against TestPyPI. The pipx run form verified in WC-29 (pipx
+  1.20.0, with `PIPX_HOME` pointed at a fresh temporary directory
+  and Python 3.12 for the created environment) is:
+  `pipx run --backend pip --index-url https://test.pypi.org/simple/ --pip-args="--extra-index-url https://pypi.org/simple/" --spec rulebook-legal rulebook --help`
+  (dependencies live on the real index, hence the extra index;
+  the plain `PIP_INDEX_URL` environment form was not honored by
+  the uv-backed pipx run in that verification). A version
+  uploaded to TestPyPI cannot be re-uploaded there, so the test
+  upload happens once per candidate version.
 - `SECURITY.md` supported versions and the Session Log now name
   this release (steps 5 and 12).
 - Optional but customary: a short Discussions announcement (the
