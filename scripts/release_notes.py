@@ -40,8 +40,10 @@ GRANDFATHERED_TAGS: dict[str, str] = {"0.2.0b0": "v0.2.0-beta"}
 _KNOWN_LIMITATIONS = """\
 ## Known limitations
 
-- Pre-1.0: the API has no built-in authentication and must stay on
-  localhost (127.0.0.1) or a private network until WC-33 lands.
+- Pre-1.0: the API has no built-in authentication by default and must
+  stay on localhost (127.0.0.1) or a private network, unless
+  RULEBOOK_API_KEY is set (WC-33 shared key, not per-user auth) or an
+  authenticated reverse proxy is in front of it.
 - The Word add-in manifest checked into this repository points at
   https://localhost:3443 and is a development/sideload path; a
   production manifest is generated from the WC-31 template against a

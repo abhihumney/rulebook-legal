@@ -61,10 +61,12 @@ Run the pieces locally as separate terminals:
 | Web UI | `cd web && pnpm install && pnpm dev` | Dashboard at `http://localhost:3000` |
 | Word proxy | `cd web && pnpm run word:https` | HTTPS proxy at `https://localhost:3443/word` for the Word taskpane |
 
-> **Security note:** the FastAPI backend has no built-in authentication yet.
-> `docker-compose.yml` binds ports to `127.0.0.1` for this reason. Keep local
-> work on localhost, and do not expose the API on a shared network without an
-> authenticated reverse proxy or VPN in front of it.
+> **Security note:** the FastAPI backend has no built-in per-user authentication.
+> An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can gate `/api/*` for
+> direct clients and is off by default. `docker-compose.yml` binds ports to
+> `127.0.0.1` for this reason. Keep local work on localhost, and do not expose
+> the API on a shared network without an authenticated reverse proxy or VPN
+> in front of it.
 
 The synthetic sample agreement at
 `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx` is the safe file to

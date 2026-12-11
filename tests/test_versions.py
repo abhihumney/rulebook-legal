@@ -90,6 +90,7 @@ def test_env_example_matches_config_defaults() -> None:
         settings.max_docx_uncompressed_bytes
     )
     assert env_values["RULEBOOK_MAX_DOCX_ZIP_ENTRIES"] == str(settings.max_docx_zip_entries)
+    assert env_values["RULEBOOK_API_KEY"] == settings.api_key.get_secret_value()
 
 
 def test_new_playbook_defaults_to_package_version() -> None:

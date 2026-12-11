@@ -90,11 +90,17 @@ Word add-in or web UI that expose local data.
 
 Known limitations that are not, by themselves, vulnerabilities:
 
-- **No built-in API authentication (pre-1.0).** Until optional API
-  authentication lands (tracked as WC-33 in
-  `docs/WORLD_CLASS_PLAN.md`), the API must stay bound to localhost or
-  a private network (for example `127.0.0.1` in Docker Compose, or a
-  VPN). Do not expose the API directly to the public internet.
+- **Optional shared API key, off by default (pre-1.0).** Setting
+  `RULEBOOK_API_KEY` (WC-33) makes every `/api/*` request require that
+  key as an `X-API-Key` or `Authorization: Bearer` header; unset, the
+  API has no authentication at all. The key is one shared secret, not
+  per-user authentication or SSO, and FastAPI's schema-only `/docs`
+  and `/openapi.json` pages are not covered by it. Even with a key set,
+  keep the API on localhost or a private network (for example
+  `127.0.0.1` in Docker Compose, or a VPN) or behind a TLS-terminating
+  authenticated reverse proxy, and do not expose it directly to the
+  public internet: a header key sent over plain HTTP on a shared
+  network can be read in transit.
 - Issues that require prior compromise of the machine running Rulebook
   or theft of its local `.env` keys are out of scope, although reports
   of keys being exposed by Rulebook itself are in scope.

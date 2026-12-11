@@ -105,7 +105,7 @@ def _parse_env_example(root: Path) -> dict[str, str]:
     return values
 
 
-def _config_defaults() -> tuple[str, str, str, str, str, str]:
+def _config_defaults() -> tuple[str, str, str, str, str, str, str]:
     src_dir = REPO_ROOT / "src"
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
@@ -119,6 +119,7 @@ def _config_defaults() -> tuple[str, str, str, str, str, str]:
         str(settings.max_upload_files),
         str(settings.max_docx_uncompressed_bytes),
         str(settings.max_docx_zip_entries),
+        settings.api_key.get_secret_value(),
     )
 
 
@@ -157,6 +158,7 @@ def check_versions(root: Path) -> list[str]:
         default_upload_files,
         default_uncompressed_bytes,
         default_zip_entries,
+        default_api_key,
     ) = _config_defaults()
     env_checks = [
         (
@@ -188,6 +190,11 @@ def check_versions(root: Path) -> list[str]:
             ".env.example RULEBOOK_MAX_DOCX_ZIP_ENTRIES",
             env_values.get("RULEBOOK_MAX_DOCX_ZIP_ENTRIES", "<missing>"),
             default_zip_entries,
+        ),
+        (
+            ".env.example RULEBOOK_API_KEY",
+            env_values.get("RULEBOOK_API_KEY", "<missing>"),
+            default_api_key,
         ),
     ]
     for location, actual, expected in env_checks:
