@@ -1,0 +1,114 @@
+# Privacy and security
+
+This page is the short threat model behind the trust block near the top of
+the [README](../README.md). It describes what Rulebook stores, where data
+can leave the machine, which controls exist today, and which gaps are still
+open. For reporting a vulnerability, use the private process in
+[`SECURITY.md`](../SECURITY.md) instead of a public issue.
+
+Rulebook is not legal advice. A qualified lawyer must review every redline
+and comment before a document is sent or signed.
+
+## Assets
+
+| Asset | Where it lives |
+| :--- | :--- |
+| Contracts in `.docx` form: uploads, generated redlines, lawyer feedback files, templates, onboarding documents, Drive sync downloads | Uploads folder (default `runs/web_uploads`, Docker `/data/web_uploads`) and your own output paths |
+| Living Playbook: rules, standard language, precedent quotes, company profile | Playbook YAML (default `playbook.yaml`, Docker `/data/playbook.yaml`) and the SQLite company profile record |
+| Review history: precedent quotes and summaries, review manifests and file paths, lawyer feedback including final text spans, Playbook PRs | SQLite database (default `runs/rulebook.db`, Docker `/data/rulebook.db`) |
+| API keys and tokens: provider keys, Google Drive OAuth token or service account file | Your environment or local `.env`, and the Drive token file (default `runs/drive_token.json`) |
+| Backups you make of the paths above | Whichever storage you choose; Rulebook does not encrypt them for you |
+
+Rulebook does not encrypt the database, the Playbook YAML, or uploaded
+files at rest. Protect them with the same controls you use for any other
+confidential files: disk or volume encryption, file permissions, and
+access control on the machine.
+
+## Trust boundaries
+
+| Boundary | What crosses it |
+| :--- | :--- |
+| Browser and Word taskpane to the local API | Uploaded `.docx` files, feedback files, and settings travel from the web dashboard or the Word taskpane to the FastAPI backend. In the default setup both stay on `127.0.0.1`. |
+| Local API and CLI to local storage | The backend and CLI write the Playbook YAML, the SQLite database, and the uploads folder on the machine running Rulebook. Anyone who can read those files (or use the machine) can read the contracts. |
+| Local machine to the configured LLM provider | When a live provider is configured, review prompt text (selected clauses plus Playbook and precedent context) is sent to that provider. See the provider table in the README trust block for the exact destination and the retention control that applies per provider. The default Ollama URL is local; a remote Ollama URL crosses this boundary too. |
+| Local machine to Google Drive | Only if Drive sync is enabled: file metadata and downloaded documents cross to and from Google Drive over the Drive API, using your OAuth token or service account. Downloads are cached locally under `runs/drive_cache` by default. |
+| Operator to the public internet | The default deployment does not expose the API: `docker-compose.yml` binds `3000`, `8000`, and `3443` to `127.0.0.1`, and the CLI server defaults to `127.0.0.1`. Exposing the ports on a shared network crosses the boundary this design assumes. |
+
+The machine and user account running Rulebook are inside the trust
+boundary. Rulebook cannot protect contract data from someone who already
+controls that machine, its `.env` file, or its backups.
+
+## Where documents go, per provider
+
+| Provider (`RULEBOOK_PROVIDER`) | Destination | Retention control |
+| :--- | :--- | :--- |
+| `openrouter` with `OPENROUTER_ZDR=true` (default) | `openrouter.ai` | Rulebook sends `provider: {"data_collection": "deny"}`, requesting zero-retention routing. The terms that actually bind the request are your OpenRouter account and model provider settings. |
+| `openrouter` with `OPENROUTER_ZDR=false` | `openrouter.ai` | No deny restriction is sent, so retention follows the OpenRouter and downstream provider defaults for your account. |
+| `anthropic`, `openai`, `gemini` (direct) | `api.anthropic.com`, `api.openai.com`, `generativelanguage.googleapis.com` | The OpenRouter ZDR setting does not apply. Retention and training use follow each provider's terms and your account and key settings. |
+| `ollama` | `OLLAMA_BASE_URL`, default `http://localhost:11434` | Fully local only when the URL points at a local or private-network instance. |
+| Tests (`MockLLMClient`) | Nowhere | The $0 test suite makes no live provider calls. |
+
+## Controls that exist today
+
+- **Provider choice and ZDR toggle.** `OPENROUTER_ZDR` defaults to `true`
+  and adds the `data_collection: deny` request restriction on OpenRouter.
+  Direct and local providers are selectable in `.env` (see `.env.example`).
+- **Upload size and count caps (WC-16).** `RULEBOOK_MAX_UPLOAD_BYTES`
+  (default 25 MB) is enforced while streaming reads, and
+  `RULEBOOK_MAX_UPLOAD_FILES` (default 50) caps multi-file requests such as
+  onboarding. Oversized uploads get HTTP 413 and partial files are removed.
+- **Hardened document parsing (WC-17).** All OOXML XML parsing goes through
+  one parser factory with entity resolution, network access, and DTD
+  loading disabled and deep trees rejected. Zip entry count and total
+  uncompressed size from `RULEBOOK_MAX_DOCX_ZIP_ENTRIES` (default 1000) and
+  `RULEBOOK_MAX_DOCX_UNCOMPRESSED_BYTES` (default 100 MiB) are checked from
+  archive metadata before any entry is read.
+- **Filename and suffix checks.** Uploads are restricted to the `.docx`
+  suffix, filenames are sanitized before use, and the feedback path is
+  checked to resolve inside the uploads folder.
+- **Sanitizer.** The one-click sanitizer strips `[INTERNAL]` notes and the
+  internal divider from comments and re-attributes AI edits before a
+  document is sent to a customer. Run it, and still inspect the result.
+- **Local-only defaults.** The CLI server binds `127.0.0.1`, and Docker
+  Compose binds all ports to `127.0.0.1`, because the API has no built-in
+  authentication yet.
+- **Repository hygiene.** `.env`, `runs/`, databases, and Drive token files
+  are gitignored, and `tests/` and `examples/` contain synthetic fixtures
+  only (see `CONTRIBUTING.md`).
+- **Dependency and code scanning.** CI runs CodeQL, dependency review, and
+  dependency audits (WC-13, WC-14, WC-18).
+
+## Known gaps
+
+- **No API authentication (WC-33, open).** Until optional API
+  authentication lands, anyone who can reach the API can use it. Keep it on
+  localhost or a private network, or behind an authenticated HTTPS reverse
+  proxy. Do not expose it directly to the public internet.
+- **No rate limiting yet (WC-35, open).** Expensive endpoints have no
+  per-IP or per-key rate limit today; local-only deployment is the control
+  until WC-35 lands.
+- **Provider-side retention is outside Rulebook's control.** Outside the
+  OpenRouter ZDR request restriction, what a provider retains is set by its
+  terms and your account settings, not by this codebase.
+- **No encryption at rest.** The database, Playbook, and uploads are plain
+  files on disk (or in the `rulebook_data` volume). Use disk encryption and
+  backups you control.
+- **Single-instance design.** The store is one SQLite file and review jobs
+  are tracked in memory by the API process. This suits a local or small
+  private deployment, not a multi-instance hosted service.
+- **Logs are not a contract store, and must stay that way.** Contract text
+  must never be written to logs. Structured logging with run IDs is planned
+  under WC-34; until then, treat any log output as sensitive operational
+  data and review it before sharing.
+- **Deletion is manual.** There is no single in-app purge for all local
+  data. Stop the backend, then delete the Playbook YAML, the SQLite file
+  (plus any `-wal`/`-shm` sidecars), the uploads folder, and any Drive
+  token and cache at the paths you configured. With Docker Compose,
+  `docker compose down -v` removes the `rulebook_data` volume; back up
+  first if you need the data.
+
+## Updating this page
+
+Update this document whenever the controls or gaps above change,
+especially when WC-33 (API authentication), WC-34 (health endpoint and
+structured logging), or WC-35 (rate limiting) land.

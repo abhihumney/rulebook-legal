@@ -51,6 +51,10 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   both Docker images to GHCR, and creates the GitHub Release from the
   changelog section via `scripts/release_notes.py`; manual runs are
   dry runs that upload artifacts without publishing.
+- Legal and privacy trust block near the top of the README (not legal
+  advice, per-provider document destinations, local storage and
+  deletion, no-auth localhost warning) linking to a new
+  `docs/PRIVACY_AND_SECURITY.md` threat model (WC-23, ride-along WC-25).
 
 ### Changed
 
