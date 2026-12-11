@@ -31,6 +31,7 @@ demo image kept in the repo.
 | :--- | :--- |
 | Run Rulebook locally with Docker, `uv`/`pnpm`, or `pipx` | [Quickstart](quickstart.md) |
 | Understand Playbooks, mining, PRs, and the contract graph | [Concepts](concepts.md) |
+| See how the surfaces, core, and outputs fit together | [Architecture](architecture.md) |
 | Every `rulebook` command and subcommand | [CLI reference](cli.md) |
 | The FastAPI endpoints behind the dashboard | [HTTP API](api.md) |
 | Playbook YAML fields, from the Pydantic models | [Playbook schema](playbook-schema.md) |
