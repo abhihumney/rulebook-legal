@@ -224,7 +224,11 @@ privacy boundary, the $0 gates, and PR expectations. Who reviews what is
 recorded in [`MAINTAINERS.md`](MAINTAINERS.md), including the monthly
 project-update cadence in GitHub Discussions (Announcements) and the
 groomed [`good first issue`](https://github.com/abhihumney/rulebook-legal/labels/good%20first%20issue)
-queue for newcomers.
+queue for newcomers. What community support means, and what is not
+offered today (paid support, hosting, or an SLA), is stated in
+[`docs/sustainability.md`](docs/sustainability.md); sponsorship is
+voluntary through GitHub Sponsors (see `.github/FUNDING.yml`) and
+does not change the Apache-2.0 license terms.
 
 ## Contributors
 
