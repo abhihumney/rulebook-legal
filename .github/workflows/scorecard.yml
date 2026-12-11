@@ -1,0 +1,68 @@
+name: Scorecard supply-chain security
+
+# OpenSSF Scorecard (WC-40). Runs on pushes to main, on branch
+# protection changes (so the Branch-Protection check refreshes), and
+# weekly so the Maintained check stays current between merges.
+# Results are published to api.scorecard.dev, which is what backs the
+# README badge. Publishing imposes restrictions on this workflow
+# (no top-level env or defaults, no workflow-level write permissions,
+# only the approved steps below, and only this job may hold
+# id-token: write), so the shape follows the official
+# ossf/scorecard-action v2.6.0 example. This job is deliberately not
+# part of the WC-10 required status checks, matching the WC-14
+# CodeQL and WC-18 security-scan decisions.
+on:
+  branch_protection_rule:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly on Monday at 07:27 UTC (off the top of the hour; CodeQL
+    # runs 05:27 and the security scan 06:27 on Mondays).
+    - cron: "27 7 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Scorecard only supports the default branch.
+    if: ${{ github.event.repository.default_branch == github.ref_name }}
+    permissions:
+      # Needed for the code-scanning SARIF upload.
+      security-events: write
+      # Needed for the OIDC token that signs published results.
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Run analysis
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          # The Scorecard team also scans public repositories weekly;
+          # publishing replaces that scan with this run and enables
+          # the badge. A restriction rejection fails the step instead
+          # of passing silently (see the Decision Log).
+          publish_results: true
+          fail_on_publish_error: true
+
+      - name: Upload artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SARIF file
+          path: results.sarif
+          retention-days: 5
+
+      - name: Upload to code scanning
+        if: ${{ always() }}
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: results.sarif
