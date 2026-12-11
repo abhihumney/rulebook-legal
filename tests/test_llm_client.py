@@ -17,6 +17,7 @@ from __future__ import annotations
 import inspect
 import json
 import time
+from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
@@ -363,10 +364,10 @@ def test_gemini_path_joins_parts_and_handles_empty_candidates(
     assert client.complete_text("sys", "user") == "Gemini"
     assert client.complete_text("sys", "user") == ""
 
-    url = str(recorder.requests[0].url)
-    assert "generativelanguage.googleapis.com" in url
-    assert "gemini-2.5-flash:generateContent" in url
-    assert "key=synthetic-gemini-key" in url
+    parsed = urlparse(str(recorder.requests[0].url))
+    assert parsed.hostname == "generativelanguage.googleapis.com"
+    assert parsed.path.endswith("/models/gemini-2.5-flash:generateContent")
+    assert parse_qs(parsed.query)["key"] == ["synthetic-gemini-key"]
     after = client.get_usage()
     assert after.calls == 2
     assert (after.prompt_tokens, after.completion_tokens, after.total_tokens) == (22, 12, 36)
