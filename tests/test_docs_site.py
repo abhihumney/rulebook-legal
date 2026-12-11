@@ -139,8 +139,13 @@ def test_cli_page_lists_every_typer_command() -> None:
 
 
 def test_api_page_lists_every_fastapi_route() -> None:
-    server = (REPO_ROOT / "src" / "rulebook" / "api" / "server.py").read_text(encoding="utf-8")
-    routes = set(re.findall(r'@api\.(?:get|post|put|patch|delete)\("([^"]+)"', server))
+    # WC-42: routes live in the per-resource router modules under api/routers/,
+    # so the guard reads the whole api package, not only the create_app facade.
+    api_source = "\n".join(
+        page.read_text(encoding="utf-8")
+        for page in sorted((REPO_ROOT / "src" / "rulebook" / "api").rglob("*.py"))
+    )
+    routes = set(re.findall(r'@[a-z]+\.(?:get|post|put|patch|delete)\("([^"]+)"', api_source))
     assert len(routes) >= 20
     text = _page("api.md")
     for route in sorted(routes):
@@ -290,10 +295,14 @@ def test_architecture_page_covers_surfaces_core_outputs_and_limits() -> None:
     ):
         assert needle in text, needle
         assert (REPO_ROOT / needle).exists(), needle
-    # The job registry and write lock the page describes still exist.
-    server = (REPO_ROOT / "src" / "rulebook" / "api" / "server.py").read_text(encoding="utf-8")
-    assert "jobs: dict[str, dict[str, Any]]" in server
-    assert "playbook_lock = threading.Lock()" in server
+    # The job registry and write lock the page describes still exist
+    # (WC-42: they now live on ApiContext in api/context.py).
+    api_source = "\n".join(
+        page.read_text(encoding="utf-8")
+        for page in sorted((REPO_ROOT / "src" / "rulebook" / "api").rglob("*.py"))
+    )
+    assert "jobs: dict[str, dict[str, Any]]" in api_source
+    assert "playbook_lock: threading.Lock" in api_source
     # Mermaid rendering is enabled for the docs build.
     config = _load_yaml(REPO_ROOT / "mkdocs.yml")
     fences = str(config["markdown_extensions"])
