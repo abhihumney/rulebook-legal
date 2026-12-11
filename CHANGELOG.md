@@ -17,6 +17,19 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Rate limiting on expensive API starts (WC-35): review starts
+  (`/api/reviews/start` and `/api/reviews/upload`, one bucket) and
+  onboarding starts that stage files (`/api/onboarding/start` and
+  `/api/onboarding/complete`, one bucket) are limited in-process by
+  sliding window per client address as seen by the API
+  (`RULEBOOK_RATE_LIMIT_REVIEWS` default 60,
+  `RULEBOOK_RATE_LIMIT_ONBOARDING` default 10, per
+  `RULEBOOK_RATE_LIMIT_WINDOW_SECONDS` default 3600; 0 disables a
+  category). Over-limit requests get HTTP 429 with a plain-English
+  message (shown in the web UI error banner) and a `Retry-After`
+  header. This burst guard is separate from the daily spend budget
+  (HTTP 402 for reviews once exceeded); Drive watch keeps its own
+  poll-interval, per-cycle file cap, and spend cap guards.
 - Health endpoint and structured logging (WC-34): `GET /healthz`
   returns liveness only (`status` and `version`, no Playbook or
   database access), is exempt from the optional API key, and

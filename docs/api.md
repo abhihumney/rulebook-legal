@@ -22,6 +22,21 @@ do.
 > (default 25 MB per file) and `RULEBOOK_MAX_UPLOAD_FILES` (default 50
 > per multi-file request). Oversized requests return HTTP 413 with a
 > plain-English message.
+>
+> Expensive starts are rate limited in-process per client address as
+> seen by the API (WC-35): `RULEBOOK_RATE_LIMIT_REVIEWS` (default 60)
+> covers review starts (`/api/reviews/start` and
+> `/api/reviews/upload` share one bucket), and
+> `RULEBOOK_RATE_LIMIT_ONBOARDING` (default 10) covers onboarding
+> starts that stage files (`/api/onboarding/start` and
+> `/api/onboarding/complete` share one bucket), both inside
+> `RULEBOOK_RATE_LIMIT_WINDOW_SECONDS` (default 3600). A limit of 0
+> disables that category. Over-limit requests return HTTP 429 with a
+> plain-English message the web UI shows, plus a `Retry-After`
+> header. `X-Forwarded-For` is not trusted. The rate limit is
+> separate from the daily spend budget: reviews return HTTP 402
+> once the shared daily budget is exceeded (see
+> [Deployment](deployment.md)).
 
 ## Health
 
@@ -103,3 +118,8 @@ do.
   cycles log run/job/clause IDs and counts only. Contract text,
   payload content, real filenames, and secret values must never be
   logged; see [Privacy and security](PRIVACY_AND_SECURITY.md).
+- Rate-limit rejections (HTTP 429, WC-35) log the category and retry
+  delay only, never a client address or payload. Rejections do not
+  consume quota, and quota is only consumed once a request has
+  passed validation (and, for reviews, the daily budget check) and
+  expensive work is about to start.

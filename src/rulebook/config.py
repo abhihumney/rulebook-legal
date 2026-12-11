@@ -170,3 +170,27 @@ class RulebookSettings(BaseSettings):
         validation_alias="RULEBOOK_MAX_DOCX_ZIP_ENTRIES",
         gt=0,
     )
+
+    # In-process rate limits for expensive API endpoints (WC-35): a
+    # sliding window per client address as seen by the API, applied to
+    # review starts (async and sync) and to onboarding starts that stage
+    # files. A limit of 0 disables that category. These are burst and
+    # runaway-loop guards; the daily spend budget
+    # (RULEBOOK_DRIVE_MAX_SPEND_USD, topped up via /api/budget/add) is the
+    # separate spend guard. State is per-process, matching the
+    # single-instance design.
+    rate_limit_window_seconds: int = Field(
+        default=3600,
+        validation_alias="RULEBOOK_RATE_LIMIT_WINDOW_SECONDS",
+        gt=0,
+    )
+    rate_limit_reviews: int = Field(
+        default=60,
+        validation_alias="RULEBOOK_RATE_LIMIT_REVIEWS",
+        ge=0,
+    )
+    rate_limit_onboarding: int = Field(
+        default=10,
+        validation_alias="RULEBOOK_RATE_LIMIT_ONBOARDING",
+        ge=0,
+    )
