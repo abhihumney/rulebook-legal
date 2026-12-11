@@ -72,6 +72,11 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   compressed hosted MP4/WebM (release assets on `v0.2.0-beta`) linked
   from the README, with only a small poster frame kept in the repo;
   git history was not rewritten (WC-22).
+- Internal docs truthfulness: `docs/HANDOVER.md` rewritten as a
+  current-state doc on the public history (`bbb6b8c`, tag `v0.2.0-beta`)
+  with no pre-public hashes, `docs/IMPLEMENTATION_PLAN.md` kept as a
+  historical record under a pre-public-history banner, and the
+  `AGENTS.md` read-first order aligned to those roles (WC-24).
 
 ### Fixed
 
