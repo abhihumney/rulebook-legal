@@ -57,6 +57,7 @@ nav:
   - Word add-in: word-addin.md
   - Deployment: deployment.md
   - Compatibility: compatibility.md
+  - Accessibility: accessibility.md
   - Troubleshooting: troubleshooting.md
   - FAQ: faq.md
   - Releasing: RELEASING.md

@@ -96,6 +96,7 @@ def test_nav_covers_required_structure_and_files_exist() -> None:
         "word-addin.md",
         "deployment.md",
         "compatibility.md",
+        "accessibility.md",
         "troubleshooting.md",
         "faq.md",
         "RELEASING.md",
@@ -227,6 +228,7 @@ def test_new_docs_pages_have_no_em_dash_or_broken_relative_links() -> None:
         "word-addin.md",
         "deployment.md",
         "compatibility.md",
+        "accessibility.md",
         "troubleshooting.md",
         "faq.md",
     ]
@@ -347,6 +349,20 @@ def test_compatibility_page_matches_pinned_versions_and_honest_statuses() -> Non
     assert "Not supported" in _line("LibreOffice")
     assert "Not supported" in _line("Google Docs")
     assert "Not supported" in _line("PDF redlining output")
+
+
+def test_accessibility_page_states_target_scope_and_limits() -> None:
+    text = _page("accessibility.md")
+    for needle in (
+        "WCAG 2.1 level AA",
+        "axe-core",
+        "web/e2e/accessibility.spec.ts",
+        "Known limits",
+        "Office.js cannot run headless",
+    ):
+        assert needle in text, needle
+    home = _page("index.md")
+    assert "(accessibility.md)" in home
 
 
 def test_readme_links_the_docs_site() -> None:

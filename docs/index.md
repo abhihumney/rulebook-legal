@@ -40,6 +40,7 @@ demo image kept in the repo.
 | Sideload the Word add-in, or deploy it to a tenant | [Word add-in](word-addin.md) |
 | Host it for a team, honestly | [Deployment](deployment.md) |
 | Check Word, browser, and runtime versions before installing | [Compatibility](compatibility.md) |
+| Accessibility target, audited routes, and known limits | [Accessibility](accessibility.md) |
 | Word, Ollama, Drive, or cost problems | [Troubleshooting](troubleshooting.md) |
 
 ## Why Rulebook?

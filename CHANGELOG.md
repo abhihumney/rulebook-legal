@@ -17,6 +17,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Accessibility pass (WC-38): an axe-core Playwright spec
+  (`web/e2e/accessibility.spec.ts`, WCAG 2.1 AA tags) audits the five
+  web routes in the CI Web job (contrast fix for the muted text token,
+  a `[hidden]` display guard for onboarding steps, a visible focus
+  outline on the onboarding file-picker label, and an `h1` on the Word
+  taskpane), with the measured target and its limits published in
+  `docs/accessibility.md`.
 - Web formatting gate (WC-36a): Prettier at print-width 100
   (`cd web && pnpm run format:check`, fix with `pnpm run format`) and
   `eslint-config-prettier` in the ESLint flat config. The CI Web job

@@ -5,7 +5,7 @@
   --surface-subtle: #f7f5f0;
   --ink: #171717;
   --ink-secondary: #57534e;
-  --ink-muted: #78716c;
+  --ink-muted: #69645e;
   --border: #e6e2d8;
   --border-strong: #d0cabd;
 
@@ -84,6 +84,13 @@ a:hover {
 :focus-visible {
   outline: 2.5px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The hidden attribute must win over display utilities such as
+   .form-stack (display: flex), or hidden steps and tab panels stay
+   visible and exposed to assistive technology (WC-38). */
+[hidden] {
+  display: none !important;
 }
 
 /* Compact Top Bar (< 12% viewport height) */
@@ -732,6 +739,14 @@ legend {
 .dropzone.active {
   border-color: var(--navy);
   background: var(--accent-soft);
+}
+
+/* The onboarding file picker is visually hidden behind its button label,
+   so keyboard focus on the input would be clipped invisible. Outline
+   the label instead when the input receives focus (WC-38). */
+.dropzone input.visually-hidden:focus-visible + label.btn {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Banners */

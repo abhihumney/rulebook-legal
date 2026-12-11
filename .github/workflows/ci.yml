@@ -88,7 +88,7 @@ jobs:
         run: pnpm build
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
-      - name: Browser smoke test
+      - name: Browser smoke and accessibility tests
         run: pnpm run test:e2e
 
   docker:
