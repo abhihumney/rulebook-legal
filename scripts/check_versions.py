@@ -111,7 +111,10 @@ def _config_defaults() -> tuple[str, str, str, str, str, str, str]:
         sys.path.insert(0, str(src_dir))
     from rulebook.config import RulebookSettings
 
-    settings = RulebookSettings(_env_file=None)
+    # api_key is passed explicitly empty: the drift gate checks the shipped
+    # code default, and the value must never be read from the operator
+    # environment here (it would otherwise flow into mismatch messages).
+    settings = RulebookSettings(_env_file=None, api_key="")
     return (
         str(settings.reasoning_effort),
         str(settings.openrouter_max_tokens),
@@ -191,15 +194,19 @@ def check_versions(root: Path) -> list[str]:
             env_values.get("RULEBOOK_MAX_DOCX_ZIP_ENTRIES", "<missing>"),
             default_zip_entries,
         ),
-        (
-            ".env.example RULEBOOK_API_KEY",
-            env_values.get("RULEBOOK_API_KEY", "<missing>"),
-            default_api_key,
-        ),
     ]
     for location, actual, expected in env_checks:
         if actual != expected:
             mismatches.append(f"{location}: found {actual!r}, expected {expected!r}")
+    # The API key pair is compared without ever printing either value:
+    # mismatch output goes to CI and terminal logs, and the shipped
+    # default is empty, so a non-empty example value is drift to report
+    # by presence only.
+    if env_values.get("RULEBOOK_API_KEY", "<missing>") != default_api_key:
+        mismatches.append(
+            ".env.example RULEBOOK_API_KEY: does not match the config default"
+            " (values not printed; the shipped default is empty)"
+        )
     return mismatches
 
 
