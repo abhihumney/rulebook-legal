@@ -35,9 +35,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-_PEP440_RE = re.compile(
-    r"^(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?(?:\.post(\d+))?(?:\.dev(\d+))?$"
-)
+_PEP440_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:(a|b|rc)(\d+))?(?:\.post(\d+))?(?:\.dev(\d+))?$")
 _PRE_LABELS = {"a": "alpha", "b": "beta", "rc": "rc"}
 
 
@@ -47,9 +45,7 @@ def _parse_pep440(version: str) -> tuple[tuple[int, int, int], str | None, int]:
         raise ValueError(f"Unsupported PEP 440 version for derivation: {version!r}")
     major, minor, patch, pre_label, pre_num, post_num, dev_num = match.groups()
     if post_num is not None or dev_num is not None:
-        raise ValueError(
-            f"Unsupported PEP 440 version for derivation (post/dev): {version!r}"
-        )
+        raise ValueError(f"Unsupported PEP 440 version for derivation (post/dev): {version!r}")
     core = (int(major), int(minor), int(patch))
     return core, pre_label, int(pre_num) if pre_num is not None else 0
 
@@ -107,7 +103,7 @@ def _parse_env_example(root: Path) -> dict[str, str]:
     return values
 
 
-def _config_defaults() -> tuple[str, str, str, str]:
+def _config_defaults() -> tuple[str, str, str, str, str, str]:
     src_dir = REPO_ROOT / "src"
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
@@ -119,6 +115,8 @@ def _config_defaults() -> tuple[str, str, str, str]:
         str(settings.openrouter_max_tokens),
         str(settings.max_upload_bytes),
         str(settings.max_upload_files),
+        str(settings.max_docx_uncompressed_bytes),
+        str(settings.max_docx_zip_entries),
     )
 
 
@@ -150,9 +148,14 @@ def check_versions(root: Path) -> list[str]:
             mismatches.append(f"{location}: found {actual!r}, expected {expected!r}")
 
     env_values = _parse_env_example(root)
-    default_effort, default_tokens, default_upload_bytes, default_upload_files = (
-        _config_defaults()
-    )
+    (
+        default_effort,
+        default_tokens,
+        default_upload_bytes,
+        default_upload_files,
+        default_uncompressed_bytes,
+        default_zip_entries,
+    ) = _config_defaults()
     env_checks = [
         (
             ".env.example RULEBOOK_REASONING_EFFORT",
@@ -174,6 +177,16 @@ def check_versions(root: Path) -> list[str]:
             env_values.get("RULEBOOK_MAX_UPLOAD_FILES", "<missing>"),
             default_upload_files,
         ),
+        (
+            ".env.example RULEBOOK_MAX_DOCX_UNCOMPRESSED_BYTES",
+            env_values.get("RULEBOOK_MAX_DOCX_UNCOMPRESSED_BYTES", "<missing>"),
+            default_uncompressed_bytes,
+        ),
+        (
+            ".env.example RULEBOOK_MAX_DOCX_ZIP_ENTRIES",
+            env_values.get("RULEBOOK_MAX_DOCX_ZIP_ENTRIES", "<missing>"),
+            default_zip_entries,
+        ),
     ]
     for location, actual, expected in env_checks:
         if actual != expected:
@@ -190,9 +203,7 @@ def sync_versions(root: Path) -> list[str]:
     package_data = json.loads(package_path.read_text(encoding="utf-8"))
     if package_data.get("version") != to_npm_version(canonical):
         package_data["version"] = to_npm_version(canonical)
-        package_path.write_text(
-            json.dumps(package_data, indent=2) + "\n", encoding="utf-8"
-        )
+        package_path.write_text(json.dumps(package_data, indent=2) + "\n", encoding="utf-8")
         changed.append(str(package_path.relative_to(root)))
 
     manifest_path = root / "word-addin" / "manifest.xml"

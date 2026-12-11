@@ -86,6 +86,10 @@ def test_env_example_matches_config_defaults() -> None:
     assert env_values["RULEBOOK_OPENROUTER_MAX_TOKENS"] == str(settings.openrouter_max_tokens)
     assert env_values["RULEBOOK_MAX_UPLOAD_BYTES"] == str(settings.max_upload_bytes)
     assert env_values["RULEBOOK_MAX_UPLOAD_FILES"] == str(settings.max_upload_files)
+    assert env_values["RULEBOOK_MAX_DOCX_UNCOMPRESSED_BYTES"] == str(
+        settings.max_docx_uncompressed_bytes
+    )
+    assert env_values["RULEBOOK_MAX_DOCX_ZIP_ENTRIES"] == str(settings.max_docx_zip_entries)
 
 
 def test_new_playbook_defaults_to_package_version() -> None:

@@ -24,7 +24,15 @@ from rulebook.models import (
     ReviewRevisionRecord,
     SurgicalEdit,
 )
-from rulebook.ooxml.parser import W_NS, XML_SPACE, W, parse_docx
+from rulebook.ooxml.parser import (
+    W_NS,
+    XML_SPACE,
+    W,
+    check_zip_limits,
+    parse_docx,
+    parse_xml_bytes,
+    resolve_zip_limits,
+)
 
 CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -276,7 +284,7 @@ def _normalize_relationships_xml(raw: bytes | None) -> etree._Element:
     if raw is None:
         return etree.Element("Relationships", nsmap={None: REL_NS})
 
-    parsed = etree.fromstring(raw)
+    parsed = parse_xml_bytes(raw)
     children = [
         el
         for el in parsed
@@ -320,7 +328,7 @@ def _ensure_comments_infrastructure(
 ) -> tuple[etree._Element, etree._Element, etree._Element, etree._Element]:
     """Load or create word/comments.xml, [Content_Types].xml, document.xml.rels, and comments.xml.rels."""
     if "word/comments.xml" in zf_files:
-        comments_xml = etree.fromstring(zf_files["word/comments.xml"])
+        comments_xml = parse_xml_bytes(zf_files["word/comments.xml"])
         if "r" not in (comments_xml.nsmap or {}):
             merged_ns = {**(comments_xml.nsmap or {}), "w": W_NS, "r": R_NS}
             rebuilt = etree.Element(f"{W}comments", nsmap=merged_ns)
@@ -332,7 +340,7 @@ def _ensure_comments_infrastructure(
     else:
         comments_xml = etree.Element(f"{W}comments", nsmap={"w": W_NS, "r": R_NS})
 
-    ct_xml = etree.fromstring(zf_files["[Content_Types].xml"])
+    ct_xml = parse_xml_bytes(zf_files["[Content_Types].xml"])
     has_ct = False
     for el in ct_xml.findall(f"{{{CT_NS}}}Override"):
         part_name = el.attrib.get("PartName")
@@ -773,6 +781,8 @@ def apply_surgical_redlines(
     total_batches: int = 0,
     completed_batches: int = 0,
     failed_batches: list[FailedBatchNote] | None = None,
+    max_uncompressed_bytes: int | None = None,
+    max_zip_entries: int | None = None,
 ) -> ReviewManifest:
     """Apply SurgicalEdits to a .docx file as native OOXML Track Changes and comments."""
     input_docx = Path(input_docx)
@@ -781,10 +791,12 @@ def apply_surgical_redlines(
 
     date_iso = timestamp or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    limit_bytes, limit_entries = resolve_zip_limits(max_uncompressed_bytes, max_zip_entries)
     with zipfile.ZipFile(input_docx, "r") as zf:
+        check_zip_limits(zf.infolist(), limit_bytes, limit_entries)
         zf_files = {name: zf.read(name) for name in zf.namelist()}
 
-    doc_xml = etree.fromstring(zf_files["word/document.xml"])
+    doc_xml = parse_xml_bytes(zf_files["word/document.xml"])
     comments_xml, ct_xml, rels_xml, comments_rels_xml = _ensure_comments_infrastructure(zf_files)
 
     id_counter = _find_max_id(doc_xml, comments_xml)
@@ -800,7 +812,11 @@ def apply_surgical_redlines(
 
     p_elements = doc_xml.findall(f".//{W}body//{W}p")
     # Also map normalized accepted text for fallback matching if indices shifted.
-    parsed_before = parse_docx(input_docx)
+    parsed_before = parse_docx(
+        input_docx,
+        max_uncompressed_bytes=limit_bytes,
+        max_zip_entries=limit_entries,
+    )
     hash_to_idx = {p.text_hash: p.index for p in parsed_before.paragraphs if p.text_hash}
 
     records: list[ReviewRevisionRecord] = []

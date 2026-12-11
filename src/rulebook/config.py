@@ -137,3 +137,18 @@ class RulebookSettings(BaseSettings):
         validation_alias="RULEBOOK_MAX_UPLOAD_FILES",
         gt=0,
     )
+
+    # OOXML zip-bomb guards for .docx inputs (WC-17): total uncompressed
+    # size and entry count, checked from the zip central directory before
+    # any entry is read. The XML layer additionally refuses entity/DTD
+    # expansion (see ooxml/parser.py safe_xml_parser).
+    max_docx_uncompressed_bytes: int = Field(
+        default=100 * 1024 * 1024,
+        validation_alias="RULEBOOK_MAX_DOCX_UNCOMPRESSED_BYTES",
+        gt=0,
+    )
+    max_docx_zip_entries: int = Field(
+        default=1000,
+        validation_alias="RULEBOOK_MAX_DOCX_ZIP_ENTRIES",
+        gt=0,
+    )
