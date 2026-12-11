@@ -10,7 +10,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HOME=/home/rulebook \
     UV_CACHE_DIR=/home/rulebook/.cache/uv
 
-COPY pyproject.toml uv.lock README.md LICENSE ./
+COPY pyproject.toml uv.lock README.md PYPI_README.md LICENSE ./
 COPY src/ ./src/
 
 RUN uv sync --frozen --no-dev --extra web --extra drive \
