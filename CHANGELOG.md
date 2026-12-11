@@ -55,6 +55,12 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   advice, per-provider document destinations, local storage and
   deletion, no-auth localhost warning) linking to a new
   `docs/PRIVACY_AND_SECURITY.md` threat model (WC-23, ride-along WC-25).
+- Reproducible SEC EDGAR benchmark script (`scripts/eval_sec_msas.py`):
+  pins the three README exhibits by CIK, accession number, and URL,
+  converts the exhibit HTML to `.docx`, defaults to the $0 MockLLM smoke
+  path, gates live runs behind `--i-approve-spend`, asserts the four
+  universal invariants, and writes JSON plus Markdown reports with
+  `LLMUsage` costs (WC-26).
 
 ### Changed
 

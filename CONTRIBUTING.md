@@ -84,6 +84,7 @@ mock LLM client, so it spends no API credits.
 | Type checking | `uv run mypy src/rulebook` | On every Python change; runs in CI (WC-12) |
 | Version consistency | `uv run python scripts/check_versions.py` | On any change touching versions; CI fails on drift |
 | Dependency security audit | `uv export --frozen --all-extras --no-hashes --no-emit-project --format requirements-txt --output-file security-audit-requirements.txt`, then `uvx pip-audit@2.10.1 -r security-audit-requirements.txt --no-deps --disable-pip --format json --progress-spinner off --output pip-audit.json`, then `uv run python scripts/security_audit.py python pip-audit.json`; in `web/`, `pnpm audit --json > pnpm-audit.json`, then `uv run python scripts/security_audit.py web web/pnpm-audit.json` | On any dependency change (`pyproject.toml`, `uv.lock`, `web/package.json`, `web/pnpm-lock.yaml`); CI runs both audits weekly and on PRs and fails on critical findings (WC-18) |
+| SEC benchmark smoke ($0) | `uv run python scripts/eval_sec_msas.py --mock` | On changes to review or benchmark behavior; downloads the three pinned SEC exhibits and runs the MockLLM path with invariant checks (WC-26) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
@@ -105,7 +106,8 @@ are the default. For a small live spot-check, maintainers may approve
 `--max-clauses 6` (typically a cent or two), but the estimate and approval come
 before the run, not after. Published SEC benchmark costs in the README (about
 $0.10 to $0.15 per agreement) are maintainer-run results, not a contributor
-default.
+default. The SEC benchmark script enforces the same rule in code: its live
+mode exits with a cost estimate until `--i-approve-spend` is given (WC-26).
 
 ## 4. Code layout and style
 
