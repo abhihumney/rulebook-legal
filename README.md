@@ -99,6 +99,28 @@ docker compose up --build
 
 > **Security Note:** `docker-compose.yml` binds ports strictly to `127.0.0.1` (`3000`, `8000`, `3443`) because the FastAPI backend does not enforce built-in user authentication. If hosting for a team over a network, place Rulebook behind an authenticated HTTPS reverse proxy (SSO / VPN / Tailscale / Caddy / Nginx).
 
+> **Container users (WC-30):** both images run as non-root users (the API as
+> uid 10001, the web image as `node`), and base images are pinned by digest.
+> Fresh `rulebook_data` volumes are owned by the API user automatically. If
+> you upgrade a volume created by an older root-run image, hand it to the new
+> user once before starting the upgraded stack:
+>
+> ```bash
+> docker compose run --rm --user root api chown -R 10001:10001 /data
+> ```
+>
+> The Word proxy certificate volume now mounts at
+> `/home/node/.rulebook-word-certs` (pre-created `node`-owned in the image,
+> so fresh volumes work). A certificate volume created by an older root-run
+> image is root-owned, so hand it over the same way before first start, or
+> remove it (`docker volume rm <project>_rulebook_certs`) and let the proxy
+> regenerate its self-signed certificate:
+>
+> ```bash
+> docker compose run --rm --user root word-proxy \
+>   chown -R 1000:1000 /home/node/.rulebook-word-certs
+> ```
+
 ### Option B: Local Development (`uv` + `pnpm`)
 
 Requires **Python 3.12+**, [`uv`](https://docs.astral.sh/uv/), and **Node 22+ / `pnpm`**.

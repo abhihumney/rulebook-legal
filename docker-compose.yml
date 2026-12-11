@@ -46,7 +46,10 @@ services:
       - WORD_TARGET_HOST=web
       - WORD_TARGET_PORT=3000
     volumes:
-      - rulebook_certs:/root/.rulebook-word-certs
+      # The web image runs as the `node` user (WC-30), whose home is
+      # /home/node; the proxy writes its certs under $HOME (see
+      # web/scripts/word-https-proxy.mjs).
+      - rulebook_certs:/home/node/.rulebook-word-certs
     depends_on:
       - web
 

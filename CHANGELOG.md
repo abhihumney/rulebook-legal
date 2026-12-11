@@ -95,6 +95,11 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   with no pre-public hashes, `docs/IMPLEMENTATION_PLAN.md` kept as a
   historical record under a pre-public-history banner, and the
   `AGENTS.md` read-first order aligned to those roles (WC-24).
+- Container images pinned by digest and run as non-root users (API uid
+  10001 with a writable `/data` volume, web as `node`), with a
+  `web/.dockerignore` keeping host build artifacts out of the web image;
+  existing root-created data volumes need a one-time `chown` on upgrade
+  (WC-30).
 
 ### Fixed
 
