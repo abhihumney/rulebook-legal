@@ -216,3 +216,32 @@ Rulebook defaults to **OpenRouter with Zero Data Retention (`OPENROUTER_ZDR=true
 uv run pytest -v
 cd web && pnpm exec tsc --noEmit
 ```
+
+## Community, Contributing, and Recognition
+
+New contributors start with [`CONTRIBUTING.md`](CONTRIBUTING.md): the
+privacy boundary, the $0 gates, and PR expectations. Who reviews what is
+recorded in [`MAINTAINERS.md`](MAINTAINERS.md), including the monthly
+project-update cadence in GitHub Discussions (Announcements) and the
+groomed [`good first issue`](https://github.com/abhihumney/rulebook-legal/labels/good%20first%20issue)
+queue for newcomers.
+
+## Contributors
+
+Thanks to everyone who contributes to Rulebook. Recognition follows the
+[all-contributors specification](https://allcontributors.org/), with the
+machine-readable list in [`.all-contributorsrc`](.all-contributorsrc):
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/abhihumney"><img src="https://avatars.githubusercontent.com/u/215119530?v=4?s=100" width="100px;" alt="abhihumney"/><br /><sub><b>abhihumney</b></sub></a><br />Maintainer</td>
+    </tr>
+  </tbody>
+</table>
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+<!-- ALL-CONTRIBUTORS-LIST:END -->

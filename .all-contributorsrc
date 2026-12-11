@@ -1,0 +1,29 @@
+{
+  "files": [
+    "README.md"
+  ],
+  "imageSize": 100,
+  "commit": false,
+  "contributors": [
+    {
+      "login": "abhihumney",
+      "name": "abhihumney",
+      "avatar_url": "https://avatars.githubusercontent.com/u/215119530?v=4",
+      "profile": "https://github.com/abhihumney",
+      "contributions": [
+        "code",
+        "doc",
+        "infra",
+        "maintenance",
+        "review",
+        "security"
+      ]
+    }
+  ],
+  "contributorsPerLine": 7,
+  "projectName": "rulebook-legal",
+  "projectOwner": "abhihumney",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "skipCi": true
+}
