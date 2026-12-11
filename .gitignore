@@ -44,3 +44,5 @@ web/node_modules/
 web/.next/
 web/out/
 web/.env*.local
+web/test-results/
+web/playwright-report/

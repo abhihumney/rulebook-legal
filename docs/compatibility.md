@@ -27,12 +27,14 @@ Status words used in the tables:
 | Node.js | other versions | Untested | Only 22 is pinned in CI and Docker. The [Quickstart](quickstart.md) says "Node 22+", which is install guidance, not a verification claim |
 | pnpm | 11.24.0 | CI-verified | Pinned by `version: 11.24.0` in the Web CI job, with `pnpm install --frozen-lockfile` against `web/pnpm-lock.yaml` |
 | pnpm | other versions | Untested | No other pnpm version is pinned or run in CI |
-| Web build (Next.js, React, TypeScript) | As locked in `web/` | CI-verified (build only) | The Web job runs `tsc --noEmit` and `pnpm build`. That proves the code typechecks and builds; it does not render the app in a browser (see Browsers below) |
+| Web build (Next.js, React, TypeScript) | As locked in `web/` | CI-verified (build only) | The Web job runs `tsc --noEmit` and `pnpm build`. That proves the code typechecks and builds; rendering is covered separately by the browser smoke below |
 | Docker images | Backend `python:3.12-slim`, web `node:22-alpine`, pinned by digest | CI-verified (build only) | The Docker CI job builds both images on every change and pushes nothing. Digest pinning and the non-root runtime users are covered by `tests/test_container_images.py` |
 
-There is no browserslist config in `web/` and no frontend test suite
-yet, so nothing in this repo pins a browser rendering matrix. Frontend
-tests and a browser smoke test are tracked as WC-37.
+There is no browserslist config in `web/`, so nothing in this repo pins
+a browser rendering matrix beyond the one Chromium smoke spec in
+`web/e2e/` (WC-37): it renders the dashboard routes with the API mocked
+at the network layer. Frontend unit tests for the pure logic in
+`web/src/lib/` run under Vitest in the same CI job (WC-37).
 
 ## Word surfaces (taskpane)
 
@@ -40,7 +42,8 @@ The add-in is a Word taskpane app: the manifest in
 `word-addin/manifest.xml` declares a Word Document host and loads the
 `/word` page. Office.js cannot run headless easily, so no Word surface
 is CI-verified. Bridge logic is covered by Python-side unit tests
-(`tests/test_word_addin.py`) and the web typecheck and build, and a
+(`tests/test_word_addin.py`), the Vitest unit tests for the pure
+`wordBridge` helpers (WC-37), and the web typecheck and build, and a
 human must open one generated `.docx` and one sanitized `.docx` in
 Word before a deployment is trusted. That inspection gate is written
 on the [Word add-in](word-addin.md) page.
@@ -57,16 +60,17 @@ on the [Word add-in](word-addin.md) page.
 
 | Surface | Status | Notes |
 | :--- | :--- | :--- |
+| Chromium via Playwright (dashboard smoke routes) | CI-verified | The Web CI job installs Playwright Chromium and runs `web/e2e/smoke.spec.ts` against the production build with the API mocked: onboarding redirect on an empty database, synthetic sample upload with an estimate response, and playbook rule rendering (WC-37). This is the Playwright Chromium build, not a branded Google Chrome release |
 | Chrome (dashboard) | Documented mention, otherwise untested | Chrome is named only in the taskpane certificate-trust step (`word-addin/README.md` section 1). No Chrome version is pinned or tested in CI |
-| Edge, Firefox, Safari (dashboard) | Untested | No browser matrix exists in this repo. The Web CI job typechecks and builds the app but never renders it in a browser |
+| Edge, Firefox, Safari (dashboard) | Untested | No browser matrix exists in this repo beyond the Chromium smoke spec above |
 | Taskpane inside desktop Word (embedded webview) | Untested per Word build | Follows whichever Word surface row applies above. The webview engine and version are chosen by that Word install, not by this repo |
 | Mobile browsers and tablets | Untested | No mobile browser testing is recorded |
 
 Use a current desktop browser for the dashboard and report the browser
-and version with any UI bug. A browser smoke test that renders the
-dashboard in CI is tracked as WC-37, and an accessibility pass as
-WC-38; until those land, browser rows stay untested by design rather
-than by omission.
+and version with any UI bug. The Chromium smoke spec (WC-37) renders
+three dashboard flows in CI; an accessibility pass is tracked as
+WC-38. Every other browser row stays untested by design rather than
+by omission.
 
 ## Document formats and explicit non-goals
 
@@ -83,11 +87,11 @@ than by omission.
 ## How a row moves up
 
 A row becomes CI-verified only when CI actually runs that version: a
-new Python matrix leg, a Node or pnpm pin change, or the WC-37 browser
-smoke test. A Word row moves from documented or untested to verified
-only with a recorded human pass: one generated and one sanitized
-synthetic `.docx` opened in that Word surface, noted with the surface
-and version. Until then the honest label stays.
+new Python matrix leg, a Node or pnpm pin change, or a browser spec
+beyond the WC-37 Chromium smoke test. A Word row moves from documented
+or untested to verified only with a recorded human pass: one generated
+and one sanitized synthetic `.docx` opened in that Word surface, noted
+with the surface and version. Until then the honest label stays.
 
 When reporting a compatibility problem, include `rulebook --version`,
 the Python, Node, and pnpm versions, the Word surface (and build

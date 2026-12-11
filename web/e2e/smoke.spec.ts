@@ -1,0 +1,180 @@
+import path from "node:path";
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+// WC-37 browser smoke: the API is fully mocked at the browser network layer,
+// so this runs at $0 with no backend and no LLM calls. Office.js itself
+// cannot run headless; Word bridge logic is covered by the Vitest unit
+// tests in src/lib instead.
+const SAMPLE_DOCX = path.resolve(
+  __dirname,
+  "../../examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx",
+);
+const SAMPLE_NAME = path.basename(SAMPLE_DOCX);
+
+const BUDGET = {
+  today_spend_usd: 0,
+  base_daily_budget_usd: 5,
+  bonus_usd: 0,
+  daily_budget_usd: 5,
+  remaining_usd: 5,
+  exceeded: false,
+  unlimited: false,
+};
+
+function overview(emptyDb: boolean) {
+  return {
+    playbook: {
+      name: "Synthetic Playbook",
+      version: "0.2.0b1",
+      our_role: "vendor",
+      updated_at: "2026-12-11T00:00:00Z",
+      rule_count: emptyDb ? 0 : 1,
+      locked_count: 0,
+      playbook_path: "playbook.yaml",
+    },
+    onboarding: {
+      completed: !emptyDb,
+      tier: emptyDb ? "none" : "profile_only",
+      company_legal_name: emptyDb ? "" : "Synthetic Co",
+      legal_notice_email: emptyDb ? "" : "legal@example.com",
+      uploaded_docs_count: 0,
+    },
+    templates_count: 0,
+    reviews_count: 0,
+    prs: { total: 0, pending: 0, auto_accepted: 0, approved: 0, dismissed: 0 },
+    budget: BUDGET,
+    drive: { last_sync_at: "", inbox_items: 0 },
+    llm: { provider: "mock", model: "mock-model", triage_model: "" },
+  };
+}
+
+const ONBOARDING_PROFILE = {
+  configured: false,
+  profile: {
+    company_legal_name: "",
+    our_role: "vendor",
+    legal_notice_email: "",
+    preferred_governing_law: "Delaware",
+    acceptable_venues: ["California", "New York"],
+    exclude_un_cisg: true,
+    liability_cap: "1x 12-month fees",
+    super_cap: "2x 12-month fees (max $1M) for security/indemnity",
+    insurance_cgl_limit: "$1M per occurrence / $2M aggregate",
+    insurance_cyber_eo_limit: "$5M Cyber & Tech E&O",
+    payment_terms_preferred: "Net 30",
+    payment_terms_fallback: "Net 60",
+    billing_cadence: "Annual in advance",
+    security_certifications: ["SOC 2 Type II"],
+    no_llm_training_on_customer_data: true,
+    retain_anonymized_telemetry: true,
+    sla_uptime: "99.9%",
+    support_response_standard: "4 business hours",
+    support_response_paid: "1 hour (Paid Platinum)",
+    sla_credit_cap: "10%-25% of monthly subscription fees",
+    onboarding_completed: false,
+    onboarding_tier: "none",
+    uploaded_docs_count: 0,
+    updated_at: "",
+  },
+  docs: [],
+  playbook_rule_count: 0,
+};
+
+const PLAYBOOK_RULE = {
+  clause_id: "limitation_of_liability",
+  title: "Limitation of Liability",
+  our_role: "vendor",
+  lock_state: "approved",
+  favorable_direction: "A cap above the standard position is already favorable.",
+  preferred_position: "Cap aggregate liability at fees paid in the prior 12 months.",
+  standard_language: "In no event shall aggregate liability exceed fees paid.",
+  acceptable_range: [],
+  walk_away_red_lines: ["Uncapped general liability"],
+  surgical_exemplars: [],
+  precedents: [],
+};
+
+async function mockApi(page: Page, emptyDb: boolean): Promise<void> {
+  await page.route("**/api/**", async (route: Route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    const method = route.request().method();
+    const fulfill = (body: unknown, status = 200) =>
+      route.fulfill({
+        status,
+        contentType: "application/json",
+        body: JSON.stringify(body),
+      });
+
+    if (pathname === "/api/overview" && method === "GET") return fulfill(overview(emptyDb));
+    if (pathname === "/api/reviews" && method === "GET") return fulfill([]);
+    if (pathname === "/api/onboarding/profile" && method === "GET") {
+      return fulfill(ONBOARDING_PROFILE);
+    }
+    if (pathname === "/api/reviews/estimate" && method === "POST") {
+      return fulfill({
+        filename: SAMPLE_NAME,
+        customer_ready_filename: "Sample_Customer_Ready.docx",
+        deal_value: 250000,
+        detected_paper_type: "customer_paper",
+        matched_template: "",
+        template_similarity: 0,
+        paragraph_count: 42,
+        estimated_clauses: 12,
+        estimated_calls: 3,
+        estimated_cost_usd: 0.123,
+        budget: BUDGET,
+      });
+    }
+    if (pathname === "/api/playbook" && method === "GET") {
+      return fulfill({
+        version: "0.2.0b1",
+        name: "Synthetic Playbook",
+        our_role: "vendor",
+        updated_at: "2026-12-11T00:00:00Z",
+        rules: [PLAYBOOK_RULE],
+      });
+    }
+    if (pathname === "/api/templates" && method === "GET") return fulfill([]);
+    return fulfill({ detail: `No Playwright mock for ${method} ${pathname}` }, 404);
+  });
+}
+
+test("redirects to onboarding on an empty database", async ({ page }) => {
+  await mockApi(page, true);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(
+    page.getByRole("heading", { name: "5-Minute Rulebook Setup" }),
+  ).toBeVisible();
+});
+
+test("uploads the synthetic sample and the estimate endpoint responds", async ({ page }) => {
+  await mockApi(page, false);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Review a contract" })).toBeVisible();
+
+  await page.locator('input[name="file"]').setInputFiles(SAMPLE_DOCX);
+  await expect(page.getByText(`Ready: ${SAMPLE_NAME}`)).toBeVisible();
+
+  await page.getByRole("button", { name: "Preview Cost & Start Review" }).click();
+
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Ready to review this contract?");
+  await expect(dialog).toContainText("~$0.123");
+  await expect(dialog).toContainText("Clauses to Check");
+});
+
+test("renders playbook rules on the playbook page", async ({ page }) => {
+  await mockApi(page, false);
+  await page.goto("/playbook");
+
+  await expect(page.getByRole("heading", { name: "Synthetic Playbook" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Limitation of Liability/ })).toBeVisible();
+  // The hidden Add Policy dialog carries the same label; the first match is
+  // the selected rule's editor.
+  await expect(page.getByLabel("Our Standard Position").first()).toHaveValue(
+    "Cap aggregate liability at fees paid in the prior 12 months.",
+  );
+  await expect(page.getByText("Uncapped general liability")).toBeVisible();
+});

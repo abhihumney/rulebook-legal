@@ -78,10 +78,16 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm run lint
+      - name: Unit tests
+        run: pnpm run test
       - name: Type check
         run: pnpm exec tsc --noEmit
       - name: Build
         run: pnpm build
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: pnpm run test:e2e
 
   docker:
     name: Docker

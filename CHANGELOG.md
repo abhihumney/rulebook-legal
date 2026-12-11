@@ -17,6 +17,16 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Frontend tests and browser smoke test (WC-37): Vitest unit tests for
+  the pure web logic (`web/src/lib/wordDiff.ts`, the `wordBridge.ts`
+  helpers, `format.ts`, and the `api.ts` client helpers) run as
+  `cd web && pnpm run test`, and one Playwright Chromium smoke spec
+  (`web/e2e/smoke.spec.ts`) renders the dashboard with the API mocked
+  at the network layer (onboarding redirect on an empty database,
+  synthetic-sample upload with a responding estimate endpoint, and
+  playbook rule rendering), so CI stays $0 and LLM-free. Both run in
+  the CI Web job; Office.js behavior stays unit-tested plus the
+  human Word inspection gate.
 - Web lint gate (WC-36): `cd web && pnpm run lint` now runs ESLint 9
   with the flat config in `web/eslint.config.mjs`
   (`next/core-web-vitals` plus `next/typescript`; `eslint-config-next`
