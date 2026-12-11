@@ -261,10 +261,12 @@ These need the repository owner's GitHub account or an external
 account, so they stay manual even after WC-21:
 
 - Uploading manual assets outside the automated set (for example
-  the demo asset on the grandfathered `v0.2.0-beta` Release page,
-  backfilled under WC-21) and confirming the page renders
-  correctly. The release page itself is created by the workflow on
-  a tag push.
+  the demo video on the grandfathered `v0.2.0-beta` Release page:
+  `demo.mp4` and `demo.webm` hosted there under WC-22, replacing the
+  `demo.gif` backfilled under WC-21; only the poster frame is kept
+  in the repo) and confirming the page renders correctly. The
+  release page itself is created by the workflow on a tag push.
+  Re-recording or re-encoding that demo is tracked as WC-28.
 - Confirming GHCR package visibility the first time images are
   pushed. The image names are decided in WC-21:
   `ghcr.io/<owner>/rulebook` and `ghcr.io/<owner>/rulebook-web`,

@@ -5,10 +5,12 @@ Licensed under **Apache-2.0**.
 
 Rulebook turns a legal team's historical negotiation folders (*Initial Draft -> Redline Rounds -> Final Executed*) into a transparent, Git-versioned **Living Playbook**, performs **surgical native `.docx` Track Changes** inside Microsoft Word or the Web Dashboard, and closes the learning loop directly from your lawyers' real edits.
 
-> **60-Second Walkthrough (`docs/demo.gif`)**  
+> **60-Second Walkthrough (hosted video)**  
 > *5-Minute Onboarding -> Fortune 500 SEC MSA Review (`$0.10/MSA`) -> Microsoft Word Add-in & In-Word Learning -> Smart Playbook Updates (`Seen >= 3` Auto-Accept + Undo) -> Living Playbook.*
 >
-> ![Rulebook 60-second demo](docs/demo.gif)
+> [![Rulebook 60-second demo: Smart Playbook Updates cards in the web dashboard](docs/demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
+>
+> [Watch the demo (MP4)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4) or [watch the WebM version](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.webm). The video is hosted as a release asset instead of a large file in the repo tree; the poster frame above is the only demo image kept in the repo.
 
 ---
 
