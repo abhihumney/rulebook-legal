@@ -17,6 +17,16 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Community cadence (WC-46): `MAINTAINERS.md` names the sole maintainer,
+  review responsibilities per area, and how the team grows (handle row,
+  `CODEOWNERS`, branch-protection revisit, announcement); monthly
+  project updates are formalized in the Discussions Announcements
+  category (after every release per `docs/RELEASING.md`, and monthly
+  otherwise, template in `MAINTAINERS.md`), the `good first issue` queue
+  is groomed monthly to stay small and $0, and contributors are
+  recognized in a README Contributors section driven by the new
+  `.all-contributorsrc` (bot optional). Guarded by
+  `tests/test_community_cadence.py`.
 - Coverage ratchet (WC-45): the CI total coverage floor rises from 80%
   to 85% on Python 3.12 and 3.13, and per-file floors join it through
   `scripts/check_coverage.py` against the JSON coverage report (CLI

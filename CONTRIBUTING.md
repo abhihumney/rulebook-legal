@@ -213,3 +213,23 @@ Do not attach real contracts, real playbooks, logs containing contract text,
 or API keys. For a suspected security problem, do not open a public issue with
 exploit details or hostile files; contact the maintainers privately through
 GitHub first and ask for a private reporting channel.
+
+## 7. Community cadence and recognition
+
+- `MAINTAINERS.md` names who reviews what (today a sole maintainer),
+  how a second maintainer would be added, and the contact routes. No
+  personal email is published; use issues, Discussions, or private
+  security reporting per `SECURITY.md`.
+- Project updates are posted at least monthly, and after every release,
+  in the GitHub Discussions Announcements category. The suggested
+  template and the monthly grooming checklist are in `MAINTAINERS.md`
+  under Community cadence, and the release-post step is part of
+  `docs/RELEASING.md` section 6.
+- Newcomers start with issues labelled `good first issue`. The queue is
+  groomed monthly so every labelled issue stays small, $0, and scoped;
+  issues that grow past that lose the label and link the tracked item in
+  `docs/WORLD_CLASS_PLAN.md` instead.
+- Contributors are recognized in the Contributors section of
+  `README.md`, driven by `.all-contributorsrc` (all-contributors bot is
+  optional; manual PRs that update the config and the README table
+  together are equally welcome).

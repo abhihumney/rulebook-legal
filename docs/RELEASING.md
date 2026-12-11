@@ -334,8 +334,14 @@ not apply. Keep the known-limitations list honest for this release.
   upload happens once per candidate version.
 - `SECURITY.md` supported versions and the Session Log now name
   this release (steps 5 and 12).
-- Optional but customary: a short Discussions announcement (the
-  monthly cadence is formalized in WC-46).
+- Monthly community cadence (WC-46): post a short update in the
+  Discussions Announcements category
+  (`https://github.com/abhihumney/rulebook-legal/discussions`)
+  summarizing this release from its changelog section. If no release
+  ships in a calendar month, post the monthly update anyway (work merged
+  since the last post, groomed `good first issue` items, and how to
+  help). The template and the grooming checklist live in
+  `MAINTAINERS.md` under Community cadence.
 
 ## 7. Steps that cannot be automated (maintainer login required)
 
