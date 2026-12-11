@@ -46,6 +46,11 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   entries by default (WC-17).
 - Repository metadata, topics, Discussions, and a custom social
   preview image (WC-09).
+- Automated release workflow (WC-21): a version tag push builds the
+  wheel and sdist with `uv build`, attaches SHA-256 checksums, pushes
+  both Docker images to GHCR, and creates the GitHub Release from the
+  changelog section via `scripts/release_notes.py`; manual runs are
+  dry runs that upload artifacts without publishing.
 
 ### Changed
 
@@ -85,8 +90,8 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
 Package version `0.2.0b0`, web version `0.2.0-beta.0`, Word manifest
 version `0.2.0.0`. Tagged as `v0.2.0-beta` (the existing tag omits the
 trailing `.0`; see `docs/RELEASING.md`). This is the first public
-tag. No GitHub Release page existed for it at the time this changelog
-was written; creating one is tracked as WC-21.
+tag. Its GitHub Release page is published under WC-21 (see the
+Session Log in `docs/WORLD_CLASS_PLAN.md`).
 
 ### Added
 

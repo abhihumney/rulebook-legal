@@ -1,0 +1,122 @@
+name: Release
+
+# WC-21: publishing happens only on a version tag push. A manual
+# workflow_dispatch run is always a dry run: it validates the tag derived
+# from pyproject.toml, builds the wheel/sdist and checksums, builds both
+# Docker images, and uploads them as workflow artifacts without pushing
+# to GHCR or creating a GitHub Release. Use it to verify this workflow
+# from any branch before tagging (see docs/RELEASING.md).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # GHCR image names (WC-21 decision, see Decision Log): the owner can
+  # override either by setting the RULEBOOK_GHCR_* repository variables.
+  GHCR_BACKEND_IMAGE: ${{ vars.RULEBOOK_GHCR_BACKEND_IMAGE || format('ghcr.io/{0}/rulebook', github.repository_owner) }}
+  GHCR_WEB_IMAGE: ${{ vars.RULEBOOK_GHCR_WEB_IMAGE || format('ghcr.io/{0}/rulebook-web', github.repository_owner) }}
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the GitHub Release and upload assets
+      packages: write # push images to GHCR
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          python-version: "3.12"
+      - name: Validate tag and generate release notes (WC-21)
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$(uv run python scripts/release_notes.py --expected-tag)"
+          else
+            TAG="$REF_NAME"
+          fi
+          uv run python scripts/release_notes.py --tag "$TAG" --out release-notes.md \
+            | tee version.env
+          cat version.env >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Build wheel and sdist with uv
+        run: uv build
+      - name: Compute checksums
+        run: |
+          cd dist
+          sha256sum ./*.whl ./*.tar.gz > checksums-sha256.txt
+          cat checksums-sha256.txt
+      - name: Log in to GHCR
+        if: github.event_name == 'push'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build Docker images
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          PEP440: ${{ steps.version.outputs.pep440 }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          BACKEND_TAGS=(-t "$GHCR_BACKEND_IMAGE:$TAG" -t "$GHCR_BACKEND_IMAGE:$PEP440")
+          WEB_TAGS=(-t "$GHCR_WEB_IMAGE:$TAG" -t "$GHCR_WEB_IMAGE:$PEP440")
+          if [ "$PRERELEASE" = "false" ]; then
+            BACKEND_TAGS+=(-t "$GHCR_BACKEND_IMAGE:latest")
+            WEB_TAGS+=(-t "$GHCR_WEB_IMAGE:latest")
+          fi
+          docker build "${BACKEND_TAGS[@]}" .
+          docker build "${WEB_TAGS[@]}" -f web/Dockerfile web
+      - name: Push Docker images to GHCR
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          PEP440: ${{ steps.version.outputs.pep440 }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          docker push "$GHCR_BACKEND_IMAGE:$TAG"
+          docker push "$GHCR_BACKEND_IMAGE:$PEP440"
+          docker push "$GHCR_WEB_IMAGE:$TAG"
+          docker push "$GHCR_WEB_IMAGE:$PEP440"
+          if [ "$PRERELEASE" = "false" ]; then
+            docker push "$GHCR_BACKEND_IMAGE:latest"
+            docker push "$GHCR_WEB_IMAGE:latest"
+          fi
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-artifacts-${{ github.run_id }}
+          path: |
+            dist/
+            release-notes.md
+          if-no-files-found: error
+      - name: Create GitHub Release and upload assets
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          ASSETS=(dist/*.whl dist/*.tar.gz dist/checksums-sha256.txt)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            ARGS=("$TAG" "${ASSETS[@]}" --title "Rulebook $TAG" --notes-file release-notes.md)
+            if [ "$PRERELEASE" = "true" ]; then
+              ARGS+=(--prerelease)
+            fi
+            gh release create "${ARGS[@]}"
+          fi
