@@ -8,6 +8,7 @@ import os
 import re
 import sqlite3
 import tempfile
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -62,6 +63,183 @@ def save_playbook(playbook: Playbook, path: str | Path) -> Path:
     return path
 
 
+SCHEMA_VERSION = 1
+"""Current SQLite schema version written by this build (WC-44, ADR-0009)."""
+
+SchemaMigration = Callable[[sqlite3.Connection], None]
+
+_BASELINE_SCHEMA_STATEMENTS: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS precedents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        clause_id TEXT NOT NULL,
+        deal_id TEXT NOT NULL,
+        section TEXT DEFAULT '',
+        clause_heading TEXT DEFAULT '',
+        date TEXT DEFAULT '',
+        source_file TEXT DEFAULT '',
+        deal_tier TEXT DEFAULT 'standard',
+        outcome TEXT DEFAULT 'held_preferred',
+        summary TEXT DEFAULT '',
+        quote TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE VIRTUAL TABLE IF NOT EXISTS precedents_fts USING fts5(
+        clause_id,
+        deal_id,
+        quote,
+        content='precedents',
+        content_rowid='id'
+    )
+    """,
+    """
+    CREATE TRIGGER IF NOT EXISTS precedents_ai AFTER INSERT ON precedents BEGIN
+        INSERT INTO precedents_fts(rowid, clause_id, deal_id, quote)
+        VALUES (new.id, new.clause_id, new.deal_id, new.quote);
+    END
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS review_runs (
+        run_id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        source_docx TEXT NOT NULL,
+        output_docx TEXT NOT NULL,
+        manifest_json TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS feedback_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        deal_name TEXT NOT NULL,
+        deal_value REAL,
+        rule_id TEXT NOT NULL,
+        paragraph_index INTEGER NOT NULL,
+        classification TEXT NOT NULL,
+        ai_target_span TEXT DEFAULT '',
+        ai_replacement_span TEXT DEFAULT '',
+        lawyer_final_text TEXT DEFAULT '',
+        run_id TEXT DEFAULT '',
+        content_hash TEXT DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS playbook_prs (
+        pr_id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        status TEXT NOT NULL,
+        rule_id TEXT NOT NULL,
+        theme TEXT DEFAULT '',
+        change_type TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        proposed_patch_json TEXT NOT NULL,
+        supporting_deals_json TEXT NOT NULL,
+        evidence_count INTEGER NOT NULL,
+        dismiss_reason TEXT DEFAULT '',
+        auto_accepted INTEGER DEFAULT 0,
+        applied_at TEXT DEFAULT '',
+        revert_meta_json TEXT DEFAULT '{}'
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS templates (
+        template_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        agreement_type TEXT DEFAULT 'B2B SaaS Agreement',
+        our_role TEXT DEFAULT 'vendor',
+        source_path TEXT DEFAULT '',
+        created_at TEXT NOT NULL,
+        profile_json TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS drive_sync_items (
+        file_id TEXT PRIMARY KEY,
+        folder_role TEXT NOT NULL,
+        name TEXT NOT NULL,
+        relative_path TEXT DEFAULT '',
+        web_view_link TEXT DEFAULT '',
+        modified_time TEXT DEFAULT '',
+        md5_checksum TEXT DEFAULT '',
+        local_path TEXT DEFAULT '',
+        status TEXT DEFAULT 'synced',
+        linked_id TEXT DEFAULT '',
+        meta_json TEXT DEFAULT '{}',
+        updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS drive_sync_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS company_profile (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        profile_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS onboarding_docs (
+        doc_id TEXT PRIMARY KEY,
+        filename TEXT NOT NULL,
+        doc_kind TEXT NOT NULL DEFAULT 'deal',
+        local_path TEXT DEFAULT '',
+        deal_name TEXT DEFAULT '',
+        parsed_date TEXT DEFAULT '',
+        clause_count INTEGER DEFAULT 0,
+        tracked_changes INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+    )
+    """,
+)
+
+
+def _table_columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {str(r[1]) for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def _add_column_if_missing(
+    conn: sqlite3.Connection, table: str, column: str, definition: str
+) -> None:
+    # Table, column, and definition are internal migration constants, never
+    # caller input; SQLite cannot bind identifiers as query parameters.
+    if column not in _table_columns(conn, table):
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def _migrate_to_v1(conn: sqlite3.Connection) -> None:
+    """Baseline schema (WC-44): every current table plus legacy columns.
+
+    Idempotent by construction (`CREATE TABLE IF NOT EXISTS` plus guarded
+    column additions), so it serves fresh databases and legacy pre-versioning
+    databases that lack the columns added after their tables were created.
+    """
+    for statement in _BASELINE_SCHEMA_STATEMENTS:
+        conn.execute(statement)
+    _add_column_if_missing(conn, "playbook_prs", "theme", "TEXT DEFAULT ''")
+    _add_column_if_missing(conn, "playbook_prs", "auto_accepted", "INTEGER DEFAULT 0")
+    _add_column_if_missing(conn, "playbook_prs", "applied_at", "TEXT DEFAULT ''")
+    _add_column_if_missing(conn, "playbook_prs", "revert_meta_json", "TEXT DEFAULT '{}'")
+    _add_column_if_missing(conn, "feedback_items", "run_id", "TEXT DEFAULT ''")
+    _add_column_if_missing(conn, "feedback_items", "content_hash", "TEXT DEFAULT ''")
+    _add_column_if_missing(conn, "precedents", "clause_heading", "TEXT DEFAULT ''")
+    _add_column_if_missing(conn, "precedents", "source_file", "TEXT DEFAULT ''")
+    _add_column_if_missing(conn, "precedents", "summary", "TEXT DEFAULT ''")
+
+
+# Append-only registry (ADR-0009): never edit a migration after it ships;
+# add the next version, bump SCHEMA_VERSION, and test it against an
+# old-version fixture.
+_MIGRATIONS: tuple[tuple[int, str, SchemaMigration], ...] = (
+    (1, "baseline schema, versioned", _migrate_to_v1),
+)
+
+
 class RulebookDB:
     """Local SQLite + FTS5 store for precedents, review manifests, feedback, and Playbook PRs."""
 
@@ -75,151 +253,80 @@ class RulebookDB:
     def close(self) -> None:
         self.conn.close()
 
+    @property
+    def schema_version(self) -> int:
+        """The recorded SQLite schema version (0 only before the first migration)."""
+        row = self.conn.execute(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+        ).fetchone()
+        return int(row[0]) if row else 0
+
     def _init_schema(self) -> None:
-        cur = self.conn.cursor()
-        cur.executescript(
+        self._migrate_schema()
+
+    def _migrate_schema(self) -> None:
+        """Apply pending versioned migrations in order (WC-44, ADR-0009).
+
+        The ``schema_migrations`` table is the source of truth, mirrored to
+        ``PRAGMA user_version`` inside the same transaction as each migration.
+        A database without the table is a legacy (version 0) database. A
+        database stamped newer than this build supports is rejected before
+        any migration runs, so an older binary never rewrites a newer schema.
+        """
+        reported_row = self.conn.execute("PRAGMA user_version").fetchone()
+        reported = int(reported_row[0]) if reported_row else 0
+        if reported > SCHEMA_VERSION:
+            raise RuntimeError(
+                f"Database schema version {reported} is newer than this build "
+                f"supports ({SCHEMA_VERSION}); upgrade Rulebook to open this database."
+            )
+        self.conn.execute(
             """
-            CREATE TABLE IF NOT EXISTS precedents (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                clause_id TEXT NOT NULL,
-                deal_id TEXT NOT NULL,
-                section TEXT DEFAULT '',
-                clause_heading TEXT DEFAULT '',
-                date TEXT DEFAULT '',
-                source_file TEXT DEFAULT '',
-                deal_tier TEXT DEFAULT 'standard',
-                outcome TEXT DEFAULT 'held_preferred',
-                summary TEXT DEFAULT '',
-                quote TEXT NOT NULL
-            );
-
-            CREATE VIRTUAL TABLE IF NOT EXISTS precedents_fts USING fts5(
-                clause_id,
-                deal_id,
-                quote,
-                content='precedents',
-                content_rowid='id'
-            );
-
-            CREATE TRIGGER IF NOT EXISTS precedents_ai AFTER INSERT ON precedents BEGIN
-                INSERT INTO precedents_fts(rowid, clause_id, deal_id, quote)
-                VALUES (new.id, new.clause_id, new.deal_id, new.quote);
-            END;
-
-            CREATE TABLE IF NOT EXISTS review_runs (
-                run_id TEXT PRIMARY KEY,
-                created_at TEXT NOT NULL,
-                source_docx TEXT NOT NULL,
-                output_docx TEXT NOT NULL,
-                manifest_json TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS feedback_items (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                deal_name TEXT NOT NULL,
-                deal_value REAL,
-                rule_id TEXT NOT NULL,
-                paragraph_index INTEGER NOT NULL,
-                classification TEXT NOT NULL,
-                ai_target_span TEXT DEFAULT '',
-                ai_replacement_span TEXT DEFAULT '',
-                lawyer_final_text TEXT DEFAULT '',
-                run_id TEXT DEFAULT '',
-                content_hash TEXT DEFAULT '',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS playbook_prs (
-                pr_id TEXT PRIMARY KEY,
-                created_at TEXT NOT NULL,
-                status TEXT NOT NULL,
-                rule_id TEXT NOT NULL,
-                theme TEXT DEFAULT '',
-                change_type TEXT NOT NULL,
-                summary TEXT NOT NULL,
-                proposed_patch_json TEXT NOT NULL,
-                supporting_deals_json TEXT NOT NULL,
-                evidence_count INTEGER NOT NULL,
-                dismiss_reason TEXT DEFAULT '',
-                auto_accepted INTEGER DEFAULT 0,
-                applied_at TEXT DEFAULT '',
-                revert_meta_json TEXT DEFAULT '{}'
-            );
-
-            CREATE TABLE IF NOT EXISTS templates (
-                template_id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                agreement_type TEXT DEFAULT 'B2B SaaS Agreement',
-                our_role TEXT DEFAULT 'vendor',
-                source_path TEXT DEFAULT '',
-                created_at TEXT NOT NULL,
-                profile_json TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS drive_sync_items (
-                file_id TEXT PRIMARY KEY,
-                folder_role TEXT NOT NULL,
-                name TEXT NOT NULL,
-                relative_path TEXT DEFAULT '',
-                web_view_link TEXT DEFAULT '',
-                modified_time TEXT DEFAULT '',
-                md5_checksum TEXT DEFAULT '',
-                local_path TEXT DEFAULT '',
-                status TEXT DEFAULT 'synced',
-                linked_id TEXT DEFAULT '',
-                meta_json TEXT DEFAULT '{}',
-                updated_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS drive_sync_meta (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS company_profile (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                profile_json TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS onboarding_docs (
-                doc_id TEXT PRIMARY KEY,
-                filename TEXT NOT NULL,
-                doc_kind TEXT NOT NULL DEFAULT 'deal',
-                local_path TEXT DEFAULT '',
-                deal_name TEXT DEFAULT '',
-                parsed_date TEXT DEFAULT '',
-                clause_count INTEGER DEFAULT 0,
-                tracked_changes INTEGER DEFAULT 0,
-                created_at TEXT NOT NULL
-            );
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                description TEXT NOT NULL DEFAULT '',
+                applied_at TEXT NOT NULL
+            )
             """
         )
-        pr_cols = {r["name"] for r in cur.execute("PRAGMA table_info(playbook_prs)").fetchall()}
-        if "theme" not in pr_cols:
-            cur.execute("ALTER TABLE playbook_prs ADD COLUMN theme TEXT DEFAULT ''")
-        if "auto_accepted" not in pr_cols:
-            cur.execute("ALTER TABLE playbook_prs ADD COLUMN auto_accepted INTEGER DEFAULT 0")
-        if "applied_at" not in pr_cols:
-            cur.execute("ALTER TABLE playbook_prs ADD COLUMN applied_at TEXT DEFAULT ''")
-        if "revert_meta_json" not in pr_cols:
-            cur.execute("ALTER TABLE playbook_prs ADD COLUMN revert_meta_json TEXT DEFAULT '{}'")
-
-        fb_cols = {r["name"] for r in cur.execute("PRAGMA table_info(feedback_items)").fetchall()}
-        if "run_id" not in fb_cols:
-            cur.execute("ALTER TABLE feedback_items ADD COLUMN run_id TEXT DEFAULT ''")
-        if "content_hash" not in fb_cols:
-            cur.execute("ALTER TABLE feedback_items ADD COLUMN content_hash TEXT DEFAULT ''")
-
-        prec_cols = {r["name"] for r in cur.execute("PRAGMA table_info(precedents)").fetchall()}
-        if "clause_heading" not in prec_cols:
-            cur.execute("ALTER TABLE precedents ADD COLUMN clause_heading TEXT DEFAULT ''")
-        if "source_file" not in prec_cols:
-            cur.execute("ALTER TABLE precedents ADD COLUMN source_file TEXT DEFAULT ''")
-        if "summary" not in prec_cols:
-            cur.execute("ALTER TABLE precedents ADD COLUMN summary TEXT DEFAULT ''")
         self.conn.commit()
+        applied = {
+            int(r[0]) for r in self.conn.execute("SELECT version FROM schema_migrations").fetchall()
+        }
+        highest_applied = max(applied, default=0)
+        if highest_applied > SCHEMA_VERSION:
+            raise RuntimeError(
+                f"Database schema version {highest_applied} is newer than this build "
+                f"supports ({SCHEMA_VERSION}); upgrade Rulebook to open this database."
+            )
+        versions = [version for version, _, _ in _MIGRATIONS]
+        if versions != list(range(1, SCHEMA_VERSION + 1)):
+            raise RuntimeError(
+                "Schema migration registry is out of sync with SCHEMA_VERSION "
+                f"({versions} vs {SCHEMA_VERSION})."
+            )
+        for version, description, migrate in _MIGRATIONS:
+            if version in applied:
+                continue
+            applied_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            try:
+                if not self.conn.in_transaction:
+                    self.conn.execute("BEGIN")
+                migrate(self.conn)
+                self.conn.execute(
+                    "INSERT INTO schema_migrations (version, description, applied_at) "
+                    "VALUES (?, ?, ?)",
+                    (version, description, applied_at),
+                )
+                self.conn.execute(f"PRAGMA user_version = {version}")
+                self.conn.commit()
+            except Exception:
+                self.conn.rollback()
+                raise
+            applied.add(version)
+        if reported != SCHEMA_VERSION:
+            self.conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            self.conn.commit()
 
     def index_playbook_precedents(self, playbook: Playbook) -> int:
         """Rebuild the FTS5 precedent index from a Living Playbook."""

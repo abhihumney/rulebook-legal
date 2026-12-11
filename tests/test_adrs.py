@@ -82,6 +82,13 @@ ADRS = {
         "WC-44",
         "multi-instance",
     ),
+    "0009-versioned-sqlite-schema-migrations.md": (
+        "ADR-0009",
+        "SCHEMA_VERSION",
+        "schema_migrations",
+        "user_version",
+        "WC-44",
+    ),
 }
 
 
@@ -149,6 +156,32 @@ def test_sqlite_adr_matches_the_store_schema() -> None:
         assert table in _adr("0001-sqlite-store-and-scaling-ceiling.md"), table
     assert "USING fts5" in store
     assert "os.replace" in store
+
+
+def test_migration_adr_matches_the_store_implementation() -> None:
+    store = (REPO_ROOT / "src/rulebook/playbook/store.py").read_text(encoding="utf-8")
+    text = _adr("0009-versioned-sqlite-schema-migrations.md")
+    for needle in (
+        "SCHEMA_VERSION = 1",
+        "_MIGRATIONS",
+        "schema_migrations",
+        "PRAGMA user_version",
+        "_migrate_to_v1",
+        "_add_column_if_missing",
+        "def schema_version",
+    ):
+        assert needle in store, needle
+    for needle in (
+        "SCHEMA_VERSION",
+        "_MIGRATIONS",
+        "schema_migrations",
+        "PRAGMA user_version",
+        "_add_column_if_missing",
+        "schema_version",
+    ):
+        assert needle in text, needle
+    for needle in ("transaction", "newer than", "legacy"):
+        assert needle in text, needle
 
 
 def test_jobs_and_lock_adrs_match_api_context() -> None:

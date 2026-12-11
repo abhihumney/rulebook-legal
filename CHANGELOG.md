@@ -17,6 +17,17 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Versioned SQLite schema migrations (WC-44): `RulebookDB` now records
+  the schema version in a `schema_migrations` table (mirrored to
+  `PRAGMA user_version`) and applies ordered, transactional migrations
+  on open. Migration 1 is an idempotent baseline, so fresh databases
+  and legacy pre-versioning files (missing later columns or tables)
+  migrate in place with rows preserved; a database stamped newer than
+  the build supports is refused with a plain-English error. The
+  mechanism and the append-only rules for future migrations are
+  recorded in ADR-0009; the Postgres/multi-instance trigger from
+  ADR-0008 is unchanged and no Postgres support is built. Guarded by
+  `tests/test_db_schema_migrations.py`.
 - Architecture decision records (WC-43): `docs/adr/` records the
   hard-to-reverse choices with context, consequences, alternatives,
   and revisit triggers: SQLite and its scaling ceiling (ADR-0001),

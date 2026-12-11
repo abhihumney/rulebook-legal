@@ -4,6 +4,7 @@
 - Date: 2026-12-11
 - Related: [ADR-0002](0002-in-memory-review-jobs.md),
   [ADR-0008](0008-database-future-and-postgres-trigger.md),
+  [ADR-0009](0009-versioned-sqlite-schema-migrations.md),
   [Architecture](../architecture.md), [Deployment](../deployment.md)
 
 ## Context
@@ -18,10 +19,12 @@ deployment, and the CLI and the API open the same database file.
 tables (`precedents`, `review_runs`, `feedback_items`, `playbook_prs`,
 `templates`, `drive_sync_items`, `drive_sync_meta`, `company_profile`,
 `onboarding_docs`) plus an FTS5 full-text index over precedent quotes.
-The store is sqlite3 from the standard library. There is no schema
-version table yet; schema evolution so far is additive (`CREATE TABLE
-IF NOT EXISTS` plus guarded `ALTER TABLE` column additions in
-`_init_schema`).
+The store is sqlite3 from the standard library. Schema evolution was
+additive (`CREATE TABLE IF NOT EXISTS` plus guarded `ALTER TABLE`
+column additions in `_init_schema`) until WC-44 added a version table
+and ordered migrations, recorded in
+[ADR-0009](0009-versioned-sqlite-schema-migrations.md); the baseline
+migration reuses that additive shape, so legacy files migrate in place.
 
 ## Decision
 
@@ -46,9 +49,10 @@ no network database, and no hosted database in this shape.
 - Concurrent writers are bounded by the process-local mechanisms in
   ADR-0002 and ADR-0003, not by the database. A second API replica
   against the same file is not a supported shape.
-- Schema changes must stay conservative until WC-44 lands versioned
-  migrations (ADR-0008): additive changes only, because an old database
-  file must keep opening in a new build.
+- Schema changes follow the versioned migration registry (ADR-0009,
+  WC-44): an old database file keeps opening in a new build because its
+  migrations run on open, and a file stamped newer than the build is
+  refused rather than rewritten.
 
 ## Alternatives considered
 

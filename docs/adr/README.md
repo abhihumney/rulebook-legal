@@ -35,6 +35,7 @@ these records are the durable summary that plan points at.
 | [ADR-0006](0006-privacy-boundary-local-corpora.md) | Real contract corpora never enter this repo; local data stays local | Accepted |
 | [ADR-0007](0007-shared-api-key-authentication.md) | Optional single shared API key first; SSO and OIDC later | Accepted |
 | [ADR-0008](0008-database-future-and-postgres-trigger.md) | Stay on SQLite now; named triggers open the Postgres decision (WC-44) | Accepted |
+| [ADR-0009](0009-versioned-sqlite-schema-migrations.md) | Schema changes are ordered, transactional migrations recorded in a version table | Accepted |
 
 ## Related records
 

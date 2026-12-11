@@ -106,8 +106,12 @@ ceiling until the tracked changes land.
 - **Single-instance SQLite.** All state (precedents, manifests,
   feedback, PRs, templates, Drive items) lives in one local SQLite
   file (`runs/rulebook.db` by default). There is no multi-instance
-  write sharing and no hosted database. The migration path is
-  tracked as WC-44.
+  write sharing and no hosted database. The schema is versioned
+  (a `schema_migrations` table plus ordered, transactional migrations
+  in `src/rulebook/playbook/store.py`, ADR-0009); opening a database
+  migrates it in place, and a file stamped newer than the build is
+  refused. The multi-instance/Postgres path stays gated on the
+  ADR-0008 triggers.
 - **In-memory job registry.** Review jobs started through the API
   are tracked in a plain `jobs` dict on `ApiContext`
   (`src/rulebook/api/context.py`). Restarting the API process loses

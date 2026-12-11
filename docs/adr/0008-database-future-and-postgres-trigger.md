@@ -5,6 +5,7 @@
 - Related: [ADR-0001](0001-sqlite-store-and-scaling-ceiling.md),
   [ADR-0002](0002-in-memory-review-jobs.md),
   [ADR-0003](0003-thread-locked-playbook-writes.md),
+  [ADR-0009](0009-versioned-sqlite-schema-migrations.md),
   [Deployment](../deployment.md)
 
 ## Context
@@ -16,8 +17,10 @@ that ceiling. WC-44 asks for two things now: schema versioning on the
 SQLite store (a version table, migration functions, and tests that
 migrate an old-version fixture), and a decided, documented trigger
 for Postgres without building it prematurely. As of this record the
-schema versioning half is WC-44 implementation work, still pending;
-this ADR decides the trigger side.
+schema versioning half was WC-44 implementation work, still pending;
+this ADR decides the trigger side. WC-44 has since landed (see
+[ADR-0009](0009-versioned-sqlite-schema-migrations.md)); this ADR's
+trigger decision is unchanged.
 
 ## Decision
 
