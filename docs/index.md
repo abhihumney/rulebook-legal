@@ -39,6 +39,7 @@ demo image kept in the repo.
 | Watch Google Drive workflow folders | [Google Drive sync](google-drive.md) |
 | Sideload the Word add-in, or deploy it to a tenant | [Word add-in](word-addin.md) |
 | Host it for a team, honestly | [Deployment](deployment.md) |
+| Check Word, browser, and runtime versions before installing | [Compatibility](compatibility.md) |
 | Word, Ollama, Drive, or cost problems | [Troubleshooting](troubleshooting.md) |
 
 ## Why Rulebook?

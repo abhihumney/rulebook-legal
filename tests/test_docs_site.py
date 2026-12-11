@@ -95,6 +95,7 @@ def test_nav_covers_required_structure_and_files_exist() -> None:
         "google-drive.md",
         "word-addin.md",
         "deployment.md",
+        "compatibility.md",
         "troubleshooting.md",
         "faq.md",
         "RELEASING.md",
@@ -225,6 +226,7 @@ def test_new_docs_pages_have_no_em_dash_or_broken_relative_links() -> None:
         "google-drive.md",
         "word-addin.md",
         "deployment.md",
+        "compatibility.md",
         "troubleshooting.md",
         "faq.md",
     ]
@@ -292,6 +294,59 @@ def test_architecture_page_covers_surfaces_core_outputs_and_limits() -> None:
     config = _load_yaml(REPO_ROOT / "mkdocs.yml")
     fences = str(config["markdown_extensions"])
     assert "mermaid" in fences
+
+
+def test_compatibility_page_matches_pinned_versions_and_honest_statuses() -> None:
+    text = _page("compatibility.md")
+    # Every surface named on WC-32b is covered.
+    for needle in (
+        "Word for the Web",
+        "Word for Mac",
+        "Microsoft 365",
+        "Office 2021",
+        "Office 2024",
+        "Chrome",
+        "Edge, Firefox, Safari",
+        "Python",
+        "3.12",
+        "3.13",
+        "Node.js",
+        "pnpm",
+        "LibreOffice",
+        "Google Docs",
+        "PDF redlining output",
+    ):
+        assert needle in text, needle
+    # The pinned runtime versions agree with the sources of truth.
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["project"]["requires-python"] == ">=3.12"
+    workflow = _load_yaml(REPO_ROOT / ".github" / "workflows" / "ci.yml")
+    jobs = workflow["jobs"]
+    matrix = jobs["python"]["strategy"]["matrix"]["python-version"]
+    assert matrix == ["3.12", "3.13"]
+    for version in matrix:
+        assert version in text, version
+    web_steps = jobs["web"]["steps"]
+    pnpm_pin = next(
+        step["with"]["version"] for step in web_steps if "pnpm/action-setup" in step.get("uses", "")
+    )
+    node_pin = next(
+        step["with"]["node-version"] for step in web_steps if "setup-node" in step.get("uses", "")
+    )
+    assert pnpm_pin in text
+    assert f"Node.js | {node_pin} |" in text
+    # Honest status taxonomy: untested rows never imply support.
+    for status in ("CI-verified", "Documented path", "Untested", "Not supported"):
+        assert status in text, status
+
+    def _line(fragment: str) -> str:
+        return next(line for line in text.splitlines() if fragment in line)
+
+    assert "Untested" in _line("Office 2021")
+    assert "Untested" in _line("Edge, Firefox, Safari")
+    assert "Not supported" in _line("LibreOffice")
+    assert "Not supported" in _line("Google Docs")
+    assert "Not supported" in _line("PDF redlining output")
 
 
 def test_readme_links_the_docs_site() -> None:

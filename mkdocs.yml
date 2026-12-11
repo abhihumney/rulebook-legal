@@ -56,6 +56,7 @@ nav:
   - Google Drive sync: google-drive.md
   - Word add-in: word-addin.md
   - Deployment: deployment.md
+  - Compatibility: compatibility.md
   - Troubleshooting: troubleshooting.md
   - FAQ: faq.md
   - Releasing: RELEASING.md
