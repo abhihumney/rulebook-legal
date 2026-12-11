@@ -17,6 +17,18 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Coverage ratchet (WC-45): the CI total coverage floor rises from 80%
+  to 85% on Python 3.12 and 3.13, and per-file floors join it through
+  `scripts/check_coverage.py` against the JSON coverage report (CLI
+  surface `cli.py` plus `commands/` at 85%, `review/benchmark.py` at
+  80%, `llm/client.py` at 85%). The live LLM adapters are now covered
+  by recorded provider-fixture tests (`tests/test_llm_client.py`, output
+  replayed through an httpx mock transport at $0 with synthetic keys
+  only): request shapes including the OpenRouter ZDR restriction,
+  response parsing for all five providers, retry behavior, and usage
+  and cost accounting. `llm/client.py` coverage rises from 69% (209 of
+  303 statements) to 99% (301 of 303). Guarded by
+  `tests/test_coverage_ratchet.py`.
 - Versioned SQLite schema migrations (WC-44): `RulebookDB` now records
   the schema version in a `schema_migrations` table (mirrored to
   `PRAGMA user_version`) and applies ordered, transactional migrations

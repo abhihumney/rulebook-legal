@@ -207,7 +207,8 @@ Run these locally and let CI repeat them. Record actual outputs
 not count.
 
 ```bash
-uv run pytest -q --cov=src/rulebook --cov-report=term --cov-fail-under=80
+uv run pytest -q --cov=src/rulebook --cov-report=term --cov-report=json:.coverage.json --cov-fail-under=85
+uv run python scripts/check_coverage.py
 uv run ruff check src tests
 uv run ruff format --check src tests
 uv run mypy src/rulebook
@@ -219,8 +220,10 @@ docker build -t rulebook-web:ci -f web/Dockerfile web
 
 Notes:
 
-- The coverage floor is 80% total (WC-15); do not lower it for a
-  release.
+- The coverage floors are 85% total plus per-file floors for the CLI
+  surface (85%), `review/benchmark.py` (80%), and `llm/client.py` (85%),
+  enforced by `scripts/check_coverage.py` (WC-45); do not lower them
+  for a release.
 - Do not run `pnpm build` while `pnpm dev` is on port 3000, and
   delete `web/tsconfig.tsbuildinfo` if `tsc --noEmit` leaves it.
 - If dependencies changed since the last release, also run the
