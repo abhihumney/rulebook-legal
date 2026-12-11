@@ -90,6 +90,14 @@ controls that machine, its `.env` file, or its backups.
   by digest and run as non-root users (API uid 10001 with a writable `/data`
   volume, web as `node`); `web/.dockerignore` keeps host `node_modules` and
   `.next` output out of the web build context.
+- **Liveness endpoint and structured logs (WC-34).** `GET /healthz`
+  returns status and version only, opens no database or Playbook,
+  and is exempt from the API key because it exposes no data; the
+  Compose healthcheck polls it instead of `/api/overview`. Logs are
+  JSON lines carrying run/job/clause IDs and counts only
+  (`RULEBOOK_LOG_LEVEL`); contract text, payload content, real
+  filenames, and secret values must never be logged (the pull
+  request template repeats the rule for reviewers).
 
 ## Known gaps
 
@@ -113,10 +121,10 @@ controls that machine, its `.env` file, or its backups.
 - **Single-instance design.** The store is one SQLite file and review jobs
   are tracked in memory by the API process. This suits a local or small
   private deployment, not a multi-instance hosted service.
-- **Logs are not a contract store, and must stay that way.** Contract text
-  must never be written to logs. Structured logging with run IDs is planned
-  under WC-34; until then, treat any log output as sensitive operational
-  data and review it before sharing.
+- **Logs are operational data; keep them that way.** Structured logs
+  (WC-34) carry run/job/clause IDs, counts, and error types only, and
+  contract text must never be written to them. Even so, treat log
+  output as sensitive operational data and review it before sharing.
 - **Deletion is manual.** There is no single in-app purge for all local
   data. Stop the backend, then delete the Playbook YAML, the SQLite file
   (plus any `-wal`/`-shm` sidecars), the uploads folder, and any Drive
@@ -127,6 +135,5 @@ controls that machine, its `.env` file, or its backups.
 ## Updating this page
 
 Update this document whenever the controls or gaps above change,
-especially when WC-34 (health endpoint and structured logging) or
-WC-35 (rate limiting) land, or when WC-53 wires the WC-33 API key
+especially when WC-35 (rate limiting) lands, or when WC-53 wires the WC-33 API key
 through the shipped web and Compose stack.

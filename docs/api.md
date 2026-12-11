@@ -13,13 +13,21 @@ do.
 > keys return HTTP 401 with a plain-English message. Unset or blank
 > disables the check (the local default). It is one shared secret, not
 > per-user authentication, and the schema-only `/docs` and
-> `/openapi.json` pages are not covered by it. Keep the API on
+> `/openapi.json` pages are not covered by it. `GET /healthz` is also
+> exempt (WC-34): it returns liveness only, carries no data, and must
+> answer container healthchecks that present no key. Keep the API on
 > localhost or a private network, or behind an authenticated HTTPS
 > reverse proxy, either way. See [Deployment](deployment.md).
 > Uploads are capped while streaming: `RULEBOOK_MAX_UPLOAD_BYTES`
 > (default 25 MB per file) and `RULEBOOK_MAX_UPLOAD_FILES` (default 50
 > per multi-file request). Oversized requests return HTTP 413 with a
 > plain-English message.
+
+## Health
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /healthz` | Liveness only (WC-34): `{"status": "ok", "version": ...}` with no Playbook, database, or disk access. The Compose healthcheck polls it. Exempt from the API key because it exposes no data |
 
 ## Overview and budget
 
@@ -90,6 +98,8 @@ do.
 - Playbook mutations are thread-locked in the server and CLI so a
   dashboard edit, a PR approval, and a Drive cycle cannot interleave
   writes to `playbook.yaml`.
-- There is no `/healthz` endpoint yet; a dedicated liveness endpoint
-  and structured logging are tracked as WC-34. Container healthchecks
-  currently use `/api/overview`.
+- Logs are structured JSON lines on stderr (WC-34,
+  `RULEBOOK_LOG_LEVEL`): review jobs, redline batches, and Drive
+  cycles log run/job/clause IDs and counts only. Contract text,
+  payload content, real filenames, and secret values must never be
+  logged; see [Privacy and security](PRIVACY_AND_SECURITY.md).

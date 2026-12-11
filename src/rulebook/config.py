@@ -75,6 +75,14 @@ class RulebookSettings(BaseSettings):
         validation_alias="RULEBOOK_API_KEY",
     )
 
+    # Structured logging verbosity (WC-34): JSON lines on stderr from
+    # the API, review pipeline, and Drive sync. Records carry run/job
+    # IDs and counts only, never contract text (see logging_config.py).
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
+        default="INFO",
+        validation_alias="RULEBOOK_LOG_LEVEL",
+    )
+
     agent_author: str = Field(
         default="Rulebook AI",
         validation_alias="RULEBOOK_AGENT_AUTHOR",

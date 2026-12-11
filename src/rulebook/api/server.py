@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import secrets
@@ -49,6 +50,7 @@ from rulebook.llm.client import (
     create_triage_llm_client,
     estimate_cost_usd,
 )
+from rulebook.logging_config import bind_correlation, configure_logging
 from rulebook.models import (
     CompanyProfile,
     FallbackBand,
@@ -80,6 +82,8 @@ from rulebook.review.redline_agent import (
 )
 
 _URL_RE = re.compile(r"https?://[^\s<>)\]]+")
+
+logger = logging.getLogger(__name__)
 
 
 class AddBudgetRequest(BaseModel):
@@ -464,6 +468,10 @@ def create_app(
     uploads_root = Path(uploads_dir)
     uploads_root.mkdir(parents=True, exist_ok=True)
     cfg = settings or RulebookSettings()
+    # Structured JSON logging (WC-34): one handler on the root logger,
+    # run/job IDs bound per request thread below. Idempotent across
+    # create_app calls (for example in tests).
+    configure_logging(cfg.log_level)
 
     @contextmanager
     def _open_db() -> Iterator[RulebookDB]:
@@ -492,6 +500,11 @@ def create_app(
         a plain-English 401. The comparison is constant-time and neither
         the configured nor a supplied key is ever logged or echoed.
         """
+        # Liveness probes carry no credentials and expose no data
+        # (WC-34), so /healthz is exempt: the Compose healthcheck must
+        # pass while a key is configured (WC-53 wires the shipped stack).
+        if request.url.path == "/healthz":
+            return
         expected = cfg.api_key.get_secret_value().strip()
         if not expected:
             return
@@ -542,6 +555,16 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @api.get("/healthz")
+    def healthz() -> dict[str, str]:
+        """Liveness only (WC-34): no playbook, database, or disk access.
+
+        Cheap enough for the Compose healthcheck to poll every few
+        seconds, and exempt from the shared API key because the
+        response carries no data (see ``_require_api_key``).
+        """
+        return {"status": "ok", "version": __version__}
 
     @api.get("/api/overview")
     def get_overview() -> dict[str, Any]:
@@ -934,6 +957,13 @@ def create_app(
                 "error": "",
             }
 
+        # Counts and IDs only (WC-34): the uploaded filename can carry
+        # real deal or party names and must never reach the logs.
+        logger.info(
+            "review job started",
+            extra={"job_id": job_id, "event": "review_job_started"},
+        )
+
         def _on_progress(pct: int, stage: str) -> None:
             with jobs_lock:
                 job = jobs.get(job_id)
@@ -978,7 +1008,7 @@ def create_app(
                     live_edit_count=len(merged),
                 )
 
-        def _worker() -> None:
+        def _worker_body() -> None:
             try:
                 detail = _run_review_pipeline(
                     playbook,
@@ -1027,6 +1057,17 @@ def create_app(
                     jobs[job_id]["completed_at"] = _utc_now()
                     jobs[job_id]["run_id"] = str(detail.get("run_id", ""))
                     jobs[job_id]["detail"] = detail
+                logger.info(
+                    "review job incomplete" if is_incomplete else "review job completed",
+                    extra={
+                        "job_id": job_id,
+                        "run_id": str(detail.get("run_id", "")),
+                        "event": "review_job_completed",
+                        "status": "incomplete" if is_incomplete else "completed",
+                        "edit_count": edit_cnt,
+                        "failed_batches": int(detail.get("failed_batch_count") or 0),
+                    },
+                )
             except Exception as exc:  # noqa: BLE001 - job thread must record the failure in job state instead of propagating
                 with jobs_lock:
                     cur_pct = int(jobs[job_id].get("progress_pct", 0))
@@ -1040,6 +1081,20 @@ def create_app(
                     )
                     jobs[job_id]["completed_at"] = _utc_now()
                     jobs[job_id]["error"] = str(exc)
+                # Error type only (WC-34): exception text can embed
+                # provider or prompt fragments and stays out of logs.
+                logger.warning(
+                    "review job failed",
+                    extra={
+                        "job_id": job_id,
+                        "event": "review_job_failed",
+                        "error_type": type(exc).__name__,
+                    },
+                )
+
+        def _worker() -> None:
+            with bind_correlation(job_id=job_id):
+                _worker_body()
 
         thread = threading.Thread(target=_worker, daemon=True)
         thread.start()
@@ -1195,6 +1250,15 @@ def create_app(
                     playbook_path=pb_path if pb_path.exists() or playbook.rules else None,
                     threshold=cfg.pr_auto_accept_threshold,
                 )
+            logger.info(
+                "lawyer feedback processed",
+                extra={
+                    "run_id": run_id,
+                    "event": "feedback_processed",
+                    "feedback_count": len(items),
+                    "prs_generated": len(prs),
+                },
+            )
             return {
                 "run_id": run_id,
                 "feedback_count": len(items),
@@ -1232,6 +1296,15 @@ def create_app(
                     playbook_path=pb_path if pb_path.exists() or playbook.rules else None,
                     threshold=cfg.pr_auto_accept_threshold,
                 )
+            logger.info(
+                "word feedback captured",
+                extra={
+                    "run_id": run_id,
+                    "event": "word_feedback_captured",
+                    "feedback_count": len(items),
+                    "prs_generated": len(prs),
+                },
+            )
             return {
                 "run_id": run_id,
                 "captured_count": len(items),
@@ -1759,6 +1832,11 @@ def create_app(
                 "error": "",
             }
 
+        logger.info(
+            "onboarding job started",
+            extra={"job_id": job_id, "event": "onboarding_job_started"},
+        )
+
         def _on_progress(pct: int, stage: str) -> None:
             with jobs_lock:
                 job = jobs.get(job_id)
@@ -1768,7 +1846,7 @@ def create_app(
                 if stage:
                     job["stage"] = stage
 
-        def _worker() -> None:
+        def _worker_body() -> None:
             try:
                 res = _run_onboarding_pipeline(
                     profile,
@@ -1784,12 +1862,28 @@ def create_app(
                     jobs[job_id]["progress_pct"] = 100
                     jobs[job_id]["completed_at"] = _utc_now()
                     jobs[job_id]["result"] = res
+                logger.info(
+                    "onboarding job completed",
+                    extra={"job_id": job_id, "event": "onboarding_job_completed"},
+                )
             except Exception as exc:  # noqa: BLE001 - job thread must record the failure in job state instead of propagating
                 with jobs_lock:
                     jobs[job_id]["status"] = "failed"
                     jobs[job_id]["stage"] = "Failed"
                     jobs[job_id]["completed_at"] = _utc_now()
                     jobs[job_id]["error"] = str(exc)
+                logger.warning(
+                    "onboarding job failed",
+                    extra={
+                        "job_id": job_id,
+                        "event": "onboarding_job_failed",
+                        "error_type": type(exc).__name__,
+                    },
+                )
+
+        def _worker() -> None:
+            with bind_correlation(job_id=job_id):
+                _worker_body()
 
         threading.Thread(target=_worker, daemon=True).start()
         return {

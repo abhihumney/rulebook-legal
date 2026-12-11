@@ -17,6 +17,14 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Health endpoint and structured logging (WC-34): `GET /healthz`
+  returns liveness only (`status` and `version`, no Playbook or
+  database access), is exempt from the optional API key, and
+  replaces `/api/overview` in the Compose healthcheck. The API,
+  review batches, and Drive sync emit structured JSON logs
+  (`RULEBOOK_LOG_LEVEL`, default `INFO`) with run/job/clause IDs and
+  counts only, never contract text, payload content, real
+  filenames, or secret values.
 - Optional shared API key (WC-33): set `RULEBOOK_API_KEY` on the server
   and every `/api/*` request must present it as an `X-API-Key` or
   `Authorization: Bearer` header (HTTP 401 otherwise). Unset or blank

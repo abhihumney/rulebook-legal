@@ -95,7 +95,10 @@ Known limitations that are not, by themselves, vulnerabilities:
   key as an `X-API-Key` or `Authorization: Bearer` header; unset, the
   API has no authentication at all. The key is one shared secret, not
   per-user authentication or SSO, and FastAPI's schema-only `/docs`
-  and `/openapi.json` pages are not covered by it. Even with a key set,
+  and `/openapi.json` pages are not covered by it. The liveness-only
+  `GET /healthz` endpoint is likewise exempt (WC-34): it returns
+  status and version, touches no data, and exists so container
+  healthchecks work with a key set. Even with a key set,
   keep the API on localhost or a private network (for example
   `127.0.0.1` in Docker Compose, or a VPN) or behind a TLS-terminating
   authenticated reverse proxy, and do not expose it directly to the

@@ -93,6 +93,7 @@ def test_env_example_matches_config_defaults() -> None:
     assert env_values["RULEBOOK_MAX_DOCX_ZIP_ENTRIES"] == str(settings.max_docx_zip_entries)
     default_key = RulebookSettings(_env_file=None, api_key="")
     assert env_values["RULEBOOK_API_KEY"] == default_key.api_key.get_secret_value()
+    assert env_values["RULEBOOK_LOG_LEVEL"] == settings.log_level
 
 
 def test_api_key_drift_mismatch_does_not_print_values(tmp_path: Path) -> None:

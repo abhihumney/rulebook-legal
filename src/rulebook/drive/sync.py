@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from collections.abc import Callable
@@ -38,6 +39,8 @@ from rulebook.playbook.pr_engine import maybe_auto_accept_prs
 from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
 from rulebook.review.feedback import analyze_feedback
 from rulebook.review.redline_agent import review_document
+
+logger = logging.getLogger(__name__)
 
 # Possessive separator quantifiers keep the engine from repartitioning
 # separator runs in a crafted filename (WC-14 CodeQL py/redos x2). The
@@ -355,6 +358,12 @@ class DriveSyncEngine:
             completed_at=started_at,
             dry_run=dry_run,
             folders=folders,
+        )
+        # Counts and flags only (WC-34): Drive filenames can carry real
+        # deal or party names and must never reach the logs.
+        logger.info(
+            "drive sync started",
+            extra={"event": "drive_sync_started", "dry_run": dry_run},
         )
 
         playbook = self._load_or_init_playbook(our_role=our_role)
@@ -985,6 +994,24 @@ class DriveSyncEngine:
         report.completed_at = completed_at
         if not dry_run:
             self.db.set_sync_meta("last_sync_at", completed_at)
+        logger.info(
+            "drive sync completed",
+            extra={
+                "event": "drive_sync_completed",
+                "dry_run": dry_run,
+                "templates_synced": report.templates_synced,
+                "templates_removed": report.templates_removed,
+                "precedents_synced": report.precedents_synced,
+                "precedents_mined": len(report.precedents_mined_deals),
+                "precedent_links_updated": report.precedent_links_updated,
+                "inbox_reviewed": report.inbox_reviewed,
+                "ready_uploaded": report.ready_uploaded,
+                "feedback_processed": report.feedback_processed,
+                "prs_generated": report.prs_generated,
+                "estimated_spend_usd": report.estimated_spend_usd,
+                "error_count": len(report.errors),
+            },
+        )
         return report
 
     def watch(
@@ -1003,6 +1030,10 @@ class DriveSyncEngine:
                 cycle += 1
                 report = self.sync_once(**sync_kwargs)
                 reports.append(report)
+                logger.info(
+                    "drive watch cycle completed",
+                    extra={"event": "drive_watch_cycle", "cycle": cycle},
+                )
                 if on_cycle is not None:
                     on_cycle(cycle, report)
                 if max_cycles is not None and cycle >= max_cycles:
