@@ -12,7 +12,7 @@ Before making changes in this repo, ALWAYS read:
 - Confidential test agreements live **outside** this Git repo (`../Legal Agreements/`).
 - All local outputs (`.env`, `runs/`, `data/`, `private/`, `*.db`, `*.local.yaml`) are strictly `.gitignore`d - never stage or commit them.
 - `tests/` and `examples/` must ONLY use anonymized synthetic fixtures.
-- **Pre-Launch Security Reminder:** Rotate the dev `OPENROUTER_API_KEY` on OpenRouter before Milestone 6 public release (keep a spend cap on dev keys).
+- **Dev key status:** The dev `OPENROUTER_API_KEY` used before public promotion was rotated, and dev keys must keep a spend cap on OpenRouter (rotation recorded under WC-19 in `docs/WORLD_CLASS_PLAN.md`; no key material or cap value belongs in this repo).
 
 ## 3. Engineering, Cost & Verification Rules
 - Python runtime is **3.12+ managed via `uv`** (`uv run pytest -v`, `uv run rulebook ...`). Do not rely on system `python3`.
