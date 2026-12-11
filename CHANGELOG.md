@@ -15,8 +15,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
-Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
-2026-12-11). There is no release version for this work yet.
+## [0.2.0-beta.1] - 2026-12-11
+
+Package version `0.2.0b1`, web version `0.2.0-beta.1`, Word manifest
+version `0.2.0.1`. Tagged as `v0.2.0-beta.1`. This release carries the
+work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
+2026-12-11), and is the first release published to PyPI as
+`rulebook-legal` (WC-29).
 
 ### Added
 
@@ -50,7 +55,8 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   wheel and sdist with `uv build`, attaches SHA-256 checksums, pushes
   both Docker images to GHCR, and creates the GitHub Release from the
   changelog section via `scripts/release_notes.py`; manual runs are
-  dry runs that upload artifacts without publishing.
+  dry runs that upload artifacts without publishing to GitHub or
+  GHCR (the manual TestPyPI upload target was added under WC-29).
 - Legal and privacy trust block near the top of the README (not legal
   advice, per-provider document destinations, local storage and
   deletion, no-auth localhost warning) linking to a new
