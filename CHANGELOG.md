@@ -17,6 +17,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Web lint gate (WC-36): `cd web && pnpm run lint` now runs ESLint 9
+  with the flat config in `web/eslint.config.mjs`
+  (`next/core-web-vitals` plus `next/typescript`; `eslint-config-next`
+  pinned to the locked Next version), replacing the deprecated
+  `next lint`. The CI Web job runs the lint step on every PR. Web
+  formatting stays ESLint only for now (no Prettier gate); adopting
+  Prettier needs a dedicated reformat change.
 - Rate limiting on expensive API starts (WC-35): review starts
   (`/api/reviews/start` and `/api/reviews/upload`, one bucket) and
   onboarding starts that stage files (`/api/onboarding/start` and

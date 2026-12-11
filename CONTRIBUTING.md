@@ -89,6 +89,7 @@ mock LLM client, so it spends no API credits.
 | Dependency security audit | `uv export --frozen --all-extras --no-hashes --no-emit-project --format requirements-txt --output-file security-audit-requirements.txt`, then `uvx pip-audit@2.10.1 -r security-audit-requirements.txt --no-deps --disable-pip --format json --progress-spinner off --output pip-audit.json`, then `uv run python scripts/security_audit.py python pip-audit.json`; in `web/`, `pnpm audit --json > pnpm-audit.json`, then `uv run python scripts/security_audit.py web web/pnpm-audit.json` | On any dependency change (`pyproject.toml`, `uv.lock`, `web/package.json`, `web/pnpm-lock.yaml`); CI runs both audits weekly and on PRs and fails on critical findings (WC-18) |
 | SEC benchmark smoke ($0) | `uv run python scripts/eval_sec_msas.py --mock` | On changes to review or benchmark behavior; downloads the three pinned SEC exhibits and runs the MockLLM path with invariant checks (WC-26) |
 | Offline trap rubric ($0) | `uv run pytest -q tests/test_trap_rubric.py` | On changes to clause routing, batch dispositions, or invariant checks; named synthetic trap cases in `tests/conftest.py`, run by the full suite in CI (WC-27) |
+| Web lint | `cd web && pnpm run lint` | On any `web/` change; runs in CI in the Web job (WC-36) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
@@ -143,7 +144,13 @@ Ruff configuration and formatting landed in WC-11, and mypy type checking
 landed in WC-12. CI wiring for all of these gates (Python 3.12 and 3.13
 test matrix with the coverage floor, Ruff check and format check, mypy,
 web typecheck and build, and both Docker builds) landed in WC-13. Web
-lint fixes are still pending as WC-36 in `docs/WORLD_CLASS_PLAN.md`.
+lint landed in WC-36: ESLint 9 with a flat config (`web/eslint.config.mjs`,
+`next/core-web-vitals` plus `next/typescript`) runs as `pnpm run lint` in
+the CI Web job. Formatting for `web/` is ESLint only for now (no Prettier
+gate): 11 of the 13 checked web source files fail a Prettier check even
+at print-width 100, so adopting Prettier needs a dedicated reformat change
+rather than a ride-along here (see the WC-36 decision in
+`docs/WORLD_CLASS_PLAN.md`).
 
 ## 5. Pull request expectations
 

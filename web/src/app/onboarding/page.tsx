@@ -185,14 +185,14 @@ export default function OnboardingWizardPage() {
     void loadInitial();
   }, [loadInitial]);
 
-  const moveToStep = (next: WizardStep) => {
+  const moveToStep = useCallback((next: WizardStep) => {
     setStep(next);
     window.setTimeout(() => {
       if (next === 1) step1HeadingRef.current?.focus();
       if (next === 2) step2HeadingRef.current?.focus();
       if (next === 3) step3HeadingRef.current?.focus();
     }, 0);
-  };
+  }, []);
 
   const validateProfileFields = (
     candidate: CompanyProfile,
@@ -335,19 +335,22 @@ export default function OnboardingWizardPage() {
     return fd;
   };
 
-  const finalizeSuccess = (res: OnboardingCompleteResponse) => {
-    setResult(res);
-    setProfile(res.profile);
-    setExistingDocs(res.docs);
-    setExistingPlaybookCount(res.playbook_rule_count);
-    setStagedFiles([]);
-    setActiveJob(null);
-    setRefreshTick((t) => t + 1);
-    setStatusMsg(
-      `Playbook ready: ${res.playbook_rule_count} policies configured (${tierBadgeLabel(res.tier)}).`,
-    );
-    moveToStep(3);
-  };
+  const finalizeSuccess = useCallback(
+    (res: OnboardingCompleteResponse) => {
+      setResult(res);
+      setProfile(res.profile);
+      setExistingDocs(res.docs);
+      setExistingPlaybookCount(res.playbook_rule_count);
+      setStagedFiles([]);
+      setActiveJob(null);
+      setRefreshTick((t) => t + 1);
+      setStatusMsg(
+        `Playbook ready: ${res.playbook_rule_count} policies configured (${tierBadgeLabel(res.tier)}).`,
+      );
+      moveToStep(3);
+    },
+    [moveToStep],
+  );
 
   const handleRunOnboarding = async (skipFiles = false) => {
     setErrorMsg("");
@@ -400,7 +403,7 @@ export default function OnboardingWizardPage() {
       cancelled = true;
       window.clearInterval(poll);
     };
-  }, [activeJobId, activeJobStatus]);
+  }, [activeJobId, activeJobStatus, finalizeSuccess]);
 
   const filteredPreviewRules = useMemo(() => {
     const q = previewSearch.trim().toLowerCase();
