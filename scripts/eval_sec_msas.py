@@ -350,6 +350,23 @@ def html_to_paragraphs(html_bytes: bytes) -> list[str]:
     paragraphs: list[str] = []
     _collect_paragraphs(root, paragraphs)
     cleaned = [p for p in paragraphs if len(p) >= 2]
+    # Drop SEC page furniture flattened into the body by conversion (WC-49):
+    # the confidentiality banner repeated verbatim on every page (exact
+    # duplicates of 80+ chars seen 5+ times) and short page footers ending
+    # in "Page N". These blocks sat between split sentence halves and
+    # produced false split-boundary invariant flags on the Anthem exhibit.
+    counts: dict[str, int] = {}
+    for paragraph in cleaned:
+        counts[paragraph] = counts.get(paragraph, 0) + 1
+    cleaned = [
+        paragraph
+        for paragraph in cleaned
+        if not (len(paragraph) >= 80 and counts[paragraph] >= 5)
+        and not (
+            len(paragraph.split()) <= 12
+            and re.search(r"\bPage\s+\d+(?:\s+of\s+\d+)?\s*$", paragraph)
+        )
+    ]
     if not cleaned:
         raise EvalError("SEC exhibit HTML produced no paragraphs.")
     return cleaned

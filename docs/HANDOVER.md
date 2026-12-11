@@ -6,7 +6,7 @@
 
 > **How the three internal docs relate:** [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md)
 > is the status source of truth for open source readiness work (WC-01 to
-> WC-48), with a per-session log. This file is the current-state summary
+> WC-54), with a per-session log. This file is the current-state summary
 > (verified features, local daemons, release-gate outcome).
 > [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) is a historical record
 > of milestones built before the public history: its commit hashes and
@@ -28,13 +28,15 @@
 - **Workstream C (Milestone 6 Public Open-Source Prep):**
   - Working-tree + `git log -p --all` privacy/secrets audit completed (`0` live secrets/keys in tracked files or git history; historical commit notes flagged for user review).
   - `Dockerfile`, `web/Dockerfile`, `docker-compose.yml` (`127.0.0.1` localhost bindings, `RULEBOOK_API_URL=http://api:8000`, `word-proxy`), `.dockerignore`, refreshed `.env.example`, empty-`runs/` auto-redirect `/` -> `/onboarding` (with Skip escape hatch), `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`, and refreshed `README.md`. The first public tag is `v0.2.0-beta` (package `0.2.0b0`).
-- **Open source readiness since the public tag:** WC-01 to WC-26 in
+- **Open source readiness since the public tag:** WC-01 to WC-50 in
   [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) cover the Apache-2.0 license,
   version unification, community health files, CI expansion (Python matrix,
   Ruff, mypy, coverage floor, web, Docker, CodeQL), upload and OOXML
   hardening (WC-16/WC-17), release automation (WC-20/WC-21), the hosted demo
   assets (WC-22), the privacy trust block plus threat model
-  (WC-23/WC-25), and the reproducible SEC benchmark script (WC-26). The
+  (WC-23/WC-25), the reproducible SEC benchmark script (WC-26), and
+  pilot-readiness invariant precision plus hard-gate surfacing
+  (WC-49/WC-50, Phase 2.6). The
   dated per-item evidence is in that plan's Session Log; this section
   intentionally does not repeat it.
 

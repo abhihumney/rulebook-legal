@@ -2,7 +2,7 @@
 
 ## 1. Read First on Every New Session
 Before making changes in this repo, ALWAYS read:
-1. `docs/WORLD_CLASS_PLAN.md` - open source readiness tracker (WC-01 to WC-48) and the status source of truth for OSS readiness, release, CI, security, and docs items: tick checkboxes and append to its Session Log in the same commit as each fix, with verification output recorded.
+1. `docs/WORLD_CLASS_PLAN.md` - open source readiness tracker (WC-01 to WC-54) and the status source of truth for OSS readiness, release, CI, security, and docs items: tick checkboxes and append to its Session Log in the same commit as each fix, with verification output recorded.
 2. `docs/HANDOVER.md` - current verified state, locked UX/architecture decisions, local daemons, and the release-gate outcome.
 3. `docs/IMPLEMENTATION_PLAN.md` - historical milestone record from before the public history (pre-public history banner at the top; its hashes and `v0.1.x` tags do not resolve on GitHub). Read it for background only, not for current status.
 4. `runs/LOCAL_NOTES.md` (if present locally, gitignored) - local corpus & holdout file paths.

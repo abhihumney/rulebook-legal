@@ -74,6 +74,12 @@ export interface FailedBatchNote {
   error_message: string;
 }
 
+export interface InvariantViolation {
+  kind: string;
+  paragraph_indices: number[];
+  detail: string;
+}
+
 export interface ReviewSummary {
   run_id: string;
   created_at: string;
@@ -90,6 +96,8 @@ export interface ReviewSummary {
   completed_batches?: number;
   failed_batch_count?: number;
   failed_batches?: FailedBatchNote[];
+  invariant_violation_count?: number;
+  invariant_violations?: InvariantViolation[];
   edit_count: number;
   untouched_favorable_count: number;
   risk_counts: RiskCounts;

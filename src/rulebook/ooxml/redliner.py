@@ -19,6 +19,7 @@ from rulebook import __version__
 from rulebook.models import (
     ClauseDisposition,
     FailedBatchNote,
+    InvariantViolationNote,
     LLMUsage,
     ReviewManifest,
     ReviewRevisionRecord,
@@ -781,6 +782,7 @@ def apply_surgical_redlines(
     total_batches: int = 0,
     completed_batches: int = 0,
     failed_batches: list[FailedBatchNote] | None = None,
+    invariant_violations: list[InvariantViolationNote] | None = None,
     max_uncompressed_bytes: int | None = None,
     max_zip_entries: int | None = None,
 ) -> ReviewManifest:
@@ -1027,6 +1029,7 @@ def apply_surgical_redlines(
         total_batches=total_batches,
         completed_batches=completed_batches,
         failed_batches=failed_list,
+        invariant_violations=invariant_violations or [],
         usage=usage or LLMUsage(),
         records=records,
         untouched_favorable=untouched_favorable or [],

@@ -36,6 +36,7 @@ from rulebook.models import (
     ContractGraph,
     DocumentTree,
     FailedBatchNote,
+    InvariantViolationNote,
     LLMUsage,
     ParagraphNode,
     PartyRoleMap,
@@ -60,6 +61,9 @@ from rulebook.review.graph import build_contract_graph, get_clause_context
 
 SECTION_REF_CHECK_RE = re.compile(r"\bSections?\s+(\d+(?:\.\d+)*)\b", re.IGNORECASE)
 TOC_LINE_RE = re.compile(r"(?:\.{4,}|\t)\s*\d+\s*$")
+# Enumeration items ("a. ...", "ii. ...") start lowercase but are list
+# items, not mid-sentence continuations (WC-49).
+_LIST_LABEL_RE = re.compile(r"^(?:[a-z]{1,2}|[ivx]{1,5})\.\s+[A-Z]")
 HIGH_RISK_CONTRADICTION_RE = re.compile(
     r"non-infringement|will not violate|harmful code|computer virus|backup media|"
     r"destroy within|attorneys['\u2019] fees|prevailing party|service credits|"
@@ -1381,6 +1385,8 @@ def _is_mid_sentence_split(prev_p: ParagraphNode, next_p: ParagraphNode) -> bool
     next_t = (next_p.text_accepted or next_p.text_original).strip()
     if not prev_t or not next_t:
         return False
+    if _LIST_LABEL_RE.match(next_t):
+        return False
     return next_t[0].islower() or not prev_t.rstrip().endswith(
         (".", ";", ":", "?", "!", ")", '"', "'")
     )
@@ -1580,9 +1586,24 @@ def _verify_numeric_and_logical_invariants(
         )
 
     # 4. Mid-Sentence Split-Boundary Orphan Check
+    # Repeated page furniture (the same long paragraph verbatim on many
+    # pages, e.g. an SEC HTML confidentiality banner flattened into the
+    # body by conversion) sits between split halves and is never prose
+    # continuation, so pairs touching it are not split pairs (WC-49).
+    _furniture_counts: dict[str, int] = {}
+    for _fp in doc.paragraphs:
+        _ft = " ".join((_fp.text_accepted or _fp.text_original).split())
+        if len(_ft) >= 80:
+            _furniture_counts[_ft] = _furniture_counts.get(_ft, 0) + 1
+    furniture_texts = {t for t, n in _furniture_counts.items() if n >= 3}
     for p in doc.paragraphs:
         next_p = para_by_idx.get(p.index + 1)
         if next_p is None or not _is_mid_sentence_split(p, next_p):
+            continue
+        if (
+            " ".join((p.text_accepted or p.text_original).split()) in furniture_texts
+            or " ".join((next_p.text_accepted or next_p.text_original).split()) in furniture_texts
+        ):
             continue
         if p.index not in edit_by_idx and next_p.index not in edit_by_idx:
             continue
@@ -3712,6 +3733,14 @@ def review_document(
     _flag_foreign_emails(candidate_edits, doc, allowed_emails=allowed_emails_set or None)
     _flag_bracket_placeholders(candidate_edits)
     remaining_invariants = _verify_numeric_and_logical_invariants(candidate_edits, para_texts, doc)
+    invariant_violation_notes = [
+        InvariantViolationNote(
+            kind=str(inv.get("kind", "")),
+            paragraph_indices=[int(i) for i in cast(list[int], inv.get("paragraph_indices") or [])],
+            detail=str(inv.get("detail", "")),
+        )
+        for inv in remaining_invariants
+    ]
     if remaining_invariants:
         edits_by_para: dict[int, list[SurgicalEdit]] = {}
         for ed in candidate_edits:
@@ -3761,6 +3790,7 @@ def review_document(
         total_batches=total_batches,
         completed_batches=completed_batches,
         failed_batches=failed_batches,
+        invariant_violations=invariant_violation_notes,
     )
     _report(97, "Saving review results…")
     if db is not None:

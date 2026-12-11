@@ -1017,3 +1017,34 @@ def test_feedback_upload_cap_boundary_accepts_at_cap_rejects_over(tmp_path: Path
             },
         )
     assert fb_ok.status_code == 200, fb_ok.text
+
+
+def test_review_summary_serializes_invariant_violations(tmp_path: Path) -> None:
+    """WC-50: the API summary/detail payload carries the hard-gate violations."""
+    from rulebook.api.server import _serialize_review_summary
+    from rulebook.models import InvariantViolationNote, ReviewManifest
+
+    manifest = ReviewManifest(
+        run_id="synthetic-run",
+        created_at="2026-12-11T00:00:00Z",
+        source_docx="in.docx",
+        output_docx="out.docx",
+        playbook_version="0.2.0b0",
+        invariant_violations=[
+            InvariantViolationNote(
+                kind="inverted_super_cap",
+                paragraph_indices=[1, 2],
+                detail="Inverted liability cap in p=1 and p=2.",
+            )
+        ],
+    )
+    db = RulebookDB(tmp_path / "rulebook.db")
+    summary = _serialize_review_summary(manifest, db, tmp_path / "uploads")
+    assert summary["invariant_violation_count"] == 1
+    assert summary["invariant_violations"] == [
+        {
+            "kind": "inverted_super_cap",
+            "paragraph_indices": [1, 2],
+            "detail": "Inverted liability cap in p=1 and p=2.",
+        }
+    ]

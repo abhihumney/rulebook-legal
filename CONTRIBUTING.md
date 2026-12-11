@@ -6,7 +6,7 @@ an intentionally strict privacy boundary around contracts and secrets. Please
 read this guide before opening a pull request.
 
 For larger work, start with [`docs/WORLD_CLASS_PLAN.md`](docs/WORLD_CLASS_PLAN.md),
-which is the open source readiness tracker (WC-01 to WC-48), and
+which is the open source readiness tracker (WC-01 to WC-54), and
 [`ROADMAP.md`](ROADMAP.md) for the product roadmap. `AGENTS.md` contains the
 same privacy and verification rules in agent-facing form and applies to human
 contributors too.

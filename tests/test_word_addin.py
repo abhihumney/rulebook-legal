@@ -1171,3 +1171,72 @@ def test_is_mid_sentence_split_handles_uppercase_continuation() -> None:
         text_hash="p88",
     )
     assert _is_mid_sentence_split(p87, p88) is True
+
+
+def test_invariants_do_not_flag_list_items_or_repeated_page_furniture() -> None:
+    """WC-49: enumeration items and repeated SEC page furniture are not splits.
+
+    On the live Anthem/Castlight exhibit, 11 of 19 split-boundary flags had
+    the repeated SEC confidentiality banner as the previous paragraph, 2 had
+    a page footer as the next paragraph, and 6 were list items (a./b.,
+    ii./iii.) whose lowercase labels mimic continuation fragments.
+    """
+    from rulebook.models import DocumentTree, ParagraphNode, SurgicalEdit
+    from rulebook.review.redline_agent import _verify_numeric_and_logical_invariants
+
+    banner = (
+        "CERTAIN CONFIDENTIAL INFORMATION CONTAINED IN THIS DOCUMENT, MARKED BY [***], "
+        "HAS BEEN OMITTED BECAUSE IT IS NOT MATERIAL AND WOULD LIKELY CAUSE COMPETITIVE "
+        "HARM TO THE COMPANY IF PUBLICLY DISCLOSED."
+    )
+
+    def para(index: int, section: str, text: str) -> ParagraphNode:
+        return ParagraphNode(
+            index=index,
+            path=f"body/p[{index}]",
+            section_number=section,
+            text_accepted=text,
+            text_original=text,
+            text_hash=f"h{index}",
+        )
+
+    paras = [
+        para(0, "9.4", "a. Performance Guarantee Penalty for Severity 1 shall apply."),
+        para(1, "9.4", "b. Performance Guarantee Penalty for Severity 2 shall apply."),
+        para(2, "9.5", "ii. Exclusivity. The product shall be made available only to Anthem."),
+        para(3, "9.5", "iii. Revenue Share. Anthem shall receive a share of revenue."),
+        para(4, "5.1", banner),
+        para(5, "5.1", banner),
+        para(6, "5.1", banner),
+        para(7, "5.1", "compliance is Provider responsibility under the applicable terms."),
+    ]
+    doc = DocumentTree(source_path="false-positives.docx", paragraphs=paras)
+    para_texts = {p.index: p.text_original for p in paras}
+    edits = [
+        SurgicalEdit(
+            paragraph_index=1,
+            section="9.4",
+            clause_id="sla_support",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="shall apply",
+            replacement_span="shall apply strictly",
+        ),
+        SurgicalEdit(
+            paragraph_index=3,
+            section="9.5",
+            clause_id="ip_ownership",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="shall receive",
+            replacement_span="shall receive promptly",
+        ),
+        SurgicalEdit(
+            paragraph_index=7,
+            section="5.1",
+            clause_id="data_privacy_security",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="compliance is Provider responsibility",
+            replacement_span="compliance remains Provider responsibility",
+        ),
+    ]
+    violations = _verify_numeric_and_logical_invariants(edits, para_texts, doc)
+    assert [v for v in violations if v["kind"] == "split_boundary_orphan"] == []

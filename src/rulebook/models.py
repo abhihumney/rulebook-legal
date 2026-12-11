@@ -394,6 +394,22 @@ class FailedBatchNote(BaseModel):
     error_message: str = ""
 
 
+class InvariantViolationNote(BaseModel):
+    """A remaining post-redline invariant violation the lawyer must resolve.
+
+    Populated from the deterministic checks in
+    ``review/redline_agent._verify_numeric_and_logical_invariants`` after
+    cross-section resolution: inverted liability caps, assignment/M&A
+    self-contradictions, suspension-day mismatches, and split-boundary
+    orphans. Surfaced in the API and web UI as a hard gate (WC-50); the
+    same text is also appended to the affected edits' Word comments.
+    """
+
+    kind: str
+    paragraph_indices: list[int] = Field(default_factory=list)
+    detail: str = ""
+
+
 class ReviewManifest(BaseModel):
     """Full audit manifest connecting AI_v1.docx revisions to rules and precedents."""
 
@@ -412,6 +428,7 @@ class ReviewManifest(BaseModel):
     total_batches: int = 0
     completed_batches: int = 0
     failed_batches: list[FailedBatchNote] = Field(default_factory=list)
+    invariant_violations: list[InvariantViolationNote] = Field(default_factory=list)
     usage: LLMUsage = Field(default_factory=LLMUsage)
     records: list[ReviewRevisionRecord] = Field(default_factory=list)
     untouched_favorable: list[UntouchedClauseNote] = Field(default_factory=list)

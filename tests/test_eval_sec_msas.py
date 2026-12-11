@@ -75,6 +75,28 @@ def test_html_to_paragraphs_extracts_blocks_and_table_rows() -> None:
     ]
 
 
+def test_html_to_paragraphs_strips_sec_page_furniture() -> None:
+    module = _load_module()
+    banner = (
+        "CERTAIN CONFIDENTIAL INFORMATION CONTAINED IN THIS DOCUMENT, MARKED BY [***], "
+        "HAS BEEN OMITTED BECAUSE IT IS NOT MATERIAL AND WOULD LIKELY CAUSE COMPETITIVE "
+        "HARM TO THE COMPANY."
+    )
+    blocks = [f"<p>{banner}</p>"] * 6
+    html = (
+        "<html><body>"
+        + "".join(blocks)
+        + "<p>1. Payment Terms. Customer shall pay invoices within ninety (90) days.</p>"
+        + "<p>Software as a Service (SaaS) Agreement REV. December 2014 Page 23</p>"
+        + "<p>2. Confidentiality. Each party shall protect Confidential Information.</p>"
+        + "</body></html>"
+    ).encode()
+    assert module.html_to_paragraphs(html) == [
+        "1. Payment Terms. Customer shall pay invoices within ninety (90) days.",
+        "2. Confidentiality. Each party shall protect Confidential Information.",
+    ]
+
+
 def test_build_docx_round_trips_through_parse_docx(tmp_path: Path) -> None:
     module = _load_module()
     dest = tmp_path / "converted.docx"
