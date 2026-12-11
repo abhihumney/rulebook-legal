@@ -236,9 +236,10 @@ not apply. Keep the known-limitations list honest for this release.
 
 - Pre-1.0: the API has no built-in authentication and must stay on
   localhost (127.0.0.1) or a private network until WC-33 lands.
-- The Word add-in manifest in this repo points at
+- The Word add-in manifest checked into this repo points at
   https://localhost:3443 and is a development/sideload path;
-  a production manifest is tracked as WC-31.
+  a production manifest is generated from the WC-31 template
+  against a maintainer HTTPS domain (see `word-addin/README.md`).
 - [Any release-specific limitation, or delete this bullet.]
 
 ### Verification
@@ -318,7 +319,9 @@ account, so they stay manual even after WC-21:
 - Any `docs/` site publishing settings and custom domain (WC-32),
   and repo homepage updates that follow from it.
 - Production Word add-in domain, Microsoft partner account, and
-  AppSource submission (WC-31).
+  AppSource submission (WC-31 checklist in `word-addin/README.md`:
+  the manifest parameterization is done, the domain and Partner
+  Center enrollment remain maintainer actions).
 - Key rotation or credential changes if a release accidentally
   exposes a secret: rotate first, then follow `SECURITY.md`.
   Tagging over a committed secret never fixes it.

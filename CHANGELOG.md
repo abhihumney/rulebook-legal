@@ -15,6 +15,17 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Production Word add-in path (WC-31): `word-addin/manifest.production.xml.template`
+  plus `scripts/build_word_manifest.py`, which renders a hosted-origin
+  manifest (version derived from `pyproject.toml`, add-in ID unchanged)
+  while the checked-in localhost manifest stays the development path.
+  `word-addin/README.md` gains the production build steps, Microsoft 365
+  admin-center deployment steps, and the tracked AppSource/Microsoft
+  Marketplace submission checklist (domain and Partner Center enrollment
+  remain maintainer actions).
+
 ## [0.2.0-beta.1] - 2026-12-11
 
 Package version `0.2.0b1`, web version `0.2.0-beta.1`, Word manifest
