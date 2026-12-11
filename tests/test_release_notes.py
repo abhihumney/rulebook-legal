@@ -194,6 +194,7 @@ def test_release_workflow_shape_and_pins() -> None:
         "contents": "write",
         "packages": "write",
         "id-token": "write",
+        "attestations": "write",
     }
 
     # WC-29 trusted publishing: each publish job runs in the GitHub

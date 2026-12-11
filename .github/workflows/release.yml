@@ -61,6 +61,7 @@ jobs:
       contents: write # create the GitHub Release and upload assets
       packages: write # push images to GHCR
       id-token: write # WC-41: SLSA attestations and keyless cosign (OIDC)
+      attestations: write # WC-41: persist attestations via the GitHub API
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:

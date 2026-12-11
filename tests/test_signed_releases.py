@@ -47,6 +47,7 @@ def test_release_job_has_id_token_for_attestations_and_cosign() -> None:
         "contents": "write",
         "packages": "write",
         "id-token": "write",
+        "attestations": "write",
     }
 
 
