@@ -90,6 +90,8 @@ mock LLM client, so it spends no API credits.
 | SEC benchmark smoke ($0) | `uv run python scripts/eval_sec_msas.py --mock` | On changes to review or benchmark behavior; downloads the three pinned SEC exhibits and runs the MockLLM path with invariant checks (WC-26) |
 | Offline trap rubric ($0) | `uv run pytest -q tests/test_trap_rubric.py` | On changes to clause routing, batch dispositions, or invariant checks; named synthetic trap cases in `tests/conftest.py`, run by the full suite in CI (WC-27) |
 | Web lint | `cd web && pnpm run lint` | On any `web/` change; runs in CI in the Web job (WC-36) |
+| Web unit tests | `cd web && pnpm run test` | On any `web/` change; Vitest over the pure logic in `web/src/lib/` (`wordDiff`, `wordBridge` helpers, `format`, `api`), runs in CI in the Web job (WC-37) |
+| Web browser smoke | `cd web && pnpm run test:e2e` (needs a prior `pnpm build` and `pnpm exec playwright install chromium`) | On `web/` changes that touch rendering or API calls; one Playwright Chromium spec with the API mocked at the network layer, so it stays $0 and LLM-free (WC-37) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
@@ -151,6 +153,14 @@ gate): 11 of the 13 checked web source files fail a Prettier check even
 at print-width 100, so adopting Prettier needs a dedicated reformat change
 rather than a ride-along here (tracked as WC-36a in
 `docs/WORLD_CLASS_PLAN.md`, sequenced after WC-37 and before WC-38).
+Frontend tests landed in WC-37: Vitest unit tests for the pure logic in
+`web/src/lib/` and one Playwright Chromium smoke spec (`web/e2e/`) that
+renders the dashboard with the API mocked, covering the onboarding
+redirect, the synthetic-sample estimate flow, and playbook rendering.
+Office.js cannot run headless easily, so Word bridge behavior stays
+covered at the unit level (plus the Python-side tests in
+`tests/test_word_addin.py`), and the human Word `.docx` inspection gate
+still applies at deployment.
 
 ## 5. Pull request expectations
 
