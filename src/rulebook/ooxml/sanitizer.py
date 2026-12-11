@@ -8,7 +8,14 @@ from pathlib import Path
 
 from lxml import etree
 
-from rulebook.ooxml.parser import W, _extract_comment_text, parse_docx
+from rulebook.ooxml.parser import (
+    W,
+    _extract_comment_text,
+    check_zip_limits,
+    parse_docx,
+    parse_xml_bytes,
+    resolve_zip_limits,
+)
 from rulebook.ooxml.redliner import HYPERLINK_REL_TYPE, REL_NS, R
 
 EXTERNAL_PREFIX_RE = re.compile(r"^\s*\[EXTERNAL\]\s*", re.IGNORECASE)
@@ -28,18 +35,22 @@ def sanitize_docx(
     target_author: str = "Legal Team",
     strip_internal: bool = True,
     strip_external_prefix: bool = True,
+    max_uncompressed_bytes: int | None = None,
+    max_zip_entries: int | None = None,
 ) -> dict[str, int]:
     """Strip internal comments/sections, clean [EXTERNAL] prefixes, and re-attribute AI edits."""
     input_docx = Path(input_docx)
     output_docx = Path(output_docx)
     output_docx.parent.mkdir(parents=True, exist_ok=True)
 
+    limit_bytes, limit_entries = resolve_zip_limits(max_uncompressed_bytes, max_zip_entries)
     with zipfile.ZipFile(input_docx, "r") as zf:
+        check_zip_limits(zf.infolist(), limit_bytes, limit_entries)
         zf_files = {name: zf.read(name) for name in zf.namelist()}
 
-    doc_xml = etree.fromstring(zf_files["word/document.xml"])
+    doc_xml = parse_xml_bytes(zf_files["word/document.xml"])
     comments_xml = (
-        etree.fromstring(zf_files["word/comments.xml"]) if "word/comments.xml" in zf_files else None
+        parse_xml_bytes(zf_files["word/comments.xml"]) if "word/comments.xml" in zf_files else None
     )
 
     removed_comment_ids: set[str] = set()
@@ -148,7 +159,7 @@ def sanitize_docx(
                 rid = hl.attrib.get(f"{R}id", "")
                 if rid:
                     referenced_rids.add(rid)
-        comments_rels_xml = etree.fromstring(zf_files[comments_rels_path])
+        comments_rels_xml = parse_xml_bytes(zf_files[comments_rels_path])
         for rel_el in list(comments_rels_xml.findall(f"{{{REL_NS}}}Relationship")):
             if rel_el.attrib.get("Type") == HYPERLINK_REL_TYPE:
                 rid = rel_el.attrib.get("Id", "")
@@ -174,7 +185,11 @@ def sanitize_docx(
         for name, data in zf_files.items():
             out_zf.writestr(name, data)
 
-    parse_docx(output_docx)
+    parse_docx(
+        output_docx,
+        max_uncompressed_bytes=limit_bytes,
+        max_zip_entries=limit_entries,
+    )
 
     return {
         "internal_comments_removed": len(removed_comment_ids) + internal_sections_stripped,

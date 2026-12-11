@@ -10,6 +10,7 @@ from pathlib import Path
 from lxml import etree
 from pypdf import PdfReader
 
+from rulebook.config import RulebookSettings
 from rulebook.models import CommentNode, DocumentTree, ParagraphNode, TrackedChange
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -40,6 +41,68 @@ _UNIT_FOLLOWUP_WORDS = frozenset(
         "seats",
     }
 )
+
+
+DEFAULT_MAX_DOCX_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+DEFAULT_MAX_DOCX_ZIP_ENTRIES = 1000
+
+
+def safe_xml_parser() -> etree.XMLParser:
+    """Return the shared hardened parser for untrusted OOXML/XML inputs (WC-17).
+
+    Counterparty .docx files are attacker-controlled: entities are never
+    resolved or expanded (no billion-laughs / XXE), no network or DTD
+    loading occurs, and huge-tree protections stay on.
+    """
+    return etree.XMLParser(
+        resolve_entities=False,
+        no_network=True,
+        load_dtd=False,
+        huge_tree=False,
+    )
+
+
+def parse_xml_bytes(data: bytes) -> etree._Element:
+    """Parse untrusted XML bytes with :func:`safe_xml_parser`."""
+    return etree.fromstring(data, parser=safe_xml_parser())
+
+
+def resolve_zip_limits(
+    max_uncompressed_bytes: int | None,
+    max_zip_entries: int | None,
+) -> tuple[int, int]:
+    """Resolve effective zip-bomb limits, falling back to RulebookSettings."""
+    if max_uncompressed_bytes is not None and max_zip_entries is not None:
+        return max_uncompressed_bytes, max_zip_entries
+    settings = RulebookSettings()
+    resolved_bytes = (
+        max_uncompressed_bytes
+        if max_uncompressed_bytes is not None
+        else settings.max_docx_uncompressed_bytes
+    )
+    resolved_entries = (
+        max_zip_entries if max_zip_entries is not None else settings.max_docx_zip_entries
+    )
+    return resolved_bytes, resolved_entries
+
+
+def check_zip_limits(
+    infos: list[zipfile.ZipInfo],
+    max_uncompressed_bytes: int,
+    max_zip_entries: int,
+) -> None:
+    """Reject oversized packages from central-directory metadata before any read."""
+    if len(infos) > max_zip_entries:
+        raise ValueError(
+            f"Invalid .docx file (zip entry count {len(infos)} exceeds "
+            f"the limit of {max_zip_entries} entries)"
+        )
+    total_uncompressed = sum(info.file_size for info in infos)
+    if total_uncompressed > max_uncompressed_bytes:
+        raise ValueError(
+            f"Invalid .docx file (uncompressed size {total_uncompressed} bytes "
+            f"exceeds the limit of {max_uncompressed_bytes} bytes; possible zip bomb)"
+        )
 
 
 def _norm_ws(text: str) -> str:
@@ -216,20 +279,27 @@ def _detect_section_and_heading(
     return current_section, current_heading
 
 
-def parse_docx(path: str | Path) -> DocumentTree:
+def parse_docx(
+    path: str | Path,
+    *,
+    max_uncompressed_bytes: int | None = None,
+    max_zip_entries: int | None = None,
+) -> DocumentTree:
     """Parse a .docx OOXML package into a DocumentTree."""
     path = Path(path)
+    limit_bytes, limit_entries = resolve_zip_limits(max_uncompressed_bytes, max_zip_entries)
     with zipfile.ZipFile(path, "r") as zf:
+        check_zip_limits(zf.infolist(), limit_bytes, limit_entries)
         names = set(zf.namelist())
         if "word/document.xml" not in names:
             raise ValueError(f"Invalid .docx file (missing word/document.xml): {path}")
 
-        doc_xml = etree.fromstring(zf.read("word/document.xml"))
+        doc_xml = parse_xml_bytes(zf.read("word/document.xml"))
         has_numbering = "word/numbering.xml" in names
 
         comments_raw: dict[str, CommentNode] = {}
         if "word/comments.xml" in names:
-            c_xml = etree.fromstring(zf.read("word/comments.xml"))
+            c_xml = parse_xml_bytes(zf.read("word/comments.xml"))
             for c_el in c_xml.findall(f".//{W}comment"):
                 cid = c_el.attrib.get(f"{W}id", "")
                 author = c_el.attrib.get(f"{W}author", "")
