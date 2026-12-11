@@ -1,7 +1,7 @@
 # Rulebook
 
 **Open-source, privacy-first B2B legal contract redlining engine and Microsoft Word Add-in.**  
-Licensed under **Apache-2.0**.
+Licensed under **Apache-2.0**. Documentation: https://abhihumney.github.io/rulebook-legal/
 
 Rulebook turns a legal team's historical negotiation folders (*Initial Draft -> Redline Rounds -> Final Executed*) into a transparent, Git-versioned **Living Playbook**, performs **surgical native `.docx` Track Changes** inside Microsoft Word or the Web Dashboard, and closes the learning loop directly from your lawyers' real edits.
 

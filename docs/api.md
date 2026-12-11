@@ -1,0 +1,89 @@
+# HTTP API
+
+The dashboard and the Word taskpane talk to a FastAPI app created by
+`create_app` in `src/rulebook/api/server.py` and started with
+`rulebook serve` (default `http://127.0.0.1:8000`). When the server is
+running locally, FastAPI serves interactive OpenAPI docs at
+`http://127.0.0.1:8000/docs`; this page is the map of what the endpoints
+do.
+
+> **No authentication yet.** Pre-1.0 the API has no built-in auth
+> (WC-33). Keep it on localhost or a private network, or behind an
+> authenticated HTTPS reverse proxy. See [Deployment](deployment.md).
+> Uploads are capped while streaming: `RULEBOOK_MAX_UPLOAD_BYTES`
+> (default 25 MB per file) and `RULEBOOK_MAX_UPLOAD_FILES` (default 50
+> per multi-file request). Oversized requests return HTTP 413 with a
+> plain-English message.
+
+## Overview and budget
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/overview` | Dashboard overview: playbook, company profile, counts, budget state |
+| `POST /api/budget/add` | Add to the shared daily spend budget |
+
+## Reviews
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/reviews` | List past reviews from the database |
+| `GET /api/reviews/{run_id}` | One review's manifest and summary, including `invariant_violation_count` and `invariant_violations` |
+| `POST /api/reviews/estimate` | `$0` pre-flight cost and time estimate for an upload |
+| `POST /api/reviews/upload` | Upload a `.docx` for a review job |
+| `POST /api/reviews/start` | Start an async review job (HTTP 202) |
+| `GET /api/reviews/jobs/{job_id}` | Poll job progress |
+| `GET /api/reviews/{run_id}/download/{kind}` | Download a generated file (`AI_v1`, sanitized, or manifest kinds) |
+| `POST /api/reviews/{run_id}/feedback` | Upload the lawyer's edited file; diffs it and proposes Playbook PRs |
+| `POST /api/reviews/{run_id}/word-feedback` | Capture inline Word edits against a baseline review (comment-only diffs filtered out, deduplicated against the feedback endpoint) |
+
+## Playbook
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/playbook` | The current Living Playbook |
+| `POST /api/playbook/rules` | Create a rule |
+| `PUT /api/playbook/rules/{clause_id}` | Update a rule |
+| `PATCH /api/playbook/rules/{clause_id}/lock` | Change `lock_state` |
+| `DELETE /api/playbook/rules/{clause_id}` | Delete a rule |
+
+## Templates
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/templates` | List onboarded standard templates |
+| `POST /api/templates/upload` | Upload and fingerprint a template `.docx` |
+| `DELETE /api/templates/{template_id}` | Remove a template |
+
+## Playbook PRs
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/prs` | List proposals (auto-migrates legacy backlog on read) |
+| `POST /api/prs/consolidate` | Semantically deduplicate pending proposals and auto-accept `Seen >= 3` patterns |
+| `POST /api/prs/{pr_id}/approve` | Approve and apply a proposal |
+| `POST /api/prs/{pr_id}/revert` | Surgically revert an applied proposal |
+| `POST /api/prs/{pr_id}/dismiss` | Dismiss as a one-off exception |
+
+## Onboarding
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/onboarding/profile` | The stored company profile |
+| `PUT /api/onboarding/profile` | Update the company profile |
+| `POST /api/onboarding/complete` | Finish onboarding and seed the cold-start playbook |
+| `POST /api/onboarding/start` | Start an async onboarding job from uploaded documents (HTTP 202) |
+| `GET /api/onboarding/jobs/{job_id}` | Poll the onboarding job |
+| `GET /api/onboarding/docs` | List staged onboarding documents |
+| `DELETE /api/onboarding/docs/{doc_id}` | Remove a staged document |
+
+## Notes for integrators
+
+- Review jobs are tracked in memory by the API process (single
+  instance). A restart loses job polling state, but finished reviews
+  persist in SQLite and stay listable.
+- Playbook mutations are thread-locked in the server and CLI so a
+  dashboard edit, a PR approval, and a Drive cycle cannot interleave
+  writes to `playbook.yaml`.
+- There is no `/healthz` endpoint yet; a dedicated liveness endpoint
+  and structured logging are tracked as WC-34. Container healthchecks
+  currently use `/api/overview`.

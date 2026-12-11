@@ -89,6 +89,7 @@ mock LLM client, so it spends no API credits.
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
+| Docs site build | `uv run --extra docs mkdocs build --strict` | On any `docs/` or `mkdocs.yml` change; CI builds the site on every relevant PR and deploys GitHub Pages from `main` only (WC-32) |
 
 Notes:
 

@@ -1,0 +1,56 @@
+site_name: Rulebook
+site_url: https://abhihumney.github.io/rulebook-legal/
+site_description: >-
+  Open-source, privacy-first B2B legal contract redlining engine with a
+  Microsoft Word add-in and a Living Playbook that learns from negotiation
+  history.
+repo_url: https://github.com/abhihumney/rulebook-legal
+repo_name: abhihumney/rulebook-legal
+docs_dir: docs
+# Internal maintainer documents stay in the repo but are not published as
+# site pages: the readiness tracker, the session handover, and the
+# historical implementation plan (see WC-32).
+exclude_docs: |
+  WORLD_CLASS_PLAN.md
+  HANDOVER.md
+  IMPLEMENTATION_PLAN.md
+theme:
+  name: material
+  features:
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Concepts: concepts.md
+  - CLI reference: cli.md
+  - HTTP API: api.md
+  - Playbook schema: playbook-schema.md
+  - Providers and privacy: providers-and-privacy.md
+  - Privacy and security: PRIVACY_AND_SECURITY.md
+  - Google Drive sync: google-drive.md
+  - Word add-in: word-addin.md
+  - Deployment: deployment.md
+  - Troubleshooting: troubleshooting.md
+  - FAQ: faq.md
+  - Releasing: RELEASING.md
