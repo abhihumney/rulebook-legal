@@ -203,13 +203,22 @@ def test_release_workflow_shape_and_pins() -> None:
         assert publish_job["environment"] == {"name": environment_name, "url": index_url}
         assert publish_job["permissions"] == {"contents": "read", "id-token": "write"}
         publish_steps = [
-            step for step in publish_job["steps"] if "gh-action-pypi-publish" in step["uses"]
+            step
+            for step in publish_job["steps"]
+            if "gh-action-pypi-publish" in step.get("uses", "")
         ]
         assert len(publish_steps) == 1
         publish_with = publish_steps[0].get("with", {})
         assert "password" not in publish_with
         assert "user" not in publish_with
-        assert publish_with["packages-dir"] == "dist/"
+        # Distributions are staged without checksums-sha256.txt: the
+        # publish action metadata-checks every file in packages-dir.
+        assert publish_with["packages-dir"] == "publish-dist/"
+        staging_steps = [
+            step for step in publish_job["steps"] if "cp dist/*.whl" in str(step.get("run", ""))
+        ]
+        assert len(staging_steps) == 1
+        assert "publish-dist/" in staging_steps[0]["run"]
         # PEP 740 attestations are WC-41 scope, not the first upload.
         assert publish_with["attestations"] is False
     assert jobs["publish-pypi"]["if"] == "github.event_name == 'push'"
