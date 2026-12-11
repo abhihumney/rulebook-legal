@@ -1,7 +1,8 @@
 """WC-37: frontend unit tests and the browser smoke test are wired up.
 
 Vitest covers the pure web logic (wordDiff, wordBridge helpers, format,
-and the api client helpers) at $0. One Playwright Chromium smoke spec
+wordWorkbench grouping helpers, and the api client helpers) at $0. One
+Playwright Chromium smoke spec
 renders the dashboard with the API mocked at the network layer, so CI
 stays LLM-free. Office.js cannot run headless, so the Word bridge stays
 unit-tested here and in ``tests/test_word_addin.py`` from the Python side.
@@ -38,7 +39,7 @@ def test_vitest_config_and_unit_files_cover_the_pure_logic_modules() -> None:
     config = _read("web/vitest.config.mts")
     assert "src/**/*.test.ts" in config
     assert 'environment: "node"' in config
-    for module in ("wordDiff", "wordBridge", "format"):
+    for module in ("wordDiff", "wordBridge", "format", "wordWorkbench"):
         test_text = _read(f"web/src/lib/{module}.test.ts")
         assert f'from "./{module}"' in test_text, module
 
