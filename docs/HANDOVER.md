@@ -37,6 +37,6 @@
 The pre-public release gate has already happened: the repository is public under Apache-2.0 at tag `v0.2.0-beta` (squashed public history starts at `bbb6b8c`). The outcome is recorded here per WC-19 in `WORLD_CLASS_PLAN.md`:
 
 - **Dev key rotation: done.** The maintainer confirmed on 2026-12-11 that the dev `OPENROUTER_API_KEY` used before public promotion was rotated and a spend cap is set on the maintainer's OpenRouter account. No key material or cap value is recorded in this repository.
-- **Demo asset: recorded.** `docs/demo.gif` (7.5 MB) is in the repo from the pre-release recording. Shrinking or replacing it is tracked as WC-22/WC-28 in `WORLD_CLASS_PLAN.md`.
+- **Demo asset: recorded.** The pre-release recording was re-encoded under WC-22: the hosted MP4/WebM are release assets on `v0.2.0-beta`, linked from the README, and only the poster frame (`docs/demo-poster.jpg`) remains in the repo. The GIF blob remains in pre-WC-22 history (no history rewrite, see WC-22 in `WORLD_CLASS_PLAN.md`); re-recording the demo is tracked as WC-28.
 - **Docker smoke test: verified.** `docker compose up --build` was verified locally on 2026-12-11 in a Docker-enabled (Colima) environment, and CI builds both images on every PR (WC-13). See the Session Log in `WORLD_CLASS_PLAN.md`.
 - **Next actions:** follow the unchecked items in `WORLD_CLASS_PLAN.md` (next is WC-20), including the optional Pillar 4 regression rubric as WC-26/WC-27. Cleanup of the remaining stale references in this file (for example the `eb5fe9c` base above) is tracked as WC-24.

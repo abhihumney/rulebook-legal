@@ -64,6 +64,10 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
 - `main` branch protection: pull requests required, the five CI jobs
   required and up to date, squash-merge only, delete branch on merge,
   no force pushes or deletions (WC-10, applied after WC-13).
+- Demo asset: the 7.5 MB in-repo `docs/demo.gif` was replaced by a
+  compressed hosted MP4/WebM (release assets on `v0.2.0-beta`) linked
+  from the README, with only a small poster frame kept in the repo;
+  git history was not rewritten (WC-22).
 
 ### Fixed
 
