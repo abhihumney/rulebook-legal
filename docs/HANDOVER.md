@@ -4,7 +4,7 @@
 **Latest Committed Base:** `eb5fe9c` on `main` (+ Workstreams A, B, and C implemented)
 **GitHub Repo:** `https://github.com/abhihumney/rulebook-legal`
 
-> **OSS readiness tracker:** [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) is the status source of truth for world-class open source work (WC-01 to WC-48), with a per-session log. Note: several commit hashes and the release-gate list below predate the public squashed history (`bbb6b8c`, tag `v0.2.0-beta`); cleanup of stale references here is tracked as WC-24 in that plan.
+> **OSS readiness tracker:** [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) is the status source of truth for world-class open source work (WC-01 to WC-48), with a per-session log. Note: several commit hashes below predate the public squashed history (`bbb6b8c`, tag `v0.2.0-beta`); cleanup of stale references here is tracked as WC-24 in that plan. The release-gate outcome is recorded in section 3 below (WC-19).
 
 ---
 
@@ -32,8 +32,11 @@
 
 ---
 
-## 3. Immediate Next Actions (User Release Gate)
-1. **Review Privacy & Git-History Audit:** Decide whether to leave legacy commit history as-is or squash/rewrite historical `docs/HANDOVER.md` / test fixture commits before making `abhihumney/rulebook-legal` public.
-2. **Rotate Dev Key & Record Demo GIF:** Rotate `OPENROUTER_API_KEY` on OpenRouter, optionally record a 60-second `docs/demo.gif`, and run `docker compose up --build` in a Docker-enabled environment.
-3. **Commit, Tag & Flip Public:** Commit verified Workstreams A/B/C, tag `v0.2.0-beta`, and flip repository visibility to public under Apache-2.0.
-4. **Optional Pillar 4 Regression Rubric:** Build `eval_rubric.py` over synthetic + public SEC EDGAR MSAs (`Anthem`, `Capital One`, `JPMorgan Chase`) prior to future model/prompt iterations.
+## 3. Release Gate Status and Next Actions
+
+The pre-public release gate has already happened: the repository is public under Apache-2.0 at tag `v0.2.0-beta` (squashed public history starts at `bbb6b8c`). The outcome is recorded here per WC-19 in `WORLD_CLASS_PLAN.md`:
+
+- **Dev key rotation: done.** The maintainer confirmed on 2026-12-11 that the dev `OPENROUTER_API_KEY` used before public promotion was rotated and a spend cap is set on the maintainer's OpenRouter account. No key material or cap value is recorded in this repository.
+- **Demo asset: recorded.** `docs/demo.gif` (7.5 MB) is in the repo from the pre-release recording. Shrinking or replacing it is tracked as WC-22/WC-28 in `WORLD_CLASS_PLAN.md`.
+- **Docker smoke test: verified.** `docker compose up --build` was verified locally on 2026-12-11 in a Docker-enabled (Colima) environment, and CI builds both images on every PR (WC-13). See the Session Log in `WORLD_CLASS_PLAN.md`.
+- **Next actions:** follow the unchecked items in `WORLD_CLASS_PLAN.md` (next is WC-20), including the optional Pillar 4 regression rubric as WC-26/WC-27. Cleanup of the remaining stale references in this file (for example the `eb5fe9c` base above) is tracked as WC-24.
