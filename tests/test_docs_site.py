@@ -101,6 +101,15 @@ def test_nav_covers_required_structure_and_files_exist() -> None:
         "troubleshooting.md",
         "faq.md",
         "RELEASING.md",
+        "adr/README.md",
+        "adr/0001-sqlite-store-and-scaling-ceiling.md",
+        "adr/0002-in-memory-review-jobs.md",
+        "adr/0003-thread-locked-playbook-writes.md",
+        "adr/0004-byo-llm-provider-abstraction.md",
+        "adr/0005-openrouter-zdr-default.md",
+        "adr/0006-privacy-boundary-local-corpora.md",
+        "adr/0007-shared-api-key-authentication.md",
+        "adr/0008-database-future-and-postgres-trigger.md",
     }
     assert required <= set(files)
     assert len(files) == len(set(files))
@@ -238,6 +247,15 @@ def test_new_docs_pages_have_no_em_dash_or_broken_relative_links() -> None:
         "PILOT_PROTOCOL.md",
         "troubleshooting.md",
         "faq.md",
+        "adr/README.md",
+        "adr/0001-sqlite-store-and-scaling-ceiling.md",
+        "adr/0002-in-memory-review-jobs.md",
+        "adr/0003-thread-locked-playbook-writes.md",
+        "adr/0004-byo-llm-provider-abstraction.md",
+        "adr/0005-openrouter-zdr-default.md",
+        "adr/0006-privacy-boundary-local-corpora.md",
+        "adr/0007-shared-api-key-authentication.md",
+        "adr/0008-database-future-and-postgres-trigger.md",
     ]
     assert "\u2014" not in (REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     for name in new_pages:
@@ -248,7 +266,7 @@ def test_new_docs_pages_have_no_em_dash_or_broken_relative_links() -> None:
                 continue
             file_part = target.split("#", 1)[0]
             if file_part:
-                assert (REPO_ROOT / "docs" / file_part).exists(), (name, target)
+                assert ((REPO_ROOT / "docs" / name).parent / file_part).exists(), (name, target)
 
 
 def test_architecture_page_covers_surfaces_core_outputs_and_limits() -> None:

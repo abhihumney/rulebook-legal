@@ -17,6 +17,17 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Architecture decision records (WC-43): `docs/adr/` records the
+  hard-to-reverse choices with context, consequences, alternatives,
+  and revisit triggers: SQLite and its scaling ceiling (ADR-0001),
+  in-memory review jobs (ADR-0002), thread-locked Playbook writes
+  (ADR-0003), the bring-your-own-LLM provider abstraction (ADR-0004),
+  the OpenRouter zero-retention default (ADR-0005), the privacy
+  boundary around local contract corpora (ADR-0006), optional shared
+  API key authentication (ADR-0007), and the database future with its
+  Postgres trigger, decided ahead of WC-44 schema versioning
+  (ADR-0008). The records are published in the docs site nav and
+  guarded by `tests/test_adrs.py`.
 - Signed releases and provenance (WC-41): the release workflow now
   requires an annotated, signed git tag on a tag push (`git tag -s`;
   an unsigned or lightweight tag fails before anything publishes),
