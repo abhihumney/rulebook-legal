@@ -10,8 +10,10 @@ CLI ``--version`` flag, the FastAPI app version, and the default
   (``aN`` -> ``-alpha.N``, ``bN`` -> ``-beta.N``, ``rcN`` -> ``-rc.N``).
 - ``word-addin/manifest.xml``: Office requires a four-part numeric version,
   so the numeric core is padded with the prerelease number (``0`` for a
-  final release). Note beta.0 and the matching final share ``.0`` here;
-  the production manifest is tracked separately in WC-31.
+  final release). Note beta.0 and the matching final share ``.0`` here.
+  The production manifest is generated from
+  ``word-addin/manifest.production.xml.template`` by
+  ``scripts/build_word_manifest.py`` (WC-31) and takes the same version.
 - ``examples/sample_playbook.yaml``: the PEP 440 value verbatim, so the
   example playbook is stamped with the release that ships it.
 

@@ -33,6 +33,9 @@ private/
 # OS
 .DS_Store
 
+# Generated production Word manifest (scripts/build_word_manifest.py, WC-31)
+word-addin/manifest.production.xml
+
 # Next.js Web UI
 web/node_modules/
 web/.next/

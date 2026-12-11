@@ -42,9 +42,10 @@ _KNOWN_LIMITATIONS = """\
 
 - Pre-1.0: the API has no built-in authentication and must stay on
   localhost (127.0.0.1) or a private network until WC-33 lands.
-- The Word add-in manifest in this repository points at
+- The Word add-in manifest checked into this repository points at
   https://localhost:3443 and is a development/sideload path; a
-  production manifest is tracked as WC-31.
+  production manifest is generated from the WC-31 template against a
+  maintainer HTTPS domain (see word-addin/README.md).
 - The base Python install is CLI-first: the `web` and `drive` extras
   are optional (see the README quickstart).
 """
