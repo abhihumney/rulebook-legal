@@ -61,7 +61,9 @@ def test_spec_audits_the_five_routes_under_wcag_tags() -> None:
     # Mocked at the network layer, never a live backend or LLM, and the
     # Office.js script is aborted so the Word route stays deterministic.
     assert "page.route" in spec
-    assert "appsforoffice.microsoft.com" in spec
+    # Regex over spec text (not a URL substring check): the Office.js
+    # script route must be aborted deterministically.
+    assert re.search(r"appsforoffice\.microsoft\.com/\*\*", spec)
     assert "OPENROUTER" not in spec
     assert "No a11y mock for" in spec
 
