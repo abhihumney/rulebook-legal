@@ -60,7 +60,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | Next.js web dashboard | `web/` on port 3000 | FastAPI on port 8000 over HTTP |
 | Word taskpane | `/word` in `web/`, sideloaded via `word-addin/manifest.xml` | FastAPI over HTTPS through the local Word proxy |
-| CLI | `rulebook` Typer app in `src/rulebook/cli.py` | The same core functions in-process, no HTTP |
+| CLI | `rulebook` Typer app assembled in `src/rulebook/cli.py` from `src/rulebook/commands/` | The same core functions in-process, no HTTP |
 | Drive watch | `rulebook drive watch` in `src/rulebook/drive/sync.py` | Core review functions directly, driven by folder changes |
 
 The dashboard and the taskpane are the only surfaces that go through

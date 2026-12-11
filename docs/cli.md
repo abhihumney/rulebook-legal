@@ -1,7 +1,8 @@
 # CLI reference
 
 The `rulebook` command is a [Typer](https://typer.tiangolo.com/) app
-(`src/rulebook/cli.py`). This page lists every command and subcommand;
+assembled in `src/rulebook/cli.py` from the command-group modules in
+`src/rulebook/commands/`. This page lists every command and subcommand;
 it is kept in sync by `tests/test_docs_site.py`, which fails if a
 command exists in the app but not on this page. Run
 `rulebook <command> --help` for the authoritative option list.
