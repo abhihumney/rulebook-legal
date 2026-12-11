@@ -26,8 +26,24 @@ SITE_URL = "https://abhihumney.github.io/rulebook-legal/"
 INTERNAL_DOCS = ("WORLD_CLASS_PLAN.md", "HANDOVER.md", "IMPLEMENTATION_PLAN.md")
 
 
+class _DocsSafeLoader(yaml.SafeLoader):
+    """SafeLoader that reads MkDocs python/name tags as plain strings.
+
+    ``mkdocs.yml`` uses ``!!python/name:`` only to reference the
+    Mermaid fence formatter; guard tests must never construct Python
+    objects from config, so the tag is read as its dotted-name text.
+    """
+
+
+def _construct_python_name(loader: yaml.SafeLoader, suffix: str, node: Any) -> str:
+    return suffix
+
+
+_DocsSafeLoader.add_multi_constructor("tag:yaml.org,2002:python/name:", _construct_python_name)
+
+
 def _load_yaml(path: Path) -> dict[str, Any]:
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = yaml.load(path.read_text(encoding="utf-8"), Loader=_DocsSafeLoader)
     assert isinstance(data, dict)
     return data
 
@@ -70,6 +86,7 @@ def test_nav_covers_required_structure_and_files_exist() -> None:
         "index.md",
         "quickstart.md",
         "concepts.md",
+        "architecture.md",
         "cli.md",
         "api.md",
         "playbook-schema.md",
@@ -200,6 +217,7 @@ def test_new_docs_pages_have_no_em_dash_or_broken_relative_links() -> None:
         "index.md",
         "quickstart.md",
         "concepts.md",
+        "architecture.md",
         "cli.md",
         "api.md",
         "playbook-schema.md",
@@ -220,6 +238,60 @@ def test_new_docs_pages_have_no_em_dash_or_broken_relative_links() -> None:
             file_part = target.split("#", 1)[0]
             if file_part:
                 assert (REPO_ROOT / "docs" / file_part).exists(), (name, target)
+
+
+def test_architecture_page_covers_surfaces_core_outputs_and_limits() -> None:
+    text = _page("architecture.md")
+    # One Mermaid diagram with the three layers named on the item.
+    assert "```mermaid" in text
+    assert "flowchart" in text
+    for needle in (
+        "Next.js web",
+        "Word taskpane",
+        "Typer CLI",
+        "Drive watch",
+        "FastAPI",
+        "OOXML parser",
+        "Redline agent",
+        "BYO-LLM client",
+        "Playbook store",
+        "SQLite",
+        "Track Changes",
+        "Sanitizer",
+        "Playbook PRs",
+    ):
+        assert needle in text, needle
+    # Honest known-limits note (WC-32a): the three single-instance facts.
+    for needle in (
+        "Single-instance SQLite",
+        "In-memory job registry",
+        "Thread-locked Playbook writes",
+        "playbook_lock",
+    ):
+        assert needle in text, needle
+    # Source paths named on the page must exist, so the map cannot drift.
+    for needle in (
+        "src/rulebook/api/server.py",
+        "src/rulebook/ooxml/parser.py",
+        "src/rulebook/review/redline_agent.py",
+        "src/rulebook/llm/client.py",
+        "src/rulebook/playbook/store.py",
+        "src/rulebook/ooxml/redliner.py",
+        "src/rulebook/ooxml/sanitizer.py",
+        "src/rulebook/playbook/pr_engine.py",
+        "src/rulebook/drive/sync.py",
+        "src/rulebook/cli.py",
+    ):
+        assert needle in text, needle
+        assert (REPO_ROOT / needle).exists(), needle
+    # The job registry and write lock the page describes still exist.
+    server = (REPO_ROOT / "src" / "rulebook" / "api" / "server.py").read_text(encoding="utf-8")
+    assert "jobs: dict[str, dict[str, Any]]" in server
+    assert "playbook_lock = threading.Lock()" in server
+    # Mermaid rendering is enabled for the docs build.
+    config = _load_yaml(REPO_ROOT / "mkdocs.yml")
+    fences = str(config["markdown_extensions"])
+    assert "mermaid" in fences
 
 
 def test_readme_links_the_docs_site() -> None:

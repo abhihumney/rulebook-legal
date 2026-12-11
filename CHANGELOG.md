@@ -17,6 +17,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Architecture page (WC-32a): one Mermaid diagram mapping the user
+  surfaces (web dashboard, Word taskpane, CLI, Drive watch) through
+  the FastAPI and CLI core (parser, redline agent gates, LLM client,
+  Playbook store and SQLite) to the outputs (Track Changes,
+  sanitizer, Playbook PRs), plus an honest known-limits note
+  (single-instance SQLite, in-memory job registry, thread-locked
+  Playbook writes).
 - Documentation site (WC-32): MkDocs Material pages under `docs/`
   (quickstart, concepts, CLI reference, HTTP API, Playbook schema,
   providers and privacy, Google Drive sync, Word add-in, deployment,
