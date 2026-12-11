@@ -77,6 +77,10 @@ controls that machine, its `.env` file, or its backups.
   only (see `CONTRIBUTING.md`).
 - **Dependency and code scanning.** CI runs CodeQL, dependency review, and
   dependency audits (WC-13, WC-14, WC-18).
+- **Container hardening (WC-30).** Both Docker images pin their base images
+  by digest and run as non-root users (API uid 10001 with a writable `/data`
+  volume, web as `node`); `web/.dockerignore` keeps host `node_modules` and
+  `.next` output out of the web build context.
 
 ## Known gaps
 
