@@ -17,6 +17,21 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Signed releases and provenance (WC-41): the release workflow now
+  requires an annotated, signed git tag on a tag push (`git tag -s`;
+  an unsigned or lightweight tag fails before anything publishes),
+  generates SLSA provenance with `actions/attest-build-provenance`
+  for the wheel/sdist (bundle attached to the Release as
+  `provenance.bundle.json`) and for both GHCR images (attestations
+  pushed to the registry), signs both image digests keylessly with
+  cosign, enables PEP 740 attestations on the PyPI and TestPyPI
+  publish jobs, and attaches CycloneDX SBOMs to each Release (the
+  shipped Python dependency set from `uv export`, plus Syft SBOMs
+  for both container images). Manual dry runs generate the SBOMs
+  and distribution provenance too; the tag gate, registry image
+  provenance, and cosign steps first run on the next tagged
+  release. Verification commands are in `docs/RELEASING.md`
+  section 6, guarded by `tests/test_signed_releases.py`.
 - OpenSSF Scorecard (WC-40): a weekly (plus push-to-`main` and
   branch-protection-change) Scorecard workflow
   (`.github/workflows/scorecard.yml`, `ossf/scorecard-action` pinned

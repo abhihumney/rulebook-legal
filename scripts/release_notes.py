@@ -124,6 +124,12 @@ def build_release_notes(tag: str, pep440_version: str, changelog_text: str) -> s
         f"  (WC-29) on automated tag releases.\n"
         f"- Docker images are published to GHCR for automated release\n"
         f"  runs (see `docs/RELEASING.md` for the image names).\n"
+        f"- Signed-release assets (WC-41): `provenance.bundle.json`\n"
+        f"  (SLSA provenance for the distributions), CycloneDX SBOMs\n"
+        f"  under `sbom/*.cyclonedx.json` (Python dependencies and\n"
+        f"  both container images), registry SLSA attestations and\n"
+        f"  keyless cosign signatures on both GHCR image digests,\n"
+        f"  and PEP 740 attestations on the PyPI distributions.\n"
     )
 
 

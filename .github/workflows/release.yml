@@ -13,6 +13,18 @@ name: Release
 # publishes the built distributions to PyPI; a manual run with
 # publish_target=testpypi publishes them to TestPyPI instead, which is
 # the test-upload path that must pass before the next real tag.
+# WC-41: releases are signed and carry provenance. A tag push must be
+# an annotated, signed tag (the gate step below fails otherwise; the
+# signed tag binds the merged main commit it points at). The release
+# job generates SLSA provenance with actions/attest-build-provenance
+# for the distributions and both GHCR images (push-to-registry for
+# images), signs both image digests keylessly with cosign, and
+# attaches CycloneDX SBOMs (Python dependencies from uv.lock via
+# `uv export`, both container images via Syft) to the GitHub Release.
+# The PyPI publish jobs enable PEP 740 attestations. Manual dry runs
+# exercise every step that does not need a pushed tag or a pushed
+# image; the tag gate, image provenance, and cosign steps are
+# push-only and first run on the next real tag (the WC-21 pattern).
 on:
   push:
     tags: ["v*"]
@@ -48,10 +60,34 @@ jobs:
     permissions:
       contents: write # create the GitHub Release and upload assets
       packages: write # push images to GHCR
+      id-token: write # WC-41: SLSA attestations and keyless cosign (OIDC)
+      attestations: write # WC-41: persist attestations via the GitHub API
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+      # WC-41: a publishing tag push must be annotated and signed.
+      # The check proves a signature block is present in the tag
+      # object (PGP or SSH signing, per docs/RELEASING.md section 3);
+      # cryptographic verification against the maintainer key stays a
+      # maintainer step (`git verify-tag`, GitHub's Verified marker).
+      # Manual dispatches have no tag yet, so the gate is push-only.
+      - name: Verify signed annotated tag (WC-41)
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          TYPE="$(git cat-file -t "refs/tags/$TAG")"
+          if [ "$TYPE" != "tag" ]; then
+            echo "::error::Tag $TAG is a $TYPE object, not an annotated tag. Create it with 'git tag -s' (see docs/RELEASING.md)."
+            exit 1
+          fi
+          if git cat-file -p "$TAG" | grep -qE -- '-----BEGIN (PGP|SSH) SIGNATURE-----'; then
+            echo "Tag $TAG is annotated and carries a signature block."
+          else
+            echo "::error::Tag $TAG carries no PGP or SSH signature block. Create it with 'git tag -s' (see docs/RELEASING.md)."
+            exit 1
+          fi
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           python-version: "3.12"
@@ -77,6 +113,32 @@ jobs:
           cd dist
           sha256sum ./*.whl ./*.tar.gz > checksums-sha256.txt
           cat checksums-sha256.txt
+      # WC-41: CycloneDX SBOM for the shipped Python dependency set
+      # (runtime plus the drive/web extras the images install; the
+      # dev and docs extras are maintainer tooling, not shipped).
+      - name: Generate Python SBOM (CycloneDX via uv export)
+        env:
+          PEP440: ${{ steps.version.outputs.pep440 }}
+        run: |
+          mkdir -p sbom
+          uv export --frozen --extra drive --extra web --no-emit-project --no-dev \
+            --preview-features sbom-export --format cyclonedx1.5 \
+            --output-file "sbom/rulebook-legal-$PEP440.cyclonedx.json"
+      # WC-41: SLSA provenance for every distribution file in dist/
+      # at this point (wheel, sdist, checksums). The attestation is
+      # stored on GitHub and the Sigstore bundle is copied beside
+      # the distributions so the Release carries it as an asset.
+      - name: Attest build provenance for distributions (WC-41)
+        id: attest-dist
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Copy distribution provenance bundle (WC-41)
+        env:
+          BUNDLE: ${{ steps.attest-dist.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" dist/provenance.bundle.json
+          ls -lh dist/
       - name: Log in to GHCR
         if: github.event_name == 'push'
         env:
@@ -96,27 +158,80 @@ jobs:
           fi
           docker build "${BACKEND_TAGS[@]}" .
           docker build "${WEB_TAGS[@]}" -f web/Dockerfile web
+      # WC-41: CycloneDX SBOMs for both images, generated with Syft
+      # (anchore/sbom-action) from the locally built images, so dry
+      # runs produce them too. On a tag push the same digest is
+      # pushed to GHCR below and signed.
+      - name: Generate backend image SBOM (WC-41)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.GHCR_BACKEND_IMAGE }}:${{ steps.version.outputs.tag }}
+          format: cyclonedx-json
+          output-file: sbom/rulebook-backend-${{ steps.version.outputs.tag }}.cyclonedx.json
+          upload-artifact: "false"
+          upload-release-assets: "false"
+      - name: Generate web image SBOM (WC-41)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.GHCR_WEB_IMAGE }}:${{ steps.version.outputs.tag }}
+          format: cyclonedx-json
+          output-file: sbom/rulebook-web-${{ steps.version.outputs.tag }}.cyclonedx.json
+          upload-artifact: "false"
+          upload-release-assets: "false"
       - name: Push Docker images to GHCR
+        id: push-images
         if: github.event_name == 'push'
         env:
           TAG: ${{ steps.version.outputs.tag }}
           PEP440: ${{ steps.version.outputs.pep440 }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
-          docker push "$GHCR_BACKEND_IMAGE:$TAG"
-          docker push "$GHCR_BACKEND_IMAGE:$PEP440"
-          docker push "$GHCR_WEB_IMAGE:$TAG"
-          docker push "$GHCR_WEB_IMAGE:$PEP440"
+          docker push "$GHCR_BACKEND_IMAGE:$TAG" | tee push-backend.log
+          echo "backend_digest=$(grep -oE 'digest: sha256:[a-f0-9]{64}' push-backend.log | head -1 | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          docker push "$GHCR_BACKEND_IMAGE:$PEP440" | tee -a push-backend.log
+          docker push "$GHCR_WEB_IMAGE:$TAG" | tee push-web.log
+          echo "web_digest=$(grep -oE 'digest: sha256:[a-f0-9]{64}' push-web.log | head -1 | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          docker push "$GHCR_WEB_IMAGE:$PEP440" | tee -a push-web.log
           if [ "$PRERELEASE" = "false" ]; then
             docker push "$GHCR_BACKEND_IMAGE:latest"
             docker push "$GHCR_WEB_IMAGE:latest"
           fi
+      # WC-41: SLSA provenance for both images, pushed to GHCR as
+      # registry attestations against the pushed digests.
+      - name: Attest backend image provenance (WC-41)
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.GHCR_BACKEND_IMAGE }}
+          subject-digest: ${{ steps.push-images.outputs.backend_digest }}
+          push-to-registry: true
+      - name: Attest web image provenance (WC-41)
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.GHCR_WEB_IMAGE }}
+          subject-digest: ${{ steps.push-images.outputs.web_digest }}
+          push-to-registry: true
+      # WC-41: keyless cosign signatures for both image digests
+      # (Sigstore OIDC identity of this workflow, no stored key).
+      - name: Install cosign (WC-41)
+        if: github.event_name == 'push'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign GHCR images with cosign (WC-41)
+        if: github.event_name == 'push'
+        env:
+          BACKEND_DIGEST: ${{ steps.push-images.outputs.backend_digest }}
+          WEB_DIGEST: ${{ steps.push-images.outputs.web_digest }}
+        run: |
+          cosign sign --yes "$GHCR_BACKEND_IMAGE@$BACKEND_DIGEST"
+          cosign sign --yes "$GHCR_WEB_IMAGE@$WEB_DIGEST"
       - name: Upload release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-artifacts-${{ github.run_id }}
           path: |
             dist/
+            sbom/
             release-notes.md
           if-no-files-found: error
       - name: Create GitHub Release and upload assets
@@ -126,7 +241,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
-          ASSETS=(dist/*.whl dist/*.tar.gz dist/checksums-sha256.txt)
+          ASSETS=(dist/*.whl dist/*.tar.gz dist/checksums-sha256.txt dist/provenance.bundle.json sbom/*.cyclonedx.json)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
           else
@@ -171,9 +286,9 @@ jobs:
           packages-dir: publish-dist/
           verbose: true
           print-hash: true
-          # PEP 740 attestations stay off for the first uploads; signed
-          # provenance is WC-41 scope (see Decision Log).
-          attestations: false
+          # WC-41: PEP 740 attestations (signed provenance) on, via
+          # the same trusted-publishing OIDC identity.
+          attestations: true
 
   publish-testpypi:
     name: Publish to TestPyPI
@@ -204,4 +319,4 @@ jobs:
           packages-dir: publish-dist/
           verbose: true
           print-hash: true
-          attestations: false
+          attestations: true

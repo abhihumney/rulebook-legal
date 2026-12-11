@@ -188,7 +188,14 @@ def test_release_workflow_shape_and_pins() -> None:
     jobs = workflow["jobs"]
     assert list(jobs) == ["release", "publish-pypi", "publish-testpypi"]
     job = jobs["release"]
-    assert job["permissions"] == {"contents": "write", "packages": "write"}
+    # WC-41 adds id-token: write for SLSA attestations and keyless
+    # cosign; contents/packages write stay for the Release and GHCR.
+    assert job["permissions"] == {
+        "contents": "write",
+        "packages": "write",
+        "id-token": "write",
+        "attestations": "write",
+    }
 
     # WC-29 trusted publishing: each publish job runs in the GitHub
     # environment matching its registered pending publisher, needs the
@@ -219,8 +226,8 @@ def test_release_workflow_shape_and_pins() -> None:
         ]
         assert len(staging_steps) == 1
         assert "publish-dist/" in staging_steps[0]["run"]
-        # PEP 740 attestations are WC-41 scope, not the first upload.
-        assert publish_with["attestations"] is False
+        # WC-41: PEP 740 attestations are on for both indexes.
+        assert publish_with["attestations"] is True
     assert jobs["publish-pypi"]["if"] == "github.event_name == 'push'"
     testpypi_with = jobs["publish-testpypi"]["steps"][-1]["with"]
     assert testpypi_with["repository-url"] == "https://test.pypi.org/legacy/"
