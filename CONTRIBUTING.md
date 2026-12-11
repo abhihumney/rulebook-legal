@@ -149,8 +149,8 @@ lint landed in WC-36: ESLint 9 with a flat config (`web/eslint.config.mjs`,
 the CI Web job. Formatting for `web/` is ESLint only for now (no Prettier
 gate): 11 of the 13 checked web source files fail a Prettier check even
 at print-width 100, so adopting Prettier needs a dedicated reformat change
-rather than a ride-along here (see the WC-36 decision in
-`docs/WORLD_CLASS_PLAN.md`).
+rather than a ride-along here (tracked as WC-36a in
+`docs/WORLD_CLASS_PLAN.md`, sequenced after WC-37 and before WC-38).
 
 ## 5. Pull request expectations
 
