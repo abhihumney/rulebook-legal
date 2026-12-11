@@ -13,11 +13,11 @@ before you expose one to a team.
   registry in the API process, and thread-locked Playbook writes. This
   suits a local or small private deployment, not multi-instance
   hosting.
-- **No rate limiting yet** (WC-35, open). `GET /healthz` is the
-  liveness endpoint and structured JSON logs carry run/job IDs and
-  counts only (WC-34). The daily spend budget and the upload caps
-  (25 MB per file, 50 files per multi-file request, 100 MiB and 1000
-  entries per `.docx` package) are the guards that exist today.
+- **In-process rate limits on expensive starts** (WC-35, below).
+  `GET /healthz` is the liveness endpoint and structured JSON logs carry
+  run/job IDs and counts only (WC-34). The daily spend budget and the
+  upload caps (25 MB per file, 50 files per multi-file request, 100 MiB
+  and 1000 entries per `.docx` package) are separate guards.
 
 ## Localhost (default, supported)
 
@@ -101,6 +101,47 @@ secret values must never be logged; failures log the error type and
 code, not the exception text. See
 [Privacy and security](PRIVACY_AND_SECURITY.md).
 
+## Rate limits and the spend budget (WC-35)
+
+Expensive starts are rate limited in-process with a sliding window per
+client address as seen by the API process:
+
+| Setting | Default | Covers |
+| :--- | :--- | :--- |
+| `RULEBOOK_RATE_LIMIT_WINDOW_SECONDS` | `3600` | Window length for both categories |
+| `RULEBOOK_RATE_LIMIT_REVIEWS` | `60` | `POST /api/reviews/start` and `POST /api/reviews/upload` (one shared bucket) |
+| `RULEBOOK_RATE_LIMIT_ONBOARDING` | `10` | `POST /api/onboarding/start` and `POST /api/onboarding/complete` when files are staged (one shared bucket) |
+
+A limit of `0` disables that category. Over-limit requests get HTTP
+429 with a plain-English message, a `Retry-After` header in seconds,
+and the web UI shows the message in its error banner. A request only
+consumes quota once validation and (for reviews) the budget check
+have passed and expensive work is about to start, so a budget-blocked
+(402) attempt does not burn a slot. Cheap reads, `GET /healthz`, the
+`$0` estimate endpoint, and profile-only onboarding (no files staged)
+are not limited. There is no Drive HTTP trigger to limit: Drive watch
+is a CLI loop guarded by its poll interval
+(`RULEBOOK_DRIVE_POLL_INTERVAL`), `--max-files-per-cycle`, and the
+daily spend cap (surplus inbox files are deferred, not reviewed).
+
+Identity is the client address the API sees. `X-Forwarded-For` is not
+trusted (no trusted-proxy chain is configured, and a caller could
+rotate it to dodge the limit), so behind the shipped Next.js rewrite
+proxy or a reverse proxy every browser client shares the proxy's
+bucket and the limit acts deployment-wide there. Raise the limits for
+a team deployment sized that way, or enforce per-user limits at your
+authenticated proxy. Buckets live in memory in the API process and
+reset on restart, matching the single-instance design.
+
+These limits are a burst and runaway-loop guard, separate from the
+spend guard: reviews also check the shared daily spend budget
+(`RULEBOOK_DRIVE_MAX_SPEND_USD`, default 5.0 USD, topped up with
+`POST /api/budget/add`) and return HTTP 402 once it is exceeded, and
+Drive sync stops spending past the same cap. Put a spend cap on your
+provider key as well; onboarding AI mining is bounded by the
+onboarding rate limit and the upload caps, and its spend is not
+recorded in the daily budget today.
+
 ## Private network or VPN (small team)
 
 Join the host to a private network or VPN and keep the bind addresses
@@ -133,9 +174,9 @@ clients:
 ## Hosted pilots
 
 The hosted pilot path (the WC-33 key wired through the shipped web
-and Compose stack, rate limits, and production Word manifest; the
-WC-34 health endpoint has landed) is sequenced as WC-53, and pilot quality evidence as
-WC-51, in
+and Compose stack and the production Word manifest; the WC-34 health
+endpoint and the WC-35 rate limits above have landed) is sequenced as
+WC-53, and pilot quality evidence as WC-51, in
 [`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md).
 Until those land, describe any pilot deployment as what it is: a
 single-tenant instance behind your own authenticated proxy, with a
@@ -151,3 +192,4 @@ lawyer reviewing every output.
 | Check health | `GET /healthz` on the loopback API (liveness only; the Compose healthcheck polls it) |
 | Rotate a provider key | Replace it in `.env` on the host, restart the service, and revoke the old key at the provider. Never commit either value |
 | Rotate the API key | Replace `RULEBOOK_API_KEY` in `.env` on the host, restart the API, and update every client header. Never commit the value |
+| Tune rate limits | Set `RULEBOOK_RATE_LIMIT_*` in `.env` on the host and restart the API (buckets reset on restart). Raise them for team deployments behind a proxy, where all browser clients share one bucket |

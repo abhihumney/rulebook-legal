@@ -94,6 +94,11 @@ def test_env_example_matches_config_defaults() -> None:
     default_key = RulebookSettings(_env_file=None, api_key="")
     assert env_values["RULEBOOK_API_KEY"] == default_key.api_key.get_secret_value()
     assert env_values["RULEBOOK_LOG_LEVEL"] == settings.log_level
+    assert env_values["RULEBOOK_RATE_LIMIT_WINDOW_SECONDS"] == str(
+        settings.rate_limit_window_seconds
+    )
+    assert env_values["RULEBOOK_RATE_LIMIT_REVIEWS"] == str(settings.rate_limit_reviews)
+    assert env_values["RULEBOOK_RATE_LIMIT_ONBOARDING"] == str(settings.rate_limit_onboarding)
 
 
 def test_api_key_drift_mismatch_does_not_print_values(tmp_path: Path) -> None:

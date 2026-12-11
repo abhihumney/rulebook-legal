@@ -105,7 +105,7 @@ def _parse_env_example(root: Path) -> dict[str, str]:
     return values
 
 
-def _config_defaults() -> tuple[str, str, str, str, str, str, str, str]:
+def _config_defaults() -> tuple[str, str, str, str, str, str, str, str, str, str, str]:
     src_dir = REPO_ROOT / "src"
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
@@ -124,6 +124,9 @@ def _config_defaults() -> tuple[str, str, str, str, str, str, str, str]:
         str(settings.max_docx_zip_entries),
         settings.api_key.get_secret_value(),
         str(settings.log_level),
+        str(settings.rate_limit_window_seconds),
+        str(settings.rate_limit_reviews),
+        str(settings.rate_limit_onboarding),
     )
 
 
@@ -164,6 +167,9 @@ def check_versions(root: Path) -> list[str]:
         default_zip_entries,
         default_api_key,
         default_log_level,
+        default_rate_window,
+        default_rate_reviews,
+        default_rate_onboarding,
     ) = _config_defaults()
     env_checks = [
         (
@@ -200,6 +206,21 @@ def check_versions(root: Path) -> list[str]:
             ".env.example RULEBOOK_LOG_LEVEL",
             env_values.get("RULEBOOK_LOG_LEVEL", "<missing>"),
             default_log_level,
+        ),
+        (
+            ".env.example RULEBOOK_RATE_LIMIT_WINDOW_SECONDS",
+            env_values.get("RULEBOOK_RATE_LIMIT_WINDOW_SECONDS", "<missing>"),
+            default_rate_window,
+        ),
+        (
+            ".env.example RULEBOOK_RATE_LIMIT_REVIEWS",
+            env_values.get("RULEBOOK_RATE_LIMIT_REVIEWS", "<missing>"),
+            default_rate_reviews,
+        ),
+        (
+            ".env.example RULEBOOK_RATE_LIMIT_ONBOARDING",
+            env_values.get("RULEBOOK_RATE_LIMIT_ONBOARDING", "<missing>"),
+            default_rate_onboarding,
         ),
     ]
     for location, actual, expected in env_checks:

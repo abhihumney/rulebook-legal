@@ -122,11 +122,13 @@ ceiling until the tracked changes land.
   processes or hosts, so keep one writer per Playbook file.
 
 Related deployment items, tracked separately: API authentication is
-an optional shared key, off by default (WC-33), a liveness-only `/healthz` endpoint and
-structured JSON logging (WC-34), and no rate limiting beyond the
-upload caps and the daily spend budget (WC-35). The hosted pilot
-sequence that removes them is WC-53. Until then, keep the API on
-`127.0.0.1` or a private network, as described in
+an optional shared key, off by default (WC-33), a liveness-only
+`/healthz` endpoint and structured JSON logging (WC-34), and
+in-process rate limiting on expensive review and onboarding starts
+(WC-35, per client address as seen by the API, separate from the
+upload caps and the daily spend budget). The hosted pilot sequence
+that removes the remaining deployment limits is WC-53. Until then,
+keep the API on `127.0.0.1` or a private network, as described in
 [Deployment](deployment.md).
 
 ## Where to go next

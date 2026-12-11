@@ -38,7 +38,7 @@ To delete local data, stop the backend or the Compose stack first, then delete t
 
 ### Run it as a local-only tool (for now)
 
-Pre-1.0, the FastAPI backend has **no built-in per-user authentication**. An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can require an `X-API-Key` or `Authorization: Bearer` header on `/api/*` requests; unset, there is no API authentication at all. Either way, keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below).
+Pre-1.0, the FastAPI backend has **no built-in per-user authentication**. An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can require an `X-API-Key` or `Authorization: Bearer` header on `/api/*` requests; unset, there is no API authentication at all. Either way, keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below). Expensive review and onboarding starts are also rate limited per client address as seen by the API (WC-35: HTTP 429 with `Retry-After` over the limit, separate from the daily spend budget).
 
 For the fuller threat model, controls, and known gaps, see [`docs/PRIVACY_AND_SECURITY.md`](docs/PRIVACY_AND_SECURITY.md). To report a vulnerability privately, see [`SECURITY.md`](SECURITY.md).
 

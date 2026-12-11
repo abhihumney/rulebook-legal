@@ -98,6 +98,22 @@ controls that machine, its `.env` file, or its backups.
   (`RULEBOOK_LOG_LEVEL`); contract text, payload content, real
   filenames, and secret values must never be logged (the pull
   request template repeats the rule for reviewers).
+- **Rate limiting on expensive starts (WC-35).** Review starts
+  (`/api/reviews/start` and `/api/reviews/upload`, one bucket) and
+  onboarding starts that stage files (`/api/onboarding/start` and
+  `/api/onboarding/complete`, one bucket) are limited in-process by
+  sliding window per client address as seen by the API
+  (`RULEBOOK_RATE_LIMIT_REVIEWS` default 60 and
+  `RULEBOOK_RATE_LIMIT_ONBOARDING` default 10 per
+  `RULEBOOK_RATE_LIMIT_WINDOW_SECONDS` default 3600; 0 disables a
+  category). Over-limit requests get HTTP 429 with a plain-English
+  message and `Retry-After`; rejections log category and delay only.
+  `X-Forwarded-For` is not trusted, so clients behind the shipped
+  web proxy or a reverse proxy share one deployment-wide bucket.
+  This burst guard is separate from the daily spend budget
+  (`RULEBOOK_DRIVE_MAX_SPEND_USD`, HTTP 402 for reviews once exceeded)
+  and from Drive watch, a CLI loop with its own poll interval,
+  per-cycle file cap, and spend cap.
 
 ## Known gaps
 
@@ -109,9 +125,13 @@ controls that machine, its `.env` file, or its backups.
   present it (that wiring is WC-53). Keep the API on localhost or a
   private network, or behind an authenticated HTTPS reverse proxy. Do
   not expose it directly to the public internet.
-- **No rate limiting yet (WC-35, open).** Expensive endpoints have no
-  per-IP or per-key rate limit today; local-only deployment is the control
-  until WC-35 lands.
+- **Rate limiting is coarse (WC-35 residual).** The WC-35 limiter is
+  per client address as seen by the API process, in memory only: it
+  resets on restart, is not coordinated across processes, is not
+  per-user (there are no user accounts), and collapses to one shared
+  bucket for all clients behind a proxy. It bounds bursts from one
+  address or one deployment; the daily spend budget and your
+  authenticated proxy remain the spend and access controls.
 - **Provider-side retention is outside Rulebook's control.** Outside the
   OpenRouter ZDR request restriction, what a provider retains is set by its
   terms and your account settings, not by this codebase.
@@ -135,5 +155,5 @@ controls that machine, its `.env` file, or its backups.
 ## Updating this page
 
 Update this document whenever the controls or gaps above change,
-especially when WC-35 (rate limiting) lands, or when WC-53 wires the WC-33 API key
-through the shipped web and Compose stack.
+especially when WC-53 wires the WC-33 API key through the shipped web
+and Compose stack, or when the WC-35 rate-limit settings change.

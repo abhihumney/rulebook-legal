@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import secrets
 import shutil
 import tempfile
 import threading
+import time
 import uuid
+from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
@@ -203,6 +206,67 @@ async def _stream_upload_capped(file: UploadFile, dest: Path, filename: str, max
         dest.unlink(missing_ok=True)
         raise
     return total
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe in-process sliding-window limiter (WC-35).
+
+    Each key (a client address as seen by the API) may record at most
+    ``limit`` hits inside ``window_seconds``. ``check`` records the hit
+    and returns ``None`` when allowed, or the seconds until the oldest
+    hit in the window expires when rejected; rejected hits are not
+    recorded, so retrying early never extends the wait. A limit of 0
+    disables the limiter. State lives in this process only, matching
+    the single-instance design (one API process per database).
+    """
+
+    def __init__(
+        self,
+        limit: int,
+        window_seconds: int,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._limit = limit
+        self._window = float(window_seconds)
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._hits: dict[str, deque[float]] = {}
+
+    def check(self, key: str) -> float | None:
+        if self._limit <= 0:
+            return None
+        now = self._clock()
+        with self._lock:
+            hits = self._hits.setdefault(key, deque())
+            cutoff = now - self._window
+            while hits and hits[0] <= cutoff:
+                hits.popleft()
+            if len(hits) >= self._limit:
+                return max(1.0, hits[0] + self._window - now)
+            hits.append(now)
+            return None
+
+
+def _client_id(request: Request) -> str:
+    """Rate-limit identity: the client address as seen by this API process.
+
+    ``X-Forwarded-For`` is deliberately not trusted: no trusted-proxy
+    chain is configured, so a caller could rotate that header to dodge
+    the limit. Behind the shipped Next.js rewrite proxy (or a reverse
+    proxy) every browser client therefore shares the proxy's bucket,
+    which makes the limit deployment-wide there; direct API clients on
+    a private network are limited per address.
+    """
+    return request.client.host if request.client is not None else "unknown"
+
+
+def _format_wait(retry_after_seconds: float) -> str:
+    seconds = max(1, math.ceil(retry_after_seconds))
+    if seconds < 60:
+        return f"{seconds} second" if seconds == 1 else f"{seconds} seconds"
+    minutes = math.ceil(seconds / 60)
+    return f"{minutes} minute" if minutes == 1 else f"{minutes} minutes"
 
 
 def _parse_optional_float(raw: str | None) -> float | None:
@@ -534,6 +598,63 @@ def create_app(
     playbook_lock = threading.Lock()
     jobs: dict[str, dict[str, Any]] = {}
 
+    # Rate limits for expensive endpoints (WC-35): one sliding-window
+    # limiter per category, keyed by client address (see _client_id).
+    # The review limiter covers both review entry points (async start
+    # and the sync upload) because they share _prepare_review_job; the
+    # onboarding limiter covers both onboarding entry points (async
+    # start and sync complete) through _stage_onboarding_files when
+    # files are staged. Cheap reads, /healthz, and the Drive watch
+    # loop (a CLI process with its own poll interval, per-cycle file
+    # cap, and daily spend cap; there is no Drive HTTP trigger) are
+    # not limited here. These limiters bound request bursts; the
+    # daily spend budget checked in _prepare_review_job (and shared
+    # with Drive sync) remains the spend guard.
+    review_rate_limiter = SlidingWindowRateLimiter(
+        cfg.rate_limit_reviews, cfg.rate_limit_window_seconds
+    )
+    onboarding_rate_limiter = SlidingWindowRateLimiter(
+        cfg.rate_limit_onboarding, cfg.rate_limit_window_seconds
+    )
+
+    def _enforce_rate_limit(
+        limiter: SlidingWindowRateLimiter,
+        *,
+        category: str,
+        label: str,
+        limit: int,
+        client_id: str,
+    ) -> None:
+        retry_after = limiter.check(client_id)
+        if retry_after is None:
+            return
+        retry_seconds = max(1, math.ceil(retry_after))
+        # Counts and category only (WC-34): no client address, payload,
+        # or filename reaches the logs.
+        logger.warning(
+            "rate limit exceeded",
+            extra={
+                "event": "rate_limit_exceeded",
+                "category": category,
+                "retry_after_seconds": retry_seconds,
+            },
+        )
+        window = cfg.rate_limit_window_seconds
+        window_label = (
+            "hour" if window == 3600 else f"{window} second" if window == 1 else f"{window} seconds"
+        )
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"Too many {label} requests. Please wait about "
+                f"{_format_wait(retry_after)} before trying again. "
+                f"The limit is {limit} {label} request(s) per {window_label} "
+                "from each client. This limit is separate from the daily "
+                "spend budget, which also applies to reviews."
+            ),
+            headers={"Retry-After": str(retry_seconds)},
+        )
+
     env_origins = [
         o.strip() for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",") if o.strip()
     ]
@@ -780,6 +901,7 @@ def create_app(
         deal_value: str,
         max_clauses: str,
         override_budget: str,
+        client_id: str,
     ) -> tuple[Playbook, Path, Path, Path, float | None, int | None] | JSONResponse:
         filename = _safe_filename(file.filename)
         if Path(filename).suffix.lower() != ".docx":
@@ -814,6 +936,20 @@ def create_app(
                         "budget": budget,
                     },
                 )
+
+        # Rate limit (WC-35) after the budget gate: requests rejected
+        # above for validation or budget reasons never reach the
+        # expensive review pipeline, so they do not consume quota.
+        # Counting here, before the upload is streamed to disk, bounds
+        # how many review jobs one client can start per window across
+        # both the async (/start) and sync (/upload) entry points.
+        _enforce_rate_limit(
+            review_rate_limiter,
+            category="review",
+            label="review",
+            limit=cfg.rate_limit_reviews,
+            client_id=client_id,
+        )
 
         run_folder = uploads_root / f"run_{uuid.uuid4().hex[:10]}"
         run_folder.mkdir(parents=True, exist_ok=True)
@@ -881,13 +1017,16 @@ def create_app(
 
     @api.post("/api/reviews/upload")
     async def upload_and_review(
+        request: Request,
         file: UploadFile = File(...),
         deal_value: str = Form(""),
         paper_type: Literal["auto", "customer_paper", "our_paper"] = Form("auto"),
         max_clauses: str = Form(""),
         override_budget: str = Form("false"),
     ) -> Any:
-        prepared = await _prepare_review_job(file, deal_value, max_clauses, override_budget)
+        prepared = await _prepare_review_job(
+            file, deal_value, max_clauses, override_budget, _client_id(request)
+        )
         if isinstance(prepared, JSONResponse):
             return prepared
         playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
@@ -918,13 +1057,16 @@ def create_app(
 
     @api.post("/api/reviews/start", status_code=202)
     async def start_review_job(
+        request: Request,
         file: UploadFile = File(...),
         deal_value: str = Form(""),
         paper_type: Literal["auto", "customer_paper", "our_paper"] = Form("auto"),
         max_clauses: str = Form(""),
         override_budget: str = Form("false"),
     ) -> Any:
-        prepared = await _prepare_review_job(file, deal_value, max_clauses, override_budget)
+        prepared = await _prepare_review_job(
+            file, deal_value, max_clauses, override_budget, _client_id(request)
+        )
         if isinstance(prepared, JSONResponse):
             return prepared
         playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
@@ -1617,6 +1759,7 @@ def create_app(
     async def _stage_onboarding_files(
         files: list[UploadFile],
         file_kinds: dict[str, Literal["template", "deal"]],
+        client_id: str,
     ) -> list[tuple[Path, str, Literal["template", "deal"]]]:
         staged: list[tuple[Path, str, Literal["template", "deal"]]] = []
         if not files:
@@ -1630,6 +1773,19 @@ def create_app(
                     "Please split the upload into smaller batches."
                 ),
             )
+        # Rate limit (WC-35) once a batch is actually staged: the
+        # count cap above runs first, and a profile-only onboarding
+        # (no files) stages nothing and is not limited. Counting here
+        # covers both onboarding entry points (async /start and sync
+        # /complete) before any file is read from the request.
+        _enforce_rate_limit(
+            onboarding_rate_limiter,
+            category="onboarding",
+            label="onboarding",
+            limit=cfg.rate_limit_onboarding,
+            client_id=client_id,
+        )
+
         ob_dir = uploads_root / "onboarding" / f"batch_{uuid.uuid4().hex[:8]}"
         ob_dir.mkdir(parents=True, exist_ok=True)
         try:
@@ -1768,6 +1924,7 @@ def create_app(
 
     @api.post("/api/onboarding/complete")
     async def post_onboarding_complete(
+        request: Request,
         profile_json: str = Form(""),
         files: list[UploadFile] = File(default=[]),
         file_kinds_json: str = Form("{}"),
@@ -1775,7 +1932,7 @@ def create_app(
         use_ai_mining: str = Form("false"),
     ) -> dict[str, Any]:
         profile, file_kinds = _parse_onboarding_inputs(profile_json, file_kinds_json)
-        staged = await _stage_onboarding_files(files, file_kinds)
+        staged = await _stage_onboarding_files(files, file_kinds, _client_id(request))
         want_ai = _parse_bool(use_ai_mining)
         llm: LLMClient | None = None
         if want_ai and staged:
@@ -1800,6 +1957,7 @@ def create_app(
 
     @api.post("/api/onboarding/start", status_code=202)
     async def post_onboarding_start(
+        request: Request,
         profile_json: str = Form(""),
         files: list[UploadFile] = File(default=[]),
         file_kinds_json: str = Form("{}"),
@@ -1807,7 +1965,7 @@ def create_app(
         use_ai_mining: str = Form("false"),
     ) -> dict[str, Any]:
         profile, file_kinds = _parse_onboarding_inputs(profile_json, file_kinds_json)
-        staged = await _stage_onboarding_files(files, file_kinds)
+        staged = await _stage_onboarding_files(files, file_kinds, _client_id(request))
         want_ai = _parse_bool(use_ai_mining)
         llm: LLMClient | None = None
         if want_ai and staged:

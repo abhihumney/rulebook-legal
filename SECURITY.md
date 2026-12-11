@@ -104,6 +104,15 @@ Known limitations that are not, by themselves, vulnerabilities:
   authenticated reverse proxy, and do not expose it directly to the
   public internet: a header key sent over plain HTTP on a shared
   network can be read in transit.
+- **Rate limiting is in-process and per client address (WC-35).**
+  Expensive review and onboarding starts are limited per client
+  address as seen by the API (`RULEBOOK_RATE_LIMIT_*`, HTTP 429 with
+  `Retry-After` over the limit; 0 disables a category).
+  `X-Forwarded-For` is not trusted, so clients behind a proxy share
+  one bucket, and buckets reset on restart. This bounds bursts; it is
+  not authentication and not a spend control (the daily spend budget
+  and your provider key cap cover spend). Reports that a caller can
+  bypass these limits to run unbounded paid jobs are in scope.
 - Issues that require prior compromise of the machine running Rulebook
   or theft of its local `.env` keys are out of scope, although reports
   of keys being exposed by Rulebook itself are in scope.
