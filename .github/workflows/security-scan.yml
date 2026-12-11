@@ -66,11 +66,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
       # pnpm audit reads web/pnpm-lock.yaml directly, so no install step
       # is needed (verified with the pinned pnpm 11.24.0). The default
-      # audit level (low) keeps every advisory in the JSON report.
+      # audit level (low) keeps every advisory in the JSON report. No
+      # pnpm cache is configured on this job: with no install step the
+      # store path may never exist, and the setup-node post-job cache
+      # save then fails the job (seen on the WC-36 lockfile change).
       - name: Run pnpm audit
         id: pnpm-audit
         continue-on-error: true

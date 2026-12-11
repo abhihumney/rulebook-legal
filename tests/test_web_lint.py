@@ -61,6 +61,16 @@ def test_ci_web_job_runs_lint_before_typecheck_and_build() -> None:
     assert run_commands.index("pnpm exec tsc --noEmit") < run_commands.index("pnpm build")
 
 
+def test_security_scan_web_audit_job_configures_no_unused_pnpm_cache() -> None:
+    workflow = yaml.safe_load(_read(".github/workflows/security-scan.yml"))
+    steps = workflow["jobs"]["web-audit"]["steps"]
+    setup_node = [s for s in steps if str(s.get("uses", "")).startswith("actions/setup-node@")]
+    assert len(setup_node) == 1
+    # The audit job never installs, so a pnpm cache is never populated
+    # and the post-job cache save can fail on a missing store path.
+    assert "cache" not in setup_node[0].get("with", {})
+
+
 def test_contributing_documents_lint_gate_and_formatting_decision() -> None:
     contributing = _read("CONTRIBUTING.md")
     assert "pnpm run lint" in contributing
