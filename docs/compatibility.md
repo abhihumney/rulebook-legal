@@ -60,7 +60,7 @@ on the [Word add-in](word-addin.md) page.
 
 | Surface | Status | Notes |
 | :--- | :--- | :--- |
-| Chromium via Playwright (dashboard smoke routes) | CI-verified | The Web CI job installs Playwright Chromium and runs `web/e2e/smoke.spec.ts` against the production build with the API mocked: onboarding redirect on an empty database, synthetic sample upload with an estimate response, and playbook rule rendering (WC-37). This is the Playwright Chromium build, not a branded Google Chrome release |
+| Chromium via Playwright (dashboard smoke routes) | CI-verified | The Web CI job installs Playwright Chromium and runs `web/e2e/smoke.spec.ts` against the production build with the API mocked: onboarding redirect on an empty database, synthetic sample upload with an estimate response, and playbook rule rendering (WC-37). The same job also runs the WC-38 axe accessibility spec against the five routes (audited states and limits in [Accessibility](accessibility.md)). This is the Playwright Chromium build, not a branded Google Chrome release |
 | Chrome (dashboard) | Documented mention, otherwise untested | Chrome is named only in the taskpane certificate-trust step (`word-addin/README.md` section 1). No Chrome version is pinned or tested in CI |
 | Edge, Firefox, Safari (dashboard) | Untested | No browser matrix exists in this repo beyond the Chromium smoke spec above |
 | Taskpane inside desktop Word (embedded webview) | Untested per Word build | Follows whichever Word surface row applies above. The webview engine and version are chosen by that Word install, not by this repo |
@@ -68,8 +68,10 @@ on the [Word add-in](word-addin.md) page.
 
 Use a current desktop browser for the dashboard and report the browser
 and version with any UI bug. The Chromium smoke spec (WC-37) renders
-three dashboard flows in CI; an accessibility pass is tracked as
-WC-38. Every other browser row stays untested by design rather than
+three dashboard flows in CI, and the WC-38 axe accessibility spec
+audits the five routes under WCAG 2.1 AA tags in the same job (see
+[Accessibility](accessibility.md) for the audited states and limits).
+Every other browser row stays untested by design rather than
 by omission.
 
 ## Document formats and explicit non-goals

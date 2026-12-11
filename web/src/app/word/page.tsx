@@ -1300,12 +1300,12 @@ export default function WordTaskpanePage() {
     <main className="word-pane">
       {/* Compact Header */}
       <header className="word-header">
-        <div className="brand" style={{ fontSize: "1.02rem" }}>
+        <h1 className="brand" style={{ fontSize: "1.02rem", margin: 0 }}>
           <span className="brand-mark" aria-hidden="true">
             R
           </span>
           <span>Rulebook</span>
-        </div>
+        </h1>
         <div className="btn-row" style={{ gap: "0.3rem" }}>
           <span className={`badge ${hostInfo.isWordHost ? "badge-approved" : "badge-neutral"}`}>
             {hostInfo.isWordHost ? `Word · ${hostInfo.platform}` : hostInfo.platform}

@@ -92,7 +92,7 @@ mock LLM client, so it spends no API credits.
 | Web lint | `cd web && pnpm run lint` | On any `web/` change; runs in CI in the Web job (WC-36) |
 | Web format | `cd web && pnpm run format:check` (fix with `cd web && pnpm run format`) | On any `web/` change; Prettier at print-width 100, runs in CI in the Web job after lint (WC-36a) |
 | Web unit tests | `cd web && pnpm run test` | On any `web/` change; Vitest over the pure logic in `web/src/lib/` (`wordDiff`, `wordBridge` helpers, `format`, `api`), runs in CI in the Web job (WC-37) |
-| Web browser smoke | `cd web && pnpm run test:e2e` (needs a prior `pnpm build` and `pnpm exec playwright install chromium`) | On `web/` changes that touch rendering or API calls; one Playwright Chromium spec with the API mocked at the network layer, so it stays $0 and LLM-free (WC-37) |
+| Web browser smoke and accessibility | `cd web && pnpm run test:e2e` (needs a prior `pnpm build` and `pnpm exec playwright install chromium`) | On `web/` changes that touch rendering or API calls; Playwright Chromium specs with the API mocked at the network layer, so they stay $0 and LLM-free; the WC-38 axe spec audits the five routes under WCAG 2.1 AA tags (see `docs/accessibility.md`) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
@@ -159,7 +159,10 @@ Frontend tests landed in WC-37: Vitest unit tests for the pure logic in
 `web/src/lib/` and one Playwright Chromium smoke spec (`web/e2e/`) that
 renders the dashboard with the API mocked, covering the onboarding
 redirect, the synthetic-sample estimate flow, and playbook rendering.
-Office.js cannot run headless easily, so Word bridge behavior stays
+The WC-38 accessibility pass added an axe spec (`web/e2e/`) over the
+five routes with WCAG 2.1 AA tags; sounds and states it does not cover
+are listed honestly in `docs/accessibility.md`. Office.js cannot run
+headless easily, so Word bridge behavior stays
 covered at the unit level (plus the Python-side tests in
 `tests/test_word_addin.py`), and the human Word `.docx` inspection gate
 still applies at deployment.
