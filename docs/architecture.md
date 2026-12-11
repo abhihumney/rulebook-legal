@@ -140,3 +140,5 @@ described in [Deployment](deployment.md).
 - Every endpoint: [HTTP API](api.md)
 - Hosting shapes and limits: [Deployment](deployment.md)
 - Threat model and controls: [Privacy and security](PRIVACY_AND_SECURITY.md)
+- Why the store, jobs, lock, providers, and auth are shaped this way:
+  [Decision records](adr/README.md)

@@ -12,9 +12,10 @@ directly from your lawyers' real edits.
 
 > **Legal and privacy first.** Rulebook is not legal advice. A qualified
 > lawyer must review every redline, comment, and generated Playbook change
-> before anything is sent or signed. Pre-1.0, the FastAPI backend has no
-> built-in authentication, so keep it on `127.0.0.1` (localhost) or a
-> private network or VPN. See [Providers and privacy](providers-and-privacy.md)
+> before anything is sent or signed. Pre-1.0, authentication is an
+> optional shared API key (off by default), so keep the API on
+> `127.0.0.1` (localhost) or a private network or VPN, or behind an
+> authenticated HTTPS reverse proxy. See [Providers and privacy](providers-and-privacy.md)
 > and the [privacy and security threat model](PRIVACY_AND_SECURITY.md).
 
 [![Rulebook demo: Smart Playbook Updates cards in the web dashboard](demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
@@ -32,6 +33,7 @@ demo image kept in the repo.
 | Run Rulebook locally with Docker, `uv`/`pnpm`, or `pipx` | [Quickstart](quickstart.md) |
 | Understand Playbooks, mining, PRs, and the contract graph | [Concepts](concepts.md) |
 | See how the surfaces, core, and outputs fit together | [Architecture](architecture.md) |
+| Why SQLite, in-memory jobs, a shared API key, and the other hard choices | [Decision records](adr/README.md) |
 | Every `rulebook` command and subcommand | [CLI reference](cli.md) |
 | The FastAPI endpoints behind the dashboard | [HTTP API](api.md) |
 | Playbook YAML fields, from the Pydantic models | [Playbook schema](playbook-schema.md) |
