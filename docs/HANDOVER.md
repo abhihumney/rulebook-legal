@@ -36,7 +36,9 @@
   assets (WC-22), the privacy trust block plus threat model
   (WC-23/WC-25), the reproducible SEC benchmark script (WC-26), and
   pilot-readiness invariant precision plus hard-gate surfacing
-  (WC-49/WC-50, Phase 2.6). The
+  (WC-49/WC-50, Phase 2.6), and the first PyPI publication as
+  `rulebook-legal` `0.2.0b1` under WC-29 (TestPyPI-proven trusted
+  publishing, tag `v0.2.0-beta.1`). The
   dated per-item evidence is in that plan's Session Log; this section
   intentionally does not repeat it.
 
