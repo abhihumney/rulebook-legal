@@ -5,6 +5,43 @@ Licensed under **Apache-2.0**.
 
 Rulebook turns a legal team's historical negotiation folders (*Initial Draft -> Redline Rounds -> Final Executed*) into a transparent, Git-versioned **Living Playbook**, performs **surgical native `.docx` Track Changes** inside Microsoft Word or the Web Dashboard, and closes the learning loop directly from your lawyers' real edits.
 
+## Legal and privacy: read this first
+
+**Rulebook is not legal advice.** A qualified lawyer must review every redline, comment, and generated Playbook change before anything is sent or signed. Treat the output as draft assistance: it can be wrong, incomplete, or mismatched to the governing law and the deal in front of you, and responsibility for the final document stays with the reviewing lawyer and team.
+
+### Where documents go
+
+This depends on the provider you configure (`RULEBOOK_PROVIDER` in `.env`, see `.env.example` and `src/rulebook/config.py`). When a live provider is configured, the text Rulebook sends in its review prompts goes to that provider. That can include selected contract clauses and the Playbook or precedent context used for the review.
+
+| Provider | Destination and retention control |
+| :--- | :--- |
+| OpenRouter with `OPENROUTER_ZDR=true` (the default) | Sent to `https://openrouter.ai/api/v1/chat/completions`. Rulebook adds a `provider: {"data_collection": "deny"}` restriction, requesting zero-retention routing. Confirm the model and provider terms in your own OpenRouter account. |
+| OpenRouter with `OPENROUTER_ZDR=false` | Sent to OpenRouter without that deny restriction, so the downstream provider may retain or log the request according to the OpenRouter and provider settings and terms that apply to your account. |
+| Anthropic, OpenAI, or Gemini (direct) | Sent directly to that provider's API (`api.anthropic.com`, `api.openai.com`, or `generativelanguage.googleapis.com`). The OpenRouter ZDR setting does not apply to these endpoints. Retention and training use are governed by the provider's terms and your account and key settings. |
+| Ollama | Sent only to `OLLAMA_BASE_URL` (default `http://localhost:11434`). It is fully local only if you point that URL at an Ollama instance running on your own machine or private network; a remote URL sends documents there. |
+| Offline tests (`MockLLMClient`) | The $0 test suite uses a mock client and makes no live provider calls (see `CONTRIBUTING.md`). |
+
+### What is stored locally, and how to delete it
+
+Rulebook stores its working data on the machine where you run it (or in the Docker volume):
+
+| Data | Default local path | Docker path |
+| :--- | :--- | :--- |
+| Living Playbook YAML (`--playbook`) | `playbook.yaml` | `/data/playbook.yaml` |
+| SQLite database (`--db`): precedent quotes, review manifests and file paths, lawyer feedback text, Playbook PRs, templates, onboarding and Drive sync records, company profile | `runs/rulebook.db` | `/data/rulebook.db` |
+| Uploads folder (`--uploads-dir`): uploaded, generated, feedback, template, and onboarding files | `runs/web_uploads` | `/data/web_uploads` |
+| Google Drive sync, only if enabled: OAuth token and downloaded cache | `runs/drive_token.json`, `runs/drive_cache` | Configurable in `.env` |
+
+API keys live in your environment or local `.env` file. Never commit `.env`, `runs/`, or database files to git (they are gitignored).
+
+To delete local data, stop the backend or the Compose stack first, then delete the files and folders above at the paths you configured, including any SQLite `-wal` or `-shm` sidecar files and the Drive token and cache if you used Drive sync. With Docker Compose, `docker compose down -v` removes the `rulebook_data` volume (and the Word certificate volume), so back up anything you need before running it. There is no single in-app purge for all local data, so filesystem deletion at the configured paths is the authoritative way to remove it.
+
+### Run it as a local-only tool (for now)
+
+Pre-1.0, the FastAPI backend has **no built-in authentication**. Keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below). Optional API authentication is tracked as WC-33 in `docs/WORLD_CLASS_PLAN.md`.
+
+For the fuller threat model, controls, and known gaps, see [`docs/PRIVACY_AND_SECURITY.md`](docs/PRIVACY_AND_SECURITY.md). To report a vulnerability privately, see [`SECURITY.md`](SECURITY.md).
+
 > **60-Second Walkthrough (hosted video)**  
 > *5-Minute Onboarding -> Fortune 500 SEC MSA Review (`$0.10/MSA`) -> Microsoft Word Add-in & In-Word Learning -> Smart Playbook Updates (`Seen >= 3` Auto-Accept + Undo) -> Living Playbook.*
 >
