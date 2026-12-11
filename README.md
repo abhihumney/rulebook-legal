@@ -179,7 +179,7 @@ uv run rulebook inspect-corpus /path/to/agreements
 uv run rulebook mine /path/to/agreements --out playbook.yaml --our-role vendor --db runs/rulebook.db
 
 # Inspect a contract's Party Map, Defined Terms, and Cross-References ($0 offline)
-uv run rulebook graph examples/Sample_Northstar_Enterprise_SaaS_MSA_\$250k.docx
+uv run rulebook graph "examples/Sample_Northstar_Enterprise_SaaS_MSA_\$250k.docx"
 
 # Run 4-Gate Surgical Redlining on an incoming .docx
 uv run rulebook review incoming_msa.docx --playbook playbook.yaml --out AI_v1.docx --deal-value 250000 --db runs/rulebook.db
@@ -194,6 +194,14 @@ uv run rulebook pr consolidate --playbook playbook.yaml --db runs/rulebook.db
 uv run rulebook pr approve <PR_ID> --playbook playbook.yaml --db runs/rulebook.db
 uv run rulebook pr revert <PR_ID> --playbook playbook.yaml --db runs/rulebook.db
 ```
+
+> **Shell tip:** the sample filename contains a `$`, so quote the path (as in
+> the `graph` example) or escape the `$`; an unquoted path loses its `250k`
+> suffix. `init-saas`, `inspect-corpus`, `graph`, `sanitize`, `feedback`, and
+> `pr` (without `--use-llm`) run offline at `$0`. `mine`, `review`, and
+> `drive watch` need a
+> configured live provider and spend credits: see "Live LLM commands need
+> cost approval first" in `CONTRIBUTING.md`.
 
 ### Google Drive Folder Sync (`--extra drive`)
 
@@ -210,12 +218,34 @@ uv run rulebook drive watch --root-folder-id <DRIVE_ROOT_FOLDER_ID> --playbook p
 
 Rulebook defaults to **OpenRouter with Zero Data Retention (`OPENROUTER_ZDR=true`)**, and also supports direct **Anthropic**, **OpenAI**, **Gemini**, or local **Ollama** endpoints so confidential agreements never train third-party models.
 
-## Running Tests ($0 Offline)
+## Running Tests and the $0 Offline Demo
+
+From a fresh clone, sync the extras first: `pytest` lives in the `dev` extra,
+and some tests import the optional `web` and `drive` modules. None of the
+commands below needs a `.env` file or an API key.
 
 ```bash
-uv run pytest -v
-cd web && pnpm exec tsc --noEmit
+uv sync --extra dev --extra drive --extra web
+uv run pytest -q
+
+# Contract graph on the synthetic sample (fully offline)
+uv run rulebook graph "examples/Sample_Northstar_Enterprise_SaaS_MSA_\$250k.docx"
+
+# SEC MockLLM smoke: no paid LLM call, invariant checks on three public MSAs
+uv run python scripts/eval_sec_msas.py --mock
+
+# Optional web typecheck (Node 22+ and pnpm required)
+cd web && pnpm install && pnpm exec tsc --noEmit
 ```
+
+The SEC smoke downloads three pinned EDGAR exhibits over the network and
+needs a declared User-Agent (`RULEBOOK_SEC_USER_AGENT`, default
+`Rulebook-Legal admin@example.com`). Its reports and converted documents go
+to `runs/sec_eval/` (gitignored); after the first run, add
+`--offline-dir runs/sec_eval/sources` to repeat it without network access.
+`MockLLMClient` makes zero edits by design, so those numbers are not the
+benchmark table above. The live variant (`--live --i-approve-spend`) spends
+credits and needs maintainer approval (see `CONTRIBUTING.md`).
 
 ## Community, Contributing, and Recognition
 
