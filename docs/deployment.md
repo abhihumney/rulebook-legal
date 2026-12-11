@@ -68,13 +68,24 @@ local default. Honest limits of this step:
 - FastAPI's schema-only `/docs` and `/openapi.json` pages are not
   covered by the dependency. They expose no contract data, but keep
   the deployment behind TLS or a private network anyway.
-- The browser dashboard and Word taskpane talk to the API through the
-  Next.js proxy, which does not yet inject this header, and download
-  links cannot carry a header. Setting a key therefore protects
-  direct API clients today; wiring the shipped web and Compose stack
-  to present the key is part of the hosted pilot path (WC-53). Until
-  then, keep the dashboard flows on localhost or behind your
-  authenticated reverse proxy as below.
+- The browser dashboard, Word taskpane, and download links talk to
+  the API through the Next.js server, so they cannot carry the header
+  themselves. The shipped stack handles this server-side (WC-53): in
+  Docker Compose the same `RULEBOOK_API_KEY` value from your host
+  environment or `.env` is passed to both the API service and the web
+  service, and the web service's `/api/[...path]` route handler
+  injects it as `X-API-Key` on every proxied request (replacing the
+  old rewrite proxy, which could not add headers). The key stays on
+  the server: it is never sent to the browser, never put in a URL,
+  and there is deliberately no `NEXT_PUBLIC_` form of it. Client
+  supplied `Authorization` and `X-API-Key` headers are stripped at
+  the proxy, so the configured server value is the only credential
+  the dashboard flows can present. For local development
+  (`rulebook serve` plus `pnpm dev`), set the same value in the web
+  server process's environment if the API has one; unset on both
+  sides keeps the local no-key behaviour. Keep the dashboard flows
+  on localhost or behind your authenticated reverse proxy as below
+  either way: the shared key is a second gate, not per-user auth.
 
 ## Health and logs (WC-34)
 
@@ -147,18 +158,21 @@ recorded in the daily budget today.
 Join the host to a private network or VPN and keep the bind addresses
 private. With no key set, network reachability is the access control;
 with `RULEBOOK_API_KEY` set, the key adds a second gate for direct API
-clients. Either way, treat every member of that network as able to
-read every stored contract, because they can reach the API and
-therefore the database contents it serves.
+clients and, through the web server proxy (WC-53), for the dashboard
+and Word flows as well. Either way, treat every member of that
+network as able to read every stored contract, because they can
+reach the API and therefore the database contents it serves: the
+shared key separates network insiders from outsiders, not one user
+from another.
 
 ## Behind a reverse proxy (team hosting)
 
 Put Rulebook behind an authenticated HTTPS reverse proxy (SSO, VPN, or
 a proxy such as Caddy or Nginx with your identity provider in front).
-For the browser and Word flows the proxy is still the authentication
-boundary, because the dashboard does not yet present the WC-33 API
-key itself; set `RULEBOOK_API_KEY` as defense in depth for direct API
-clients:
+For the browser and Word flows the proxy is still the per-user
+authentication boundary; set `RULEBOOK_API_KEY` as defense in depth
+(the web server injects the same server-side value upstream, WC-53,
+so the dashboard works behind the key without exposing it):
 
 - Terminate TLS at the proxy and forward to the loopback-bound API and
   web ports; do not publish `8000` directly.
@@ -173,14 +187,26 @@ clients:
 
 ## Hosted pilots
 
-The hosted pilot path (the WC-33 key wired through the shipped web
-and Compose stack and the production Word manifest; the WC-34 health
-endpoint and the WC-35 rate limits above have landed) is sequenced as
-WC-53, and pilot quality evidence as WC-51, in
-[`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md).
-Until those land, describe any pilot deployment as what it is: a
-single-tenant instance behind your own authenticated proxy, with a
-lawyer reviewing every output.
+The hosted pilot path (WC-53) sequences the pieces that have landed:
+the WC-33 shared key is enforced by the API and wired through the
+shipped web and Compose stack (the same server-side value reaches
+both services, and the Next.js route handler injects it upstream for
+the dashboard, Word taskpane, and download flows); the Compose
+healthcheck polls the WC-34 `GET /healthz` liveness endpoint; the
+WC-35 in-process rate limits bound expensive starts with
+plain-English 429s the web UI renders; and the WC-31 production Word
+manifest is generated against your HTTPS origin while the localhost
+manifest stays the dev path. Pilot quality evidence is the WC-51
+shadow-mode protocol. What remains maintainer work at deployment
+time, deliberately not claimed by the repo: a real domain and
+certificate, Microsoft Partner Center enrollment for AppSource, and
+the human Word inspection of one generated and one sanitized
+`.docx` through the taskpane (the `AGENTS.md` Word gate). Describe
+any pilot deployment honestly as what it is: a single-tenant
+instance behind your own authenticated proxy, with a lawyer
+reviewing every output. See
+[`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md)
+for the tracked status.
 
 ## Operations checklist
 
@@ -191,5 +217,5 @@ lawyer reviewing every output.
 | Update | Pull the new release, rebuild (`docker compose up --build` or `uv sync`), and run `uv run python scripts/check_versions.py` from a clone |
 | Check health | `GET /healthz` on the loopback API (liveness only; the Compose healthcheck polls it) |
 | Rotate a provider key | Replace it in `.env` on the host, restart the service, and revoke the old key at the provider. Never commit either value |
-| Rotate the API key | Replace `RULEBOOK_API_KEY` in `.env` on the host, restart the API, and update every client header. Never commit the value |
+| Rotate the API key | Replace `RULEBOOK_API_KEY` in `.env` on the host, restart the stack (Compose passes the same value to the API and web services, so no client header changes are needed for dashboard or Word flows), and update every direct API client's header. Never commit the value |
 | Tune rate limits | Set `RULEBOOK_RATE_LIMIT_*` in `.env` on the host and restart the API (buckets reset on restart). Raise them for team deployments behind a proxy, where all browser clients share one bucket |

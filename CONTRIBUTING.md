@@ -63,11 +63,14 @@ Run the pieces locally as separate terminals:
 | Word proxy | `cd web && pnpm run word:https` | HTTPS proxy at `https://localhost:3443/word` for the Word taskpane |
 
 > **Security note:** the FastAPI backend has no built-in per-user authentication.
-> An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can gate `/api/*` for
-> direct clients and is off by default. `docker-compose.yml` binds ports to
-> `127.0.0.1` for this reason. Keep local work on localhost, and do not expose
-> the API on a shared network without an authenticated reverse proxy or VPN
-> in front of it.
+> An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can gate `/api/*` and is
+> off by default. In Docker Compose the same server-side value is passed to the
+> API and web services and the web server injects it upstream (WC-53); for local
+> `pnpm dev`, set the same value in the web server's environment if the API has
+> one. Never use a `NEXT_PUBLIC_` form of the key. `docker-compose.yml` binds
+> ports to `127.0.0.1` for this reason. Keep local work on localhost, and do not
+> expose the API on a shared network without an authenticated reverse proxy or
+> VPN in front of it.
 
 The synthetic sample agreement at
 `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx` is the safe file to
@@ -92,7 +95,7 @@ mock LLM client, so it spends no API credits.
 | Pilot scorecard ($0) | `uv run python scripts/pilot_scorecard.py validate examples/pilot-scorecard.synthetic.json` and `... render examples/pilot-scorecard.synthetic.json` | On changes to the shadow pilot protocol or scorecard schema (`docs/PILOT_PROTOCOL.md`, `scripts/pilot_scorecard.py`); counts-only synthetic example, no contract text (WC-51) |
 | Web lint | `cd web && pnpm run lint` | On any `web/` change; runs in CI in the Web job (WC-36) |
 | Web format | `cd web && pnpm run format:check` (fix with `cd web && pnpm run format`) | On any `web/` change; Prettier at print-width 100, runs in CI in the Web job after lint (WC-36a) |
-| Web unit tests | `cd web && pnpm run test` | On any `web/` change; Vitest over the pure logic in `web/src/lib/` (`wordDiff`, `wordBridge` helpers, `format`, `api`), runs in CI in the Web job (WC-37) |
+| Web unit tests | `cd web && pnpm run test` | On any `web/` change; Vitest over the pure logic in `web/src/lib/` (`wordDiff`, `wordBridge` helpers, `format`, `api`, and the server-side `apiProxy` header injection), runs in CI in the Web job (WC-37, WC-53) |
 | Web browser smoke and accessibility | `cd web && pnpm run test:e2e` (needs a prior `pnpm build` and `pnpm exec playwright install chromium`) | On `web/` changes that touch rendering or API calls; Playwright Chromium specs with the API mocked at the network layer, so they stay $0 and LLM-free; the WC-38 axe spec audits the five routes under WCAG 2.1 AA tags (see `docs/accessibility.md`) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |

@@ -11,7 +11,12 @@ do.
 > `RULEBOOK_API_KEY`, every `/api/*` request must send it as an
 > `X-API-Key` header or `Authorization: Bearer <key>`; missing or wrong
 > keys return HTTP 401 with a plain-English message. Unset or blank
-> disables the check (the local default). It is one shared secret, not
+> disables the check (the local default). Dashboard, Word taskpane,
+> and download requests present the key indirectly: in the shipped
+> stack the Next.js server-side `/api/*` route handler injects the
+> same configured value upstream (WC-53) and strips any
+> client-supplied credential headers, so the key never reaches the
+> browser. It is one shared secret, not
 > per-user authentication, and the schema-only `/docs` and
 > `/openapi.json` pages are not covered by it. `GET /healthz` is also
 > exempt (WC-34): it returns liveness only, carries no data, and must

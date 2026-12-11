@@ -54,10 +54,13 @@ Preconditions for a hosted taskpane:
   trusted HTTPS certificate.
 - Browser CORS for the hosted origin goes through
   `RULEBOOK_WEB_ORIGINS` (see `.env.example`).
-- Production use stays gated on the hosted pilot path (WC-53) wiring
-  the WC-33 shared API key through the web stack. Do not expose the
-  API to be reachable from Word on the public internet without an
-  authenticated proxy.
+- With `RULEBOOK_API_KEY` set on both the API and the web server
+  (Compose passes the same server-side value to both, WC-53), the
+  web server injects the shared key upstream for taskpane requests,
+  so the taskpane works behind the key without the browser holding
+  it. Still do not expose the API to be reachable from Word on the
+  public internet without an authenticated proxy, and complete the
+  human Word inspection at deployment time.
 
 ## Tenant deployment (admins)
 

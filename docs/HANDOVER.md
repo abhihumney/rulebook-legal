@@ -39,8 +39,13 @@
   (WC-49/WC-50, Phase 2.6), the shadow-mode pilot protocol with a
   counts-only scorecard (WC-51, Phase 2.6), the first PyPI publication as
   `rulebook-legal` `0.2.0b1` under WC-29 (TestPyPI-proven trusted
-  publishing, tag `v0.2.0-beta.1`), and the production Word manifest
-  template plus admin/AppSource checklists under WC-31. The
+  publishing, tag `v0.2.0-beta.1`), the production Word manifest
+  template plus admin/AppSource checklists under WC-31, and the
+  hosted pilot deployment path under WC-53 (the WC-33 shared key
+  injected server-side by the web proxy and passed to both Compose
+  services, the WC-34 `/healthz` healthcheck, and the WC-35 rate
+  limits, with a real domain and the human Word check left as
+  deployment-time maintainer actions). The
   dated per-item evidence is in that plan's Session Log; this section
   intentionally does not repeat it.
 
