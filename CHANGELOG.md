@@ -17,6 +17,14 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Documentation site (WC-32): MkDocs Material pages under `docs/`
+  (quickstart, concepts, CLI reference, HTTP API, Playbook schema,
+  providers and privacy, Google Drive sync, Word add-in, deployment,
+  troubleshooting, FAQ) built strict in `.github/workflows/docs.yml`
+  and deployed to GitHub Pages from `main`. The internal tracker,
+  handover, and historical plan are excluded from the published site.
+  `[project.urls]` Documentation and the repo homepage point at
+  https://abhihumney.github.io/rulebook-legal/.
 - Production Word add-in path (WC-31): `word-addin/manifest.production.xml.template`
   plus `scripts/build_word_manifest.py`, which renders a hosted-origin
   manifest (version derived from `pyproject.toml`, add-in ID unchanged)

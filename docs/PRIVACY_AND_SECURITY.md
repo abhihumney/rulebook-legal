@@ -1,10 +1,12 @@
 # Privacy and security
 
 This page is the short threat model behind the trust block near the top of
-the [README](../README.md). It describes what Rulebook stores, where data
-can leave the machine, which controls exist today, and which gaps are still
-open. For reporting a vulnerability, use the private process in
-[`SECURITY.md`](../SECURITY.md) instead of a public issue.
+the [README](https://github.com/abhihumney/rulebook-legal/blob/main/README.md).
+It describes what Rulebook stores, where data can leave the machine, which
+controls exist today, and which gaps are still open. For reporting a
+vulnerability, use the private process in
+[`SECURITY.md`](https://github.com/abhihumney/rulebook-legal/blob/main/SECURITY.md)
+instead of a public issue.
 
 Rulebook is not legal advice. A qualified lawyer must review every redline
 and comment before a document is sent or signed.

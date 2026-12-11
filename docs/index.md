@@ -1,0 +1,79 @@
+# Rulebook
+
+**Open-source, privacy-first B2B legal contract redlining engine and
+Microsoft Word Add-in.** Licensed under
+[Apache-2.0](https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE).
+
+Rulebook turns a legal team's historical negotiation folders (*Initial
+Draft, Redline Rounds, Final Executed*) into a transparent, Git-versioned
+**Living Playbook**, performs **surgical native `.docx` Track Changes**
+inside Microsoft Word or the Web Dashboard, and closes the learning loop
+directly from your lawyers' real edits.
+
+> **Legal and privacy first.** Rulebook is not legal advice. A qualified
+> lawyer must review every redline, comment, and generated Playbook change
+> before anything is sent or signed. Pre-1.0, the FastAPI backend has no
+> built-in authentication, so keep it on `127.0.0.1` (localhost) or a
+> private network or VPN. See [Providers and privacy](providers-and-privacy.md)
+> and the [privacy and security threat model](PRIVACY_AND_SECURITY.md).
+
+[![Rulebook demo: Smart Playbook Updates cards in the web dashboard](demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
+
+[Watch the demo (MP4)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
+or the
+[WebM version](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.webm).
+The video is hosted as a release asset; the poster frame above is the only
+demo image kept in the repo.
+
+## Start here
+
+| Goal | Page |
+| :--- | :--- |
+| Run Rulebook locally with Docker, `uv`/`pnpm`, or `pipx` | [Quickstart](quickstart.md) |
+| Understand Playbooks, mining, PRs, and the contract graph | [Concepts](concepts.md) |
+| Every `rulebook` command and subcommand | [CLI reference](cli.md) |
+| The FastAPI endpoints behind the dashboard | [HTTP API](api.md) |
+| Playbook YAML fields, from the Pydantic models | [Playbook schema](playbook-schema.md) |
+| Providers, API keys, and where documents go | [Providers and privacy](providers-and-privacy.md) |
+| Watch Google Drive workflow folders | [Google Drive sync](google-drive.md) |
+| Sideload the Word add-in, or deploy it to a tenant | [Word add-in](word-addin.md) |
+| Host it for a team, honestly | [Deployment](deployment.md) |
+| Word, Ollama, Drive, or cost problems | [Troubleshooting](troubleshooting.md) |
+
+## Why Rulebook?
+
+1. **5-Minute Cold-Start Onboarding:** start with zero historical deals
+   (a parameterized 20-clause SaaS Playbook), one house template, or a
+   mined corpus of past agreements.
+2. **Native Microsoft Word Add-in:** a two-bucket queue that separates
+   **Needs Lawyer Decision** from **Standard Playbook Cleanup**, table
+   cards for schedule cells, and **Ready for Customer** sanitizing in one
+   click.
+3. **Smart Playbook Updates:** plain-English **What Changed** cards for
+   lawyer edits, semantic clustering across deals, auto-accept at
+   `Seen >= 3` (except `locked` rules), and 1-click Undo.
+4. **Privacy-first BYO-LLM:** OpenRouter with Zero Data Retention by
+   default, or direct Anthropic, OpenAI, Gemini, or local Ollama. The
+   `$0` test suite and offline demo use a mock client and send nothing.
+5. **Contract Dependency Graph and invariant checks:** party roles,
+   defined terms, and cross-references are mapped before redlining, and
+   numeric inconsistencies (such as an inverted super-cap) are surfaced
+   on the review instead of being buried in a comment.
+
+## Reproducible benchmarks
+
+The README benchmark table is historical maintainer results. The pinned
+script behind the current numbers is
+[`scripts/eval_sec_msas.py`](https://github.com/abhihumney/rulebook-legal/blob/main/scripts/eval_sec_msas.py):
+it downloads three public SEC EDGAR MSAs by accession number, runs the
+review with recorded settings, and asserts the invariants. The mock smoke
+path is free:
+
+```bash
+uv run python scripts/eval_sec_msas.py --mock
+```
+
+A live run spends API credits and requires `--live --i-approve-spend`
+after an estimate. A synthetic sample MSA is included at
+[`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](https://github.com/abhihumney/rulebook-legal/blob/main/examples/Sample_Northstar_Enterprise_SaaS_MSA_%24250k.docx)
+for immediate offline testing.

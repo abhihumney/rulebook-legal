@@ -51,6 +51,9 @@ web = [
     "python-multipart>=0.0.12",
     "uvicorn[standard]>=0.32",
 ]
+docs = [
+    "mkdocs-material>=9.5",
+]
 
 [project.scripts]
 rulebook = "rulebook.cli:app"
@@ -59,7 +62,7 @@ rulebook = "rulebook.cli:app"
 Homepage = "https://github.com/abhihumney/rulebook-legal"
 Repository = "https://github.com/abhihumney/rulebook-legal"
 "Bug Tracker" = "https://github.com/abhihumney/rulebook-legal/issues"
-Documentation = "https://github.com/abhihumney/rulebook-legal#readme"
+Documentation = "https://abhihumney.github.io/rulebook-legal/"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rulebook"]

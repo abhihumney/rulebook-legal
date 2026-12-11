@@ -36,6 +36,9 @@ private/
 # Generated production Word manifest (scripts/build_word_manifest.py, WC-31)
 word-addin/manifest.production.xml
 
+# MkDocs site build output (mkdocs.yml, WC-32)
+site/
+
 # Next.js Web UI
 web/node_modules/
 web/.next/
