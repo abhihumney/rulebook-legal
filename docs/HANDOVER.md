@@ -59,5 +59,5 @@ The pre-public release gate has already happened: the repository is public under
 - **Docker smoke test: verified.** `docker compose up --build` was verified locally on 2026-12-11 in a Docker-enabled (Colima) environment, and CI builds both images on every PR (WC-13). See the Session Log in `WORLD_CLASS_PLAN.md`.
 - **Next actions:** follow the first unchecked item in
   [`WORLD_CLASS_PLAN.md`](WORLD_CLASS_PLAN.md) (its Session Log and Decision
-  Log are the current record), including the synthetic offline regression
-  rubric complementary to the SEC script as WC-27 in Phase 2.
+  Log are the current record). The synthetic offline regression rubric
+  complementary to the SEC script landed as WC-27 in Phase 2.

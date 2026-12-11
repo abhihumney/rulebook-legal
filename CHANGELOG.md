@@ -61,6 +61,12 @@ Work merged to `main` since the `v0.2.0-beta` tag (2026-12-10 to
   path, gates live runs behind `--i-approve-spend`, asserts the four
   universal invariants, and writes JSON plus Markdown reports with
   `LLMUsage` costs (WC-26).
+- Offline trap rubric (`tests/test_trap_rubric.py`, WC-27): six named
+  synthetic MSA cases in `tests/conftest.py` (unlimited liability,
+  asymmetric indemnity, merger assignment contradiction, SLA table
+  mismatch, inverted super-cap, plus a favorable control) that run at
+  $0 with MockLLM in CI and assert topic routing, dispositions, and
+  invariant-gate violations.
 - Pilot-readiness invariant gate (Phase 2.6): split-boundary detection
   no longer flags enumeration items or repeated page furniture, the
   SEC converter strips EDGAR page banners/footers, and remaining
