@@ -1506,6 +1506,24 @@ to ignore the gate); WC-51 to WC-54 sequence the remaining work.
   to the README until the decision lands. Blocked on WC-51 results and
   WC-53.
 
+- [ ] **WC-63 Launch evidence from the expanded public-MSA run.**
+  Run the expanded SEC corpus (20 primary agreements beyond the WC-26
+  three, stored locally under gitignored `runs/` with manifests) on a
+  pinned model and playbook, grade the redlines under the v2 protocol
+  in `docs/EVALUATION.md` (deterministic invariants, Stage 0 blind
+  trap annotation, blind persona panel with calibration edits, human
+  anchor on at least one vendor-paper and one customer-paper
+  document), and publish only schema-versioned, counts-only launch
+  metrics from the captured reports. Acceptance: the launch page
+  shows corpus mix, edits per 10k words, invariant and corruption
+  counts, cost and tokens per 10k words, trap recall, and labelled
+  simulated panel verdicts beside the human anchor results; every
+  number traces to a report carrying `launch_capture_schema_version`,
+  model and playbook hashes, and per-source hashes; the claims
+  wording decision is recorded in the Decision Log. Blocked on the
+  maintainer approving the live-run spend estimate and completing
+  the human anchor grading.
+
 ### Phase 2.6 exit criteria
 
 - [ ] Invariant violations are precise (no list-item or page-furniture

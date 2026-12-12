@@ -171,6 +171,12 @@ _COMPANY_NAME_PLACEHOLDER_RE = re.compile(
     r"\[(?:vendor|provider|supplier|company)\s+(?:legal\s+)?name\]",
     re.IGNORECASE,
 )
+# Baseline playbook defaults (legal@company.com) must never reach a sent
+# markup as if they were the company's real notice address (Run 1 finding).
+_PLACEHOLDER_DOMAIN_EMAIL_RE = re.compile(
+    r"\b[\w.+-]+@(?:company\.com|example\.com|acme\.example)\b",
+    re.IGNORECASE,
+)
 
 
 def _compact_company_profile(profile: CompanyProfile | None) -> dict[str, object] | None:
@@ -294,8 +300,11 @@ def _substitute_company_placeholders(
     if not email:
         email = _extract_our_notice_email_from_doc(doc, party_map)
     legal_name = company_profile.company_legal_name.strip() if company_profile is not None else ""
-    if not email and not legal_name:
-        return 0
+    # A resolved address on a placeholder domain (the cold-start baseline
+    # default is legal@company.com) is no address at all: treat it as
+    # missing so the scrub below replaces it in replacement spans.
+    if email and _PLACEHOLDER_DOMAIN_EMAIL_RE.search(email):
+        email = ""
 
     replaced = 0
     for edit in edits:
@@ -304,6 +313,10 @@ def _substitute_company_placeholders(
         updated_span = edit.replacement_span
         if email:
             updated_span = _EMAIL_PLACEHOLDER_RE.sub(email, updated_span)
+        else:
+            updated_span = _PLACEHOLDER_DOMAIN_EMAIL_RE.sub(
+                "[notice email to be confirmed]", updated_span
+            )
         if legal_name:
             updated_span = _COMPANY_NAME_PLACEHOLDER_RE.sub(legal_name, updated_span)
         if updated_span != edit.replacement_span:

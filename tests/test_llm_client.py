@@ -45,6 +45,7 @@ SYNTHETIC_KEYS = {
     "anthropic_api_key": "synthetic-anthropic-key",
     "openai_api_key": "synthetic-openai-key",
     "gemini_api_key": "synthetic-gemini-key",
+    "meta_api_key": "synthetic-meta-key",
 }
 
 
@@ -286,6 +287,36 @@ def test_openai_path_uses_combined_user_and_table_cost(
     assert usage.cost_source == "estimated_table"
 
 
+def test_meta_path_uses_bearer_reasoning_effort_and_usage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorder = _Recorder(
+        _chat_response(
+            "meta reply",
+            usage={"prompt_tokens": 100, "completion_tokens": 50},
+        )
+    )
+    _install_transport(monkeypatch, recorder)
+    client = HTTPXLLMClient(_settings(provider="meta", model="muse-ember-1.1"))
+
+    reply = client.complete_text("sys", "user", cache_prefix="prefix text", reasoning_effort="max")
+
+    assert reply == "meta reply"
+    request = recorder.requests[0]
+    assert str(request.url) == "https://api.meta.ai/v1/chat/completions"
+    assert request.headers["authorization"] == "Bearer synthetic-meta-key"
+    body = recorder.bodies()[0]
+    assert body["model"] == "muse-ember-1.1"
+    assert body["messages"][1]["content"] == "prefix text\n\nuser"
+    assert body["reasoning_effort"] == "max"
+    usage = client.get_usage()
+    assert (usage.prompt_tokens, usage.completion_tokens) == (100, 50)
+    # List pricing table entry for muse-ember-1.1 (cached tokens are
+    # priced at the input rate by the estimator, a labelled estimate).
+    assert usage.estimated_cost_usd == pytest.approx(round(100 / 1e6 * 0.07 + 50 / 1e6 * 0.35, 6))
+    assert usage.cost_source == "estimated_table"
+
+
 def test_ollama_path_strips_base_url_slashes_and_joins_list_content(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -380,6 +411,7 @@ def test_missing_provider_keys_raise_plain_runtime_error() -> None:
         ("anthropic", "anthropic_api_key", "ANTHROPIC_API_KEY"),
         ("openai", "openai_api_key", "OPENAI_API_KEY"),
         ("gemini", "gemini_api_key", "GEMINI_API_KEY"),
+        ("meta", "meta_api_key", "META_API_KEY"),
     ]
     for provider, field, env_name in cases:
         client = HTTPXLLMClient(_settings(provider=provider, **{field: None}))

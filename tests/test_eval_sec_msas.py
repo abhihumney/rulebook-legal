@@ -290,6 +290,20 @@ def test_mock_offline_run_writes_reports_and_passes_invariants(tmp_path: Path) -
     assert ("https://www.sec.gov/Archives/edgar/data/1433714/") in markdown
     assert "MockLLMClient smoke path" in markdown
     assert "\u2014" not in markdown
+    # Launch evidence capture rule (docs/EVALUATION.md): schema version,
+    # playbook content hash, and per-source launch metrics are mandatory.
+    assert on_disk["launch_capture_schema_version"] == module.LAUNCH_CAPTURE_SCHEMA_VERSION
+    assert len(on_disk["playbook"]["content_sha256"]) == 64
+    launch = on_disk["summary"]["launch"]
+    assert launch["corpus_docs"] == 1
+    assert launch["total_words"] == source["word_count"]
+    assert launch["total_remaining_violations"] == 0
+    assert launch["total_favorable_touches"] == 0
+    source_launch = source["launch_metrics"]
+    assert source_launch["remaining_violation_count"] == 0
+    assert source_launch["favorable_touch_count"] == 0
+    assert source_launch["failed_batch_count"] == 0
+    assert "Launch metrics (schema v1)" in markdown
 
 
 def test_live_without_approval_exits_2_and_spends_nothing(

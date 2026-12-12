@@ -48,6 +48,7 @@ controls that machine, its `.env` file, or its backups.
 | `openrouter` with `OPENROUTER_ZDR=false` | `openrouter.ai` | No deny restriction is sent, so retention follows the OpenRouter and downstream provider defaults for your account. |
 | `anthropic`, `openai`, `gemini` (direct) | `api.anthropic.com`, `api.openai.com`, `generativelanguage.googleapis.com` | The OpenRouter ZDR setting does not apply. Retention and training use follow each provider's terms and your account and key settings. |
 | `ollama` | `OLLAMA_BASE_URL`, default `http://localhost:11434` | Fully local only when the URL points at a local or private-network instance. |
+| `meta` | `api.meta.ai` | The OpenRouter ZDR setting does not apply. Retention and training use follow Meta's API terms and your account settings. |
 | Tests (`MockLLMClient`) | Nowhere | The $0 test suite makes no live provider calls. |
 
 ## Controls that exist today
