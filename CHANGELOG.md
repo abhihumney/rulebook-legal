@@ -17,6 +17,17 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Expanded public-MSA evaluation (WC-63 in progress): 20 additional SEC
+  EDGAR agreements (476,953 words) run on Meta `muse-ember-1.1` at max
+  reasoning; counts-only results, per-document verdicts, recurring
+  defect patterns, and fixes shipped during the run are published in
+  `docs/EVALUATION_RESULTS.md` and summarized in the README. Grading is
+  labelled simulated single-agent grading, not lawyer verdicts.
+- Meta Model API provider (`RULEBOOK_PROVIDER=meta`): chat completions
+  against `https://api.meta.ai/v1/chat/completions` with Bearer auth
+  (`META_API_KEY`, also accepted as `MODEL_API_KEY`), top-level
+  `reasoning_effort` passthrough (including `max`), and OpenAI-shaped
+  usage accounting. Guarded by tests in `tests/test_llm_client.py`.
 - Internationalization readiness assessment (WC-48, assess only): the new
   `docs/internationalization.md` page inventories the hardcoded UI
   strings under `web/src` per surface (18 non-test files, 9,689 lines;

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +18,7 @@ class RulebookSettings(BaseSettings):
         populate_by_name=True,
     )
 
-    provider: Literal["openrouter", "openai", "anthropic", "gemini", "ollama"] = Field(
+    provider: Literal["openrouter", "openai", "anthropic", "gemini", "ollama", "meta"] = Field(
         default="openrouter",
         validation_alias="RULEBOOK_PROVIDER",
     )
@@ -59,6 +59,13 @@ class RulebookSettings(BaseSettings):
     gemini_api_key: str | None = Field(
         default=None,
         validation_alias="GEMINI_API_KEY",
+    )
+    # Meta Model API (api.meta.ai, OpenAI-compatible chat completions).
+    # Meta documents the key env var as MODEL_API_KEY; META_API_KEY is
+    # accepted too so all provider keys follow the same naming pattern.
+    meta_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("META_API_KEY", "MODEL_API_KEY"),
     )
     ollama_base_url: str = Field(
         default="http://localhost:11434",

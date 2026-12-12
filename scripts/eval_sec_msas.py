@@ -108,6 +108,13 @@ DEFAULT_SEC_USER_AGENT = "Rulebook-Legal admin@example.com"
 # a footnote, not a claim of exact reproduction. Batch counts and word
 # counts are reported for information only: they depend on playbook
 # chunking and on how exhibit HTML is converted to paragraphs.
+# Launch evidence capture rule (see docs/EVALUATION.md): every report
+# carries this schema version, a playbook content hash, and per-source
+# launch_metrics, so any number published on the GitHub launch page can
+# be traced to a pinned model, playbook, date, and corpus hash. Reports
+# missing these fields must not be quoted as launch evidence.
+LAUNCH_CAPTURE_SCHEMA_VERSION = 1
+
 DRIFT_TOLERANCES: dict[str, float] = {
     "edits_relative": 0.30,
     "avg_diff_absolute": 0.15,
@@ -691,6 +698,32 @@ def evaluate_source(
         "failed_batches": len(manifest.failed_batches),
         "usage": manifest.usage.model_dump(mode="json"),
         "invariants": invariants,
+        "launch_metrics": {
+            "edits_per_10k_words": round(len(manifest.records) * 10000 / word_count, 4)
+            if word_count
+            else 0.0,
+            "cost_per_10k_words_usd": round(
+                float(manifest.usage.estimated_cost_usd) * 10000 / word_count, 6
+            )
+            if word_count
+            else 0.0,
+            "prompt_tokens_per_word": round(manifest.usage.prompt_tokens / word_count, 4)
+            if word_count
+            else 0.0,
+            "completion_tokens_per_word": round(manifest.usage.completion_tokens / word_count, 4)
+            if word_count
+            else 0.0,
+            "seconds_per_10k_words": round((time.monotonic() - started) * 10000 / word_count, 3)
+            if word_count
+            else 0.0,
+            "remaining_violation_count": len(
+                invariants["cross_section_contradictions"]["violations"]
+            ),
+            "favorable_touch_count": len(
+                invariants["favorable_untouched"]["edited_overlap_paragraphs"]
+            ),
+            "failed_batch_count": len(manifest.failed_batches),
+        },
         "readme_claim": asdict(source.readme),
         "drift": compare_to_readme(source.readme, metrics) if config.mode == "live" else None,
         "duration_seconds": round(time.monotonic() - started, 3),
@@ -713,9 +746,53 @@ def build_report(
         sum(float(result["usage"]["estimated_cost_usd"]) for result in results),
         6,
     )
+    total_words = sum(int(result.get("word_count", 0)) for result in results)
+    total_edits = sum(int(result["edits"]) for result in results)
+    launch_summary = {
+        "corpus_docs": len(results),
+        "total_words": total_words,
+        "total_edits": total_edits,
+        "edits_per_10k_words": round(total_edits * 10000 / total_words, 4) if total_words else 0.0,
+        "cost_per_10k_words_usd": round(total_cost * 10000 / total_words, 6)
+        if total_words
+        else 0.0,
+        "total_calls": sum(int(result["usage"].get("calls", 0)) for result in results),
+        "total_prompt_tokens": sum(
+            int(result["usage"].get("prompt_tokens", 0)) for result in results
+        ),
+        "total_completion_tokens": sum(
+            int(result["usage"].get("completion_tokens", 0)) for result in results
+        ),
+        "total_reasoning_tokens": sum(
+            int(result["usage"].get("reasoning_tokens", 0)) for result in results
+        ),
+        "total_cached_tokens": sum(
+            int(result["usage"].get("cached_tokens", 0)) for result in results
+        ),
+        "total_seconds": round(
+            sum(float(result.get("duration_seconds", 0.0)) for result in results), 3
+        ),
+        "docs_with_remaining_violations": sum(
+            1
+            for result in results
+            if not result["invariants"]["cross_section_contradictions"]["passed"]
+        ),
+        "total_remaining_violations": sum(
+            len(result["invariants"]["cross_section_contradictions"]["violations"])
+            for result in results
+        ),
+        "total_favorable_touches": sum(
+            len(result["invariants"]["favorable_untouched"]["edited_overlap_paragraphs"])
+            for result in results
+        ),
+        "total_failed_batches": sum(
+            len(result["invariants"]["batch_completion"]["failed_batches"]) for result in results
+        ),
+    }
     return {
         "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "mode": config.mode,
+        "launch_capture_schema_version": LAUNCH_CAPTURE_SCHEMA_VERSION,
         "model": ctx.model_summary,
         "playbook": {
             "description": ctx.playbook_description,
@@ -724,6 +801,9 @@ def build_report(
             "our_role": ctx.playbook.our_role,
             "rule_count": len(ctx.playbook.rules),
             "clause_ids": [rule.clause_id for rule in ctx.playbook.rules],
+            "content_sha256": hashlib.sha256(
+                ctx.playbook.model_dump_json().encode("utf-8")
+            ).hexdigest(),
         },
         "settings": {
             "max_diff_ratio": 0.35,
@@ -735,7 +815,8 @@ def build_report(
             "all_invariants_passed": all_passed,
             "live_drift_within_tolerance": drift_ok if config.mode == "live" else None,
             "total_cost_usd": total_cost,
-            "total_edits": sum(int(result["edits"]) for result in results),
+            "total_edits": total_edits,
+            "launch": launch_summary,
         },
     }
 
@@ -812,6 +893,28 @@ def render_markdown(report: dict[str, Any]) -> str:
                     f"(actual {field_data['actual']}, README {field_data['readme']})"
                 )
         lines.append("")
+    launch = report.get("summary", {}).get("launch")
+    if launch:
+        lines += [
+            "## Launch metrics (schema v1)",
+            "",
+            f"- Corpus: {launch['corpus_docs']} agreements, {launch['total_words']} words, "
+            f"{launch['total_edits']} edits ({launch['edits_per_10k_words']} per 10k words)",
+            f"- Cost: ${report['summary']['total_cost_usd']:.6f} total "
+            f"(${launch['cost_per_10k_words_usd']} per 10k words, estimated from usage)",
+            f"- Tokens: {launch['total_calls']} calls, "
+            f"{launch['total_prompt_tokens']} prompt "
+            f"({launch['total_cached_tokens']} cached), "
+            f"{launch['total_completion_tokens']} completion "
+            f"({launch['total_reasoning_tokens']} reasoning)",
+            f"- Time: {launch['total_seconds']} seconds sequential",
+            f"- Remaining invariant violations: {launch['total_remaining_violations']} "
+            f"across {launch['docs_with_remaining_violations']} agreement(s); "
+            f"favorable clause touches: {launch['total_favorable_touches']}; "
+            f"failed batches: {launch['total_failed_batches']}",
+            f"- Playbook content SHA-256: `{playbook.get('content_sha256', 'see JSON report')}`",
+            "",
+        ]
     lines += [
         "## Reading this report",
         "",
