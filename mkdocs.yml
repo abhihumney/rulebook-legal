@@ -69,6 +69,7 @@ nav:
   - Deployment: deployment.md
   - Compatibility: compatibility.md
   - Accessibility: accessibility.md
+  - Internationalization: internationalization.md
   - Sustainability and support: sustainability.md
   - Pilot protocol: PILOT_PROTOCOL.md
   - Troubleshooting: troubleshooting.md

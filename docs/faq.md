@@ -67,6 +67,14 @@ before sending. Whether edits should be blocked or auto-repaired is a
 separate decision tracked as WC-52, informed by pilot data (see the
 [Pilot protocol](PILOT_PROTOCOL.md)).
 
+## Which languages does the UI support?
+
+English only today. The web UI declares `lang="en"`, ships no i18n
+library or message catalogs, and loads Latin-subset fonts only. The
+measured hardcoded-string inventory per surface and the lightweight
+approach that would be picked later (`next-intl`, not implemented) are
+on the [Internationalization](internationalization.md) page.
+
 ## Is there paid support or a hosted Rulebook?
 
 No. Rulebook is community-supported under Apache-2.0, pre-1.0, with
