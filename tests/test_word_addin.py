@@ -1150,6 +1150,96 @@ def test_verify_numeric_and_logical_invariants_catches_cap_merger_suspension_and
     }.issubset(kinds)
 
 
+def test_verify_flags_protected_exception_capping_removal_and_negation_flip() -> None:
+    from rulebook.models import DocumentTree, ParagraphNode, SurgicalEdit
+    from rulebook.review.redline_agent import _verify_numeric_and_logical_invariants
+
+    def _para(idx: int, section: str, text: str) -> ParagraphNode:
+        return ParagraphNode(
+            index=idx,
+            path=f"body/p[{idx}]",
+            section_number=section,
+            heading="Liability",
+            text_accepted=text,
+            text_original=text,
+            text_hash=f"p{idx}",
+        )
+
+    paras = [
+        _para(
+            0,
+            "8.1",
+            "8.1 The limitations shall not apply to (a) death or personal injury, "
+            "(b) fraud or willful misconduct, (c) indemnification obligations.",
+        ),
+        _para(
+            1,
+            "8.2",
+            "8.2 The limitations will not apply in cases of intentional misconduct "
+            "or gross negligence by either party.",
+        ),
+        _para(
+            2,
+            "8.3",
+            "8.3 The limitation shall not apply to personal injury caused by Provider.",
+        ),
+        _para(
+            3,
+            "8.4",
+            "8.4 Indemnification obligations shall remain subject to a cap of "
+            "Five Million Dollars ($5,000,000).",
+        ),
+    ]
+    doc = DocumentTree(source_path="protected.docx", paragraphs=paras)
+    para_texts = {p.index: p.text_original for p in paras}
+    edits = [
+        SurgicalEdit(
+            paragraph_index=0,
+            section="8.1",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="(b) fraud or willful misconduct,",
+            replacement_span="(b) fraud or willful misconduct, subject to a super-cap of $1,000,000,",
+            internal_comment="Why: bound exceptions.",
+        ),
+        SurgicalEdit(
+            paragraph_index=1,
+            section="8.2",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="will not apply",
+            replacement_span="will apply",
+            internal_comment="Why: flip.",
+        ),
+        SurgicalEdit(
+            paragraph_index=2,
+            section="8.3",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="personal injury",
+            replacement_span="property damage",
+            internal_comment="Why: swap.",
+        ),
+        SurgicalEdit(
+            paragraph_index=3,
+            section="8.4",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Five Million Dollars ($5,000,000)",
+            replacement_span="Two Million Dollars ($2,000,000)",
+            internal_comment="Why: lower indemnity cap (allowed).",
+        ),
+    ]
+
+    violations = _verify_numeric_and_logical_invariants(edits, para_texts, doc)
+    flagged = {(v["kind"], tuple(v["paragraph_indices"])) for v in violations}  # type: ignore[arg-type]
+    assert ("protected_exception_capped", (0,)) in flagged
+    assert ("protected_exception_capped", (1,)) in flagged
+    assert ("protected_exception_removed", (2,)) in flagged
+    # Indemnity super-caps are legitimate and must not be flagged protected.
+    assert not any(3 in idxs for _, idxs in flagged)
+
+
 def test_is_mid_sentence_split_handles_uppercase_continuation() -> None:
     from rulebook.models import ParagraphNode
     from rulebook.review.redline_agent import _is_mid_sentence_split
