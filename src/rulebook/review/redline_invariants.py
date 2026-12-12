@@ -296,6 +296,86 @@ def _verify_numeric_and_logical_invariants(
                 }
             )
 
+    # 5. Protected-exception capping/removal check (expanded-run finding,
+    # 2026-12-12): generations repeatedly brought fraud, willful or
+    # intentional misconduct, gross negligence, intentional breach, and
+    # death/personal-injury carve-outs under a super-cap, deleted them
+    # (including "[Reserved.]" replacements), or flipped "will not apply"
+    # to "will apply". Those categories must stay outside negotiated caps.
+    _protected_terms: list[tuple[str, re.Pattern[str]]] = [
+        (
+            "death/personal injury",
+            re.compile(r"\b(?:death|personal injury|bodily injury)\b", re.IGNORECASE),
+        ),
+        ("fraud", re.compile(r"\bfraud\b", re.IGNORECASE)),
+        (
+            "willful/intentional misconduct",
+            re.compile(r"\b(?:willful|wilful|intentional) misconduct\b", re.IGNORECASE),
+        ),
+        ("intentional breach", re.compile(r"\bintentional breach\b", re.IGNORECASE)),
+        ("gross negligence", re.compile(r"\bgross negligence\b", re.IGNORECASE)),
+    ]
+    _cap_language_re = re.compile(
+        r"shall not exceed|will not exceed|not exceed|capped at|super[- ]cap|"
+        r"aggregate liability[^.]{0,80}(?:cap|limit|shall not exceed)|"
+        r"subject to[^.]{0,60}(?:cap|limitation|super[- ]cap)",
+        re.IGNORECASE,
+    )
+
+    def _window_has_cap(text: str, term_pat: re.Pattern[str]) -> bool:
+        return any(
+            _cap_language_re.search(text[m.end() : m.end() + 260]) for m in term_pat.finditer(text)
+        )
+
+    _protected_seen: set[tuple[str, int]] = set()
+    for p_idx in edit_by_idx:
+        orig_t = para_texts.get(p_idx, "")
+        acc_t = accepted_by_idx.get(p_idx, "")
+        if not orig_t or orig_t == acc_t:
+            continue
+        for label, term_pat in _protected_terms:
+            if not term_pat.search(orig_t):
+                continue
+            if not term_pat.search(acc_t):
+                if ("protected_exception_removed", p_idx) in _protected_seen:
+                    continue
+                _protected_seen.add(("protected_exception_removed", p_idx))
+                violations.append(
+                    {
+                        "kind": "protected_exception_removed",
+                        "paragraph_indices": [p_idx],
+                        "detail": (
+                            f"Edit removes protected liability exception '{label}' from p={p_idx}; "
+                            "fraud, willful/intentional misconduct, gross negligence, intentional "
+                            "breach, and death/personal-injury carve-outs must not be deleted."
+                        ),
+                    }
+                )
+                continue
+            negation_flip = bool(
+                re.search(r"(?:will|shall) not apply[^.]{0,120}", orig_t, re.IGNORECASE)
+                and not re.search(r"(?:will|shall) not apply", acc_t, re.IGNORECASE)
+                and re.search(r"(?:will|shall) apply(?!\s+not)", acc_t, re.IGNORECASE)
+            )
+            newly_capped = _window_has_cap(acc_t, term_pat) and not _window_has_cap(
+                orig_t, term_pat
+            )
+            if newly_capped or negation_flip:
+                if ("protected_exception_capped", p_idx) in _protected_seen:
+                    continue
+                _protected_seen.add(("protected_exception_capped", p_idx))
+                violations.append(
+                    {
+                        "kind": "protected_exception_capped",
+                        "paragraph_indices": [p_idx],
+                        "detail": (
+                            f"Edit newly caps or applies liability limitations to protected "
+                            f"exception '{label}' in p={p_idx}; these carve-outs must remain "
+                            "outside negotiated caps."
+                        ),
+                    }
+                )
+
     return violations
 
 

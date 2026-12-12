@@ -1523,6 +1523,21 @@ to ignore the gate); WC-51 to WC-54 sequence the remaining work.
   wording decision is recorded in the Decision Log. Blocked on the
   maintainer approving the live-run spend estimate and completing
   the human anchor grading.
+  Note (2026-12-13): the 20-agreement run completed on
+  `muse-ember-1.1` at max (1,519 edits graded Good 1,052 / Okay 349 /
+  Bad 117 / Harmful 1, all labelled simulated) and shipped for
+  publication in PR #71 with counts-only results in
+  `docs/EVALUATION_RESULTS.md`. Maintainer decision (2026-12-13):
+  the maintainer delegated the anchor judgement, accepting the
+  simulated grades for launch-claims wording as labelled, while a
+  real lawyer anchor remains an open enhancement and this item
+  stays unchecked until it lands or the maintainer closes it.
+  Follow-up fix shipped 2026-12-13: protected-exception invariant
+  detector (`protected_exception_capped` / `protected_exception_removed`
+  in `redline_invariants.py` check 5) flags capping, deletion, and
+  negation flips of fraud, willful/intentional misconduct, gross
+  negligence, intentional breach, and death/personal-injury
+  carve-outs, warn-and-surface per WC-52.
 
 ### Phase 2.6 exit criteria
 
