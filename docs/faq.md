@@ -67,32 +67,23 @@ before sending. Whether edits should be blocked or auto-repaired is a
 separate decision tracked as WC-52, informed by pilot data (see the
 [Pilot protocol](PILOT_PROTOCOL.md)).
 
-## Which languages does the UI support?
+## Is Rulebook available in languages other than English?
 
-English only today. The web UI declares `lang="en"`, ships no i18n
-library or message catalogs, and loads Latin-subset fonts only. The
-measured hardcoded-string inventory per surface and the lightweight
-approach that would be picked later (`next-intl`, not implemented) are
-on the [Internationalization](internationalization.md) page.
+No. The web UI is en-US only today, with no translation files, locale
+routes, or language setting. The measured string inventory per surface
+and the approach a future localization effort would take are recorded
+in [Localization readiness](localization.md). Localization is not a
+current product goal.
 
-## Is there paid support or a hosted Rulebook?
+## Is Rulebook sustainable or publicly funded?
 
 No. Rulebook is community-supported under Apache-2.0, pre-1.0, with
 best-effort issue and Discussions review by the sole maintainer and
 no SLA. No paid support contract, hosted service, or price is offered
 in this repository today; self-hosting with your own provider keys
 and the shadow-mode [Pilot protocol](PILOT_PROTOCOL.md) are the
-supported evaluation paths. See
-[Sustainability and support](sustainability.md) for what community
-support covers, what it does not, and how voluntary sponsorship
-through `.github/FUNDING.yml` works (enrollment pending, see that
-page).
+supported evaluation paths. See [Sustainability and support](sustainability.md)
+for what community support covers, what it does not, and how voluntary
+sponsorship through `.github/FUNDING.yml` works (enrollment pending,
+see that page).
 
-## How do I verify a change without spending anything?
-
-`uv run pytest -q` runs the full suite against the mock client at `$0`.
-`uv run rulebook graph` on the synthetic sample is fully offline, and
-`uv run python scripts/eval_sec_msas.py --mock` runs the benchmark
-harness with invariant checks and no provider calls. Live runs need an
-estimate and approval first; see
-[Troubleshooting](troubleshooting.md#cost-overruns).
