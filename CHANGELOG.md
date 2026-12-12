@@ -17,6 +17,14 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Internationalization readiness assessment (WC-48, assess only): the new
+  `docs/internationalization.md` page inventories the hardcoded UI
+  strings under `web/src` per surface (18 non-test files, 9,689 lines;
+  242 JSX text runs and 345 multi-word copy literals by the documented
+  probe), records the English-only status (`lang="en"`, no i18n library,
+  no message catalogs, Latin-only font subsets), and names `next-intl`
+  as the later lightweight pick if localization becomes a goal. No i18n
+  code is implemented. Guarded by `tests/test_i18n_readiness.py`.
 - Sustainability statement (WC-47): `.github/FUNDING.yml` lists the
   maintainer's GitHub handle for voluntary GitHub Sponsors support
   (enrollment is a pending maintainer account action; sponsorship
