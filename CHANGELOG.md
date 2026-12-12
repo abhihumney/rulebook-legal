@@ -13,11 +13,11 @@ Update the `Unreleased` section in the same pull request as any
 user-visible change. On release, move those entries under the new
 version heading with the release date. See `docs/RELEASING.md`.
 
-## [Unreleased]
+## [0.2.0-beta.1]
 
 ### Added
 
-- Localization readiness assessment (WC-48): the new `docs/localization.md`
+- rulebook-legal: Localization readiness assessment (WC-48): the new `docs/localization.md`
   page records that the web UI is en-US only, inventories the hardcoded
   user-visible strings per surface (dashboard 55, onboarding 89, playbook
   51, PRs 58, Word taskpane 81, shared shell 9, library labels 54, 397
@@ -28,3 +28,6 @@ version heading with the release date. See `docs/RELEASING.md`.
   `tests/test_localization.py`.
 
 - Sustainability statement (WC-47): `.github/FUNDING.yml` lists the
+## [Unreleased]
+
+### Added

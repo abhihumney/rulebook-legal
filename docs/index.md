@@ -45,3 +45,4 @@ demo image kept in the repo.
 | Accessibility target, audited routes, and known limits | [Accessibility](accessibility.md) |
 | Current UI language status and the measured hardcoded string inventory | [Localization readiness](localization.md) |
 | Sustainability and support | [Sustainability and support](sustainability.md) |
+| Pilot protocol | [PILOT_PROTOCOL.md](PILOT_PROTOCOL.md) |
