@@ -43,3 +43,5 @@ demo image kept in the repo.
 | Host it for a team, honestly | [Deployment](deployment.md) |
 | Check Word, browser, and runtime versions before installing | [Compatibility](compatibility.md) |
 | Accessibility target, audited routes, and known limits | [Accessibility](accessibility.md) |
+| Current UI language status and the measured hardcoded string inventory | [Localization readiness](localization.md) |
+| Sustainability and support | [Sustainability and support](sustainability.md) |

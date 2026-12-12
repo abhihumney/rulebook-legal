@@ -68,4 +68,10 @@ nav:
   - Word add-in: word-addin.md
   - Deployment: deployment.md
   - Compatibility: compatibility.md
+  - Sustainability and support: sustainability.md
+  - Pilot protocol: PILOT_PROTOCOL.md
+  - Troubleshooting: troubleshooting.md
+  - FAQ: faq.md
+  - Releasing: RELEASING.md
   - Accessibility: accessibility.md
+  - Localization readiness: localization.md
