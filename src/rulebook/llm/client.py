@@ -26,6 +26,7 @@ MODEL_PRICING_USD_PER_1M: dict[str, tuple[float, float]] = {
     "glm-5.3-flashx-legal": (0.37, 1.25),
     "glm-5.3-flashx": (0.37, 1.25),
     "gemini-4-hydrogen": (1.50, 7.50),
+    "muse-ember-1.1": (0.07, 0.35),
     "muse-spark-1.3-contributor": (0.10, 0.20),
     "muse-spark-1.3": (1.25, 4.25),
     "gemini-2.5-flash": (0.15, 0.60),
@@ -226,7 +227,7 @@ def _validate_with_repair(
 
 
 class HTTPXLLMClient:
-    """Zero-SDK HTTP client supporting OpenRouter (with ZDR), OpenAI, Anthropic, Gemini, Ollama."""
+    """Zero-SDK HTTP client supporting OpenRouter (with ZDR), OpenAI, Anthropic, Gemini, Ollama, Meta."""
 
     RETRY_STATUS_CODES = (429, 500, 502, 503, 504)
     RETRY_DELAYS = (2.0, 5.0, 10.0)
@@ -256,7 +257,7 @@ class HTTPXLLMClient:
         cost = 0.0
         source: Literal["provider_reported", "estimated_table", "unknown"] = "unknown"
 
-        if provider in {"openrouter", "openai", "ollama"}:
+        if provider in {"openrouter", "openai", "ollama", "meta"}:
             usage = data.get("usage") or {}
             prompt_tokens = int(usage.get("prompt_tokens") or 0)
             completion_tokens = int(usage.get("completion_tokens") or 0)
@@ -383,7 +384,7 @@ class HTTPXLLMClient:
         model = self.settings.model
         combined_user = _merge_cache_and_user_for_fallback(cache_prefix, user_prompt)
 
-        if provider in {"openrouter", "openai", "ollama"}:
+        if provider in {"openrouter", "openai", "ollama", "meta"}:
             if provider == "openrouter":
                 url = "https://openrouter.ai/api/v1/chat/completions"
                 api_key = self._require_key(self.settings.openrouter_api_key, "OPENROUTER_API_KEY")
@@ -454,6 +455,30 @@ class HTTPXLLMClient:
                         {"role": "user", "content": combined_user},
                     ],
                 }
+            elif provider == "meta":
+                # Meta Model API: OpenAI-compatible chat completions at
+                # api.meta.ai, Bearer auth, top-level reasoning_effort.
+                url = "https://api.meta.ai/v1/chat/completions"
+                api_key = self._require_key(self.settings.meta_api_key, "META_API_KEY")
+                headers = {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                }
+                payload = {
+                    "model": model,
+                    "temperature": 0.1,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": combined_user},
+                    ],
+                }
+                effective_effort = (
+                    reasoning_effort
+                    if reasoning_effort is not None
+                    else self.settings.reasoning_effort
+                )
+                if effective_effort:
+                    payload["reasoning_effort"] = effective_effort
             else:
                 url = f"{self.settings.ollama_base_url.rstrip('/')}/v1/chat/completions"
                 headers = {"Content-Type": "application/json"}
