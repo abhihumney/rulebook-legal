@@ -89,6 +89,29 @@ Verified end-to-end against public Fortune 500 SaaS/Enterprise MSAs filed on SEC
 
 On 2026-12-12 the same pipeline ran over 20 more public SEC MSAs (10 vendor-paper SaaS/cloud, 10 customer-paper services; 476,953 converted words) on Meta `muse-ember-1.1` at max reasoning effort with the pinned cold-start playbook. Corpus totals: 1,519 edits (31.8 per 10k words), 929 of 930 batches completed, 0 corruptions in 19 of 20 documents (one inserted paragraph break in the largest agreement), $3.55 total at list pricing ($0.18 per agreement). Simulated single-agent grading of every edit against the playbook: 1,052 Good, 349 Okay, 117 Bad, 1 Harmful; document verdicts were Send after fixes for 15 agreements, Rework for 4 over-edited ones, and Send after verification for 1, with zero graded Send-as-is. These grades are simulated, not lawyer verdicts. Per-document tables, defect patterns found and fixed during the run, and honest limits: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
 
+![Expanded 20-agreement benchmark: edit-quality shares and markup density by agreement](docs/assets/expanded-benchmarks-v2.png)
+
+*Left: simulated grade shares across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1). Right: edits per 10,000 words per agreement, coloured by simulated verdict. Costs are at Meta list pricing; simulated grading is not lawyer grading.*
+
+#### How Rulebook compares with paid legal-AI SaaS
+
+Capability first. The paid class (Harvey, Spellbook, Legora) is strong at enterprise research, bulk document-set review, and polished Word add-ins. Rulebook is built for one job: turning your negotiation history into a living playbook and redlining counterparty paper against it, on infrastructure you control.
+
+| Capability | Rulebook | Harvey / Spellbook / Legora class |
+| :--- | :--- | :--- |
+| Playbook creation | **Mines complete negotiation histories automatically** (initial draft, redline rounds, final executed) into a versioned Living Playbook, or seeds from 0, 1, 3 to 5, or 10+ deals in about 5 minutes | Playbooks from your standards, templates, and precedents (Spellbook, Harvey, Legora all offer this; Spellbook can also draft one from a model contract) |
+| Learning from live matters | Captures lawyers' Word edits and final-doc diffs, clusters them into plain-English Playbook PRs, auto-accepts at Seen >= 3 across distinct deals (locked rules excluded), with 1-click undo | Preference learning and clause libraries (Spellbook), playbook admin controls (Harvey), compounding context from prior positions (Legora) |
+| Deterministic safety checks | Contract dependency graph plus hard invariant gates: inverted super-caps, assignment/merger contradictions, suspension-day mismatches, split-boundary orphans, protected-exception capping (fraud, willful misconduct, personal injury), favourable clauses left untouched | Playbook pass/fail flags and market-term benchmarking (Spellbook Compare benchmarks terms against 20M+ contracts; Harvey and Legora flag against encoded standards). No published deterministic cross-section invariant checks found |
+| Bulk document-set review | Corpus inspection and mining over deal folders, plus Google Drive watch folders | **Their strongest suit**: Harvey Vault and Legora Tabular Review extract structured answers across thousands of documents; Spellbook Associate handles multi-document matters |
+| Word workflow | Surgical OOXML native track changes, two-bucket decision queue, bundled table cards for SLA/security/insurance schedules, one-click sanitized customer-ready copy | Native Word tracked changes are core in this class too (Spellbook Review, Harvey for Word, Legora Word add-in) |
+| Whole-document pre-send audit | Adversarial final pass over the complete accept-all document (definitions, cross-references, tables, term drift) before anything is sent | Review passes exist per product; a published whole-document adversarial audit step was not found in December 2026 product pages |
+| Where documents live | Your machine, your Docker volume, your SQLite database. Only the model provider you choose sees clause text, with a zero-data-retention routing option | Vendor hosted cloud (all three publish enterprise security controls such as SOC 2; Spellbook also publishes zero data retention with its model providers) |
+| Model choice | Bring your own key: OpenRouter, Meta, OpenAI, Anthropic, Gemini, or fully local Ollama. Switch anytime, no lock-in | Vendor platform with model selection inside their stack (for example Harvey model selector across OpenAI, Anthropic, and Google models) |
+| Public benchmarks | Public SEC corpus, reproducible script, per-document results in this repo (this section) | No public per-document benchmark results found in a December 2026 search |
+| Price | $0 self-hosted (Apache-2.0). Measured model cost: **$0.18 per agreement** at list prices, about $3.60/month for 20 agreements for the whole team | No published price from any vendor named. Quote-based per-seat contracts; third-party reports accessed 2026-12-13 range from about $99/user/month (Spellbook-class entry reports) to about $1,200/seat/month (Harvey mid-market reports), varying widely by firm size and bundle. One reported entry seat alone costs more than our measured cost of about 550 agreements |
+
+*Competitor capabilities summarised from the vendors' public product pages and December 2026 reporting; pricing ranges are third-party reports, not quotes, and diverge widely. Where a row says "not found", it means not found in public product pages in that search, not proof of absence.*
+
 ---
 
 ## 4-Step Getting Started
