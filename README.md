@@ -89,6 +89,10 @@ Verified end-to-end against public Fortune 500 SaaS/Enterprise MSAs filed on SEC
 
 On 2026-12-12 the same pipeline ran over 20 more public SEC MSAs (10 vendor-paper SaaS/cloud, 10 customer-paper services; 476,953 converted words) on Meta `muse-ember-1.1` at max reasoning effort with the pinned cold-start playbook. Corpus totals: 1,519 edits (31.8 per 10k words), 929 of 930 batches completed, 0 corruptions in 19 of 20 documents (one inserted paragraph break in the largest agreement), $3.55 total at list pricing ($0.18 per agreement). Simulated single-agent grading of every edit against the playbook: 1,052 Good, 349 Okay, 117 Bad, 1 Harmful; document verdicts were Send after fixes for 15 agreements, Rework for 4 over-edited ones, and Send after verification for 1, with zero graded Send-as-is. These grades are simulated, not lawyer verdicts. Per-document tables, defect patterns found and fixed during the run, and honest limits: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
 
+![Expanded 20-agreement benchmark: edit-quality shares and markup density by agreement](docs/assets/expanded-benchmarks.png)
+
+*Left: simulated grade shares across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1). Right: edits per 10,000 words per agreement, coloured by simulated verdict. Costs in the table above are at Meta list pricing; simulated grading is not lawyer grading.*
+
 ---
 
 ## 4-Step Getting Started
