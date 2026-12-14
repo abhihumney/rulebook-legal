@@ -108,6 +108,23 @@ class RulebookSettings(BaseSettings):
     )
 
     max_diff_ratio: float = 0.35
+    # WC-52 invariant policy: "warn" surfaces remaining deterministic
+    # violations as manifest notes; "block" drops edits participating in
+    # blocking kinds (inverted_super_cap, protected_exception_*) and
+    # records them as dropped_edits instead of shipping them.
+    invariant_policy: Literal["warn", "block"] = Field(
+        default="warn",
+        validation_alias="RULEBOOK_INVARIANT_POLICY",
+    )
+    # Large-document markup budget (expanded-run over-editing fix):
+    # documents of at least 20k words keep at most this many edits per
+    # 10k words, highest-risk first; the rest are recorded as deferred
+    # dropped_edits. 0 disables the budget.
+    max_edits_per_10k_words: int = Field(
+        default=50,
+        ge=0,
+        validation_alias="RULEBOOK_MAX_EDITS_PER_10K_WORDS",
+    )
     pr_repeat_threshold: int = 2
     pr_auto_accept_threshold: int = 3
 

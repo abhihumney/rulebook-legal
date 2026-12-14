@@ -27,7 +27,7 @@ configured model, and they were not counted as UI strings below.
 ## Inventory (2026-12-12)
 
 Scope: every non-test `.ts` and `.tsx` file under `web/src` (18 files,
-9,689 lines). Test files (`*.test.ts`, `web/e2e/`) are excluded because
+9,698 lines). Test files (`*.test.ts`, `web/e2e/`) are excluded because
 they are not shipped UI. The probe in
 `tests/test_i18n_readiness.py` recomputes these counts, so a change that
 adds or removes UI copy must update this table in the same pull request.
@@ -59,9 +59,9 @@ The three count columns are a sizing probe, not a translation catalog:
 | Playbook (`web/src/app/playbook/page.tsx`) | 1 | 938 | 38 | 36 | 8 |
 | Updates (`web/src/app/prs/page.tsx`) | 1 | 1,098 | 40 | 52 | 3 |
 | Word taskpane (`web/src/app/word/`, `web/src/components/word/`, `web/src/lib/wordBridge.ts`, `wordDiff.ts`, `wordWorkbench.ts`) | 7 | 3,965 | 51 | 94 | 14 |
-| Shared shell and lib (`web/src/app/layout.tsx`, `web/src/components/AppShell.tsx`, `web/src/lib/api.ts`, `apiProxy.ts`, `format.ts`, `types.ts`) | 6 | 1,215 | 9 | 53 | 1 |
+| Shared shell and lib (`web/src/app/layout.tsx`, `web/src/components/AppShell.tsx`, `web/src/lib/api.ts`, `apiProxy.ts`, `format.ts`, `types.ts`) | 6 | 1,224 | 9 | 53 | 1 |
 | API proxy route (`web/src/app/api/[...path]/route.ts`, server-side, no UI copy) | 1 | 30 | 0 | 0 | 0 |
-| Total | 18 | 9,689 | 242 | 345 | 39 |
+| Total | 18 | 9,698 | 242 | 345 | 39 |
 
 Where copy concentrates:
 

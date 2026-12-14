@@ -410,6 +410,22 @@ class InvariantViolationNote(BaseModel):
     detail: str = ""
 
 
+class DroppedEditNote(BaseModel):
+    """An edit withheld from the output document, with the reason.
+
+    Populated under ``RULEBOOK_INVARIANT_POLICY=block`` (WC-52) when an
+    edit participates in a deterministic invariant violation, and by the
+    large-document edit budget when a markup exceeds the per-10k-words
+    cap. Dropped edits never reach the .docx; the lawyer sees them here
+    and in the API summary instead of a silent omission.
+    """
+
+    paragraph_index: int
+    clause_id: str = ""
+    kind: str = ""
+    detail: str = ""
+
+
 class ReviewManifest(BaseModel):
     """Full audit manifest connecting AI_v1.docx revisions to rules and precedents."""
 
@@ -429,6 +445,7 @@ class ReviewManifest(BaseModel):
     completed_batches: int = 0
     failed_batches: list[FailedBatchNote] = Field(default_factory=list)
     invariant_violations: list[InvariantViolationNote] = Field(default_factory=list)
+    dropped_edits: list[DroppedEditNote] = Field(default_factory=list)
     usage: LLMUsage = Field(default_factory=LLMUsage)
     records: list[ReviewRevisionRecord] = Field(default_factory=list)
     untouched_favorable: list[UntouchedClauseNote] = Field(default_factory=list)

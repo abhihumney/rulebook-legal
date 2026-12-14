@@ -37,6 +37,8 @@ Rulebook stores its working data on the machine where you run it (or in the Dock
 
 API keys live in your environment or local `.env` file. Never commit `.env`, `runs/`, or database files to git (they are gitignored).
 
+Deterministic invariant policy: remaining violations (inverted caps, protected-exception capping, contradictions) are surfaced on the manifest, API, and dashboard by default. Set `RULEBOOK_INVARIANT_POLICY=block` to drop edits that create inverted super-caps or cap/remove protected exceptions (fraud, willful misconduct, personal injury) instead of shipping them with a warning; dropped edits are recorded on the manifest for lawyer review.
+
 To delete local data, stop the backend or the Compose stack first, then delete the files and folders above at the paths you configured, including any SQLite `-wal` or `-shm` sidecar files and the Drive token and cache if you used Drive sync. With Docker Compose, `docker compose down -v` removes the `rulebook_data` volume (and the Word certificate volume), so back up anything you need before running it. There is no single in-app purge for all local data, so filesystem deletion at the configured paths is the authoritative way to remove it.
 
 ### Run it as a local-only tool (for now)

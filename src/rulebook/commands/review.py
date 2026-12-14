@@ -95,6 +95,8 @@ def register_review_commands(app: typer.Typer) -> None:
                 max_diff_ratio=settings.max_diff_ratio,
                 author=settings.agent_author,
                 max_clauses=max_clauses,
+                invariant_policy=settings.invariant_policy,
+                max_edits_per_10k_words=settings.max_edits_per_10k_words,
             )
         finally:
             if db is not None:

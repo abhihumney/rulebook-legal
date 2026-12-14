@@ -31,6 +31,7 @@ from rulebook.models import (
     CompanyProfile,
     ContractGraph,
     DocumentTree,
+    DroppedEditNote,
     FailedBatchNote,
     InvariantViolationNote,
     LLMUsage,
@@ -148,6 +149,59 @@ from rulebook.review.redline_triage import (
 
 logger = logging.getLogger(__name__)
 
+# WC-52: deterministic violation kinds that block mode drops edits for.
+# Split-boundary orphans, suspension mismatches, and assignment
+# contradictions stay warn-and-surface in both modes (their precision
+# on converted real-world documents is not yet at blocking grade).
+_BLOCKING_INVARIANT_KINDS = frozenset(
+    {"inverted_super_cap", "protected_exception_capped", "protected_exception_removed"}
+)
+
+_RISK_WEIGHT = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+
+
+def _enforce_edit_budget(
+    candidate_edits: list[SurgicalEdit],
+    word_count: int,
+    cap_per_10k_words: int,
+) -> tuple[list[SurgicalEdit], list[DroppedEditNote]]:
+    """Large-document markup budget (expanded-run over-editing fix).
+
+    Documents of at least 20,000 words keep at most
+    ``cap_per_10k_words`` edits per 10k words, highest-risk first
+    (critical walkaways first, then smaller diffs). Deferred edits are
+    recorded as dropped_edits with kind ``deferred_over_edit_budget``
+    instead of being silently lost. A cap of 0 disables the budget.
+    """
+    if cap_per_10k_words <= 0 or word_count < 20_000:
+        return candidate_edits, []
+    budget = -(-word_count * cap_per_10k_words // 10_000)  # ceil
+    if len(candidate_edits) <= budget:
+        return candidate_edits, []
+
+    def _rank(i_ed: tuple[int, SurgicalEdit]) -> tuple[int, float, int]:
+        idx, ed = i_ed
+        return (-_RISK_WEIGHT.get(ed.risk_level, 2), ed.diff_ratio, idx)
+
+    ranked = sorted(enumerate(candidate_edits), key=_rank)
+    keep_idx = {idx for idx, _ in ranked[:budget]}
+    kept = [ed for i, ed in enumerate(candidate_edits) if i in keep_idx]
+    dropped = [
+        DroppedEditNote(
+            paragraph_index=ed.paragraph_index,
+            clause_id=ed.clause_id,
+            kind="deferred_over_edit_budget",
+            detail=(
+                f"Deferred by large-document edit budget ({cap_per_10k_words} edits per "
+                f"10k words on a {word_count:,}-word document); highest-risk edits were "
+                "kept for this markup round."
+            ),
+        )
+        for i, ed in enumerate(candidate_edits)
+        if i not in keep_idx
+    ]
+    return kept, dropped
+
 
 def review_document(
     docx_path: str,
@@ -171,6 +225,8 @@ def review_document(
     max_clauses: int | None = None,
     progress_callback: Callable[[int, str], None] | None = None,
     on_batch_edits: Callable[[list[SurgicalEdit]], None] | None = None,
+    invariant_policy: Literal["warn", "block"] = "warn",
+    max_edits_per_10k_words: int = 50,
 ) -> ReviewManifest:
     """Run the 4-Gate Contract Graph + Topic-Batched Surgical OOXML Redlining pipeline."""
     _last_pct = 0
@@ -1301,7 +1357,54 @@ def review_document(
     }
     _flag_foreign_emails(candidate_edits, doc, allowed_emails=allowed_emails_set or None)
     _flag_bracket_placeholders(candidate_edits)
+    # Large-document edit budget first (over-editing triage), then the
+    # WC-52 invariant policy: in block mode, edits participating in a
+    # blocking violation are dropped to a fixpoint and recorded, never
+    # silently shipped. Deferred/dropped edits are width-first by risk.
+    _word_count = sum(len(t.split()) for t in para_texts.values())
+    candidate_edits, dropped_edits = _enforce_edit_budget(
+        candidate_edits, _word_count, max_edits_per_10k_words
+    )
     remaining_invariants = _verify_numeric_and_logical_invariants(candidate_edits, para_texts, doc)
+    if invariant_policy == "block":
+        for _ in range(5):
+            blocking = [
+                inv
+                for inv in remaining_invariants
+                if str(inv.get("kind", "")) in _BLOCKING_INVARIANT_KINDS
+            ]
+            if not blocking:
+                break
+            kind_by_para: dict[int, str] = {}
+            detail_by_para: dict[int, str] = {}
+            for inv in blocking:
+                for pidx in cast(list[int], inv.get("paragraph_indices") or []):
+                    kind_by_para.setdefault(int(pidx), str(inv.get("kind", "")))
+                    detail_by_para.setdefault(int(pidx), str(inv.get("detail", "")))
+            participating = [ed for ed in candidate_edits if ed.paragraph_index in kind_by_para]
+            if not participating:
+                break
+            dropped_edits.extend(
+                DroppedEditNote(
+                    paragraph_index=ed.paragraph_index,
+                    clause_id=ed.clause_id,
+                    kind=kind_by_para.get(ed.paragraph_index, ""),
+                    detail=detail_by_para.get(ed.paragraph_index, ""),
+                )
+                for ed in participating
+            )
+            candidate_edits = [
+                ed for ed in candidate_edits if ed.paragraph_index not in kind_by_para
+            ]
+            remaining_invariants = _verify_numeric_and_logical_invariants(
+                candidate_edits, para_texts, doc
+            )
+        if dropped_edits:
+            logger.info(
+                "invariant policy block dropped %d edit(s)",
+                len(dropped_edits),
+                extra={"event": "invariant_block", "dropped": len(dropped_edits)},
+            )
     invariant_violation_notes = [
         InvariantViolationNote(
             kind=str(inv.get("kind", "")),
@@ -1360,6 +1463,7 @@ def review_document(
         completed_batches=completed_batches,
         failed_batches=failed_batches,
         invariant_violations=invariant_violation_notes,
+        dropped_edits=dropped_edits,
     )
     logger.info(
         "review completed",

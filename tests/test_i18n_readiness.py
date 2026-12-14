@@ -156,7 +156,7 @@ def test_inventory_counts_match_the_published_table() -> None:
         },
         "shared_shell_lib": {
             "files": 6,
-            "lines": 1215,
+            "lines": 1224,
             "jsx_text": 9,
             "copy_literals": 53,
             "attributes": 1,
@@ -171,7 +171,7 @@ def test_inventory_counts_match_the_published_table() -> None:
     }
     assert totals == {
         "files": 18,
-        "lines": 9689,
+        "lines": 9698,
         "jsx_text": 242,
         "copy_literals": 345,
         "attributes": 39,
@@ -183,7 +183,7 @@ def test_inventory_counts_match_the_published_table() -> None:
         "| Onboarding (`web/src/app/onboarding/page.tsx`) | 1 | 1,310 | 54 | 58 | 5 |",
         "| Playbook (`web/src/app/playbook/page.tsx`) | 1 | 938 | 38 | 36 | 8 |",
         "| Updates (`web/src/app/prs/page.tsx`) | 1 | 1,098 | 40 | 52 | 3 |",
-        "| Total | 18 | 9,689 | 242 | 345 | 39 |",
+        "| Total | 18 | 9,698 | 242 | 345 | 39 |",
     ):
         assert row in page, row
 

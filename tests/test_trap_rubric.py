@@ -81,7 +81,9 @@ def _scripted_handler(case: TrapCase, seen_adjacent_texts: list[str]):
     return handler
 
 
-def _run_trap_case(case: TrapCase, tmp_path: Path) -> tuple[ReviewManifest, list[str]]:
+def _run_trap_case(
+    case: TrapCase, tmp_path: Path, **review_kwargs: object
+) -> tuple[ReviewManifest, list[str]]:
     incoming = tmp_path / f"{case.name}.docx"
     redlined = tmp_path / f"{case.name}_AI_v1.docx"
     build_synthetic_docx(
@@ -97,6 +99,7 @@ def _run_trap_case(case: TrapCase, tmp_path: Path) -> tuple[ReviewManifest, list
         MockLLMClient(handler=_scripted_handler(case, seen_adjacent_texts)),
         semantic_triage=False,
         max_diff_ratio=0.9,
+        **review_kwargs,  # type: ignore[arg-type]
     )
     return manifest, seen_adjacent_texts
 
@@ -183,3 +186,54 @@ def test_trap_rubric_is_deterministic(tmp_path: Path) -> None:
     assert outcome(first) == outcome(second)
     # The mock reviewer is the $0 path: no provider spend is possible.
     assert first.usage.provider == "mock"
+
+
+def test_wc52_warn_mode_keeps_inverted_super_cap_edit_and_surfaces_it(
+    tmp_path: Path,
+) -> None:
+    case = next(c for c in TRAP_CASES if c.name == "inverted_super_cap")
+    manifest, _ = _run_trap_case(case, tmp_path, invariant_policy="warn")
+    assert len(manifest.records) == 1
+    assert manifest.dropped_edits == []
+    assert {v.kind for v in manifest.invariant_violations} == {"inverted_super_cap"}
+
+
+def test_wc52_block_mode_drops_inverted_super_cap_edit_and_records_it(
+    tmp_path: Path,
+) -> None:
+    case = next(c for c in TRAP_CASES if c.name == "inverted_super_cap")
+    manifest, _ = _run_trap_case(case, tmp_path, invariant_policy="block")
+    # The edit that inverted the cap is withheld from the .docx and
+    # recorded, not silently shipped or silently lost.
+    assert manifest.records == []
+    assert {d.kind for d in manifest.dropped_edits} == {"inverted_super_cap"}
+    assert {d.paragraph_index for d in manifest.dropped_edits} == {2}
+    assert all(v.kind != "inverted_super_cap" for v in manifest.invariant_violations)
+
+
+def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
+    from rulebook.models import SurgicalEdit
+    from rulebook.review.redline_agent import _enforce_edit_budget
+
+    def _edit(idx: int, risk: str) -> SurgicalEdit:
+        return SurgicalEdit(
+            paragraph_index=idx,
+            clause_id="general",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span=f"target {idx}",
+            replacement_span=f"replacement {idx}",
+            risk_level=risk,  # type: ignore[arg-type]
+        )
+
+    edits = [_edit(i, "critical") for i in range(5)] + [_edit(10 + i, "low") for i in range(25)]
+    kept, dropped = _enforce_edit_budget(edits, word_count=25_000, cap_per_10k_words=10)
+    # Budget is ceil(25000 * 10 / 10000) = 25: all criticals survive.
+    assert len(kept) == 25
+    assert {e.risk_level for e in kept} >= {"critical"}
+    assert len(dropped) == 5
+    assert {d.kind for d in dropped} == {"deferred_over_edit_budget"}
+    # Small documents are exempt, and a zero cap disables the budget.
+    kept_small, dropped_small = _enforce_edit_budget(edits, word_count=5_000, cap_per_10k_words=10)
+    assert kept_small == edits and dropped_small == []
+    kept_off, dropped_off = _enforce_edit_budget(edits, word_count=25_000, cap_per_10k_words=0)
+    assert kept_off == edits and dropped_off == []

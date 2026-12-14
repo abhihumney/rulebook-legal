@@ -72,6 +72,16 @@ controls that machine, its `.env` file, or its backups.
 - **Sanitizer.** The one-click sanitizer strips `[INTERNAL]` notes and the
   internal divider from comments and re-attributes AI edits before a
   document is sent to a customer. Run it, and still inspect the result.
+- **Invariant policy (WC-52).** Remaining deterministic violations are
+  surfaced on the manifest, API, and dashboard by default
+  (`RULEBOOK_INVARIANT_POLICY=warn`). Setting it to `block` drops edits
+  that create inverted super-caps or cap/remove protected liability
+  exceptions (fraud, willful or intentional misconduct, gross
+  negligence, intentional breach, death or personal injury), records
+  them as `dropped_edits`, and re-checks to a fixpoint before writing
+  the document. Large documents (20k words or more) also defer edits
+  beyond `RULEBOOK_MAX_EDITS_PER_10K_WORDS` (default 50), highest-risk
+  first, instead of shipping an over-edited first markup.
 - **Optional shared API key (WC-33).** When `RULEBOOK_API_KEY` is set
   on the server, every `/api/*` request must present it as an
   `X-API-Key` or `Authorization: Bearer` header (constant-time
