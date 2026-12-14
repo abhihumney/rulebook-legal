@@ -105,7 +105,7 @@ def _parse_env_example(root: Path) -> dict[str, str]:
     return values
 
 
-def _config_defaults() -> tuple[str, str, str, str, str, str, str, str, str, str, str]:
+def _config_defaults() -> tuple[str, str, str, str, str, str, str, str, str, str, str, str, str]:
     src_dir = REPO_ROOT / "src"
     if str(src_dir) not in sys.path:
         sys.path.insert(0, str(src_dir))
@@ -127,6 +127,8 @@ def _config_defaults() -> tuple[str, str, str, str, str, str, str, str, str, str
         str(settings.rate_limit_window_seconds),
         str(settings.rate_limit_reviews),
         str(settings.rate_limit_onboarding),
+        str(settings.invariant_policy),
+        str(settings.max_edits_per_10k_words),
     )
 
 
@@ -170,6 +172,8 @@ def check_versions(root: Path) -> list[str]:
         default_rate_window,
         default_rate_reviews,
         default_rate_onboarding,
+        default_invariant_policy,
+        default_max_edits_per_10k,
     ) = _config_defaults()
     env_checks = [
         (
@@ -221,6 +225,16 @@ def check_versions(root: Path) -> list[str]:
             ".env.example RULEBOOK_RATE_LIMIT_ONBOARDING",
             env_values.get("RULEBOOK_RATE_LIMIT_ONBOARDING", "<missing>"),
             default_rate_onboarding,
+        ),
+        (
+            ".env.example RULEBOOK_INVARIANT_POLICY",
+            env_values.get("RULEBOOK_INVARIANT_POLICY", "<missing>"),
+            default_invariant_policy,
+        ),
+        (
+            ".env.example RULEBOOK_MAX_EDITS_PER_10K_WORDS",
+            env_values.get("RULEBOOK_MAX_EDITS_PER_10K_WORDS", "<missing>"),
+            default_max_edits_per_10k,
         ),
     ]
     for location, actual, expected in env_checks:

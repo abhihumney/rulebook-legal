@@ -437,6 +437,8 @@ def _serialize_review_summary(
         "invariant_violations": [
             iv.model_dump(mode="json") for iv in manifest.invariant_violations
         ],
+        "dropped_edit_count": len(manifest.dropped_edits),
+        "dropped_edits": [de.model_dump(mode="json") for de in manifest.dropped_edits],
         "edit_count": len(manifest.records),
         "untouched_favorable_count": len(manifest.untouched_favorable),
         "risk_counts": _risk_counts(manifest),

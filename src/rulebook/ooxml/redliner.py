@@ -18,6 +18,7 @@ from lxml import etree
 from rulebook import __version__
 from rulebook.models import (
     ClauseDisposition,
+    DroppedEditNote,
     FailedBatchNote,
     InvariantViolationNote,
     LLMUsage,
@@ -783,6 +784,7 @@ def apply_surgical_redlines(
     completed_batches: int = 0,
     failed_batches: list[FailedBatchNote] | None = None,
     invariant_violations: list[InvariantViolationNote] | None = None,
+    dropped_edits: list[DroppedEditNote] | None = None,
     max_uncompressed_bytes: int | None = None,
     max_zip_entries: int | None = None,
 ) -> ReviewManifest:
@@ -1030,6 +1032,7 @@ def apply_surgical_redlines(
         completed_batches=completed_batches,
         failed_batches=failed_list,
         invariant_violations=invariant_violations or [],
+        dropped_edits=dropped_edits or [],
         usage=usage or LLMUsage(),
         records=records,
         untouched_favorable=untouched_favorable or [],

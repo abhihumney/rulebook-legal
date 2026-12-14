@@ -80,6 +80,13 @@ export interface InvariantViolation {
   detail: string;
 }
 
+export interface DroppedEdit {
+  paragraph_index: number;
+  clause_id: string;
+  kind: string;
+  detail: string;
+}
+
 export interface ReviewSummary {
   run_id: string;
   created_at: string;
@@ -98,6 +105,8 @@ export interface ReviewSummary {
   failed_batches?: FailedBatchNote[];
   invariant_violation_count?: number;
   invariant_violations?: InvariantViolation[];
+  dropped_edit_count?: number;
+  dropped_edits?: DroppedEdit[];
   edit_count: number;
   untouched_favorable_count: number;
   risk_counts: RiskCounts;

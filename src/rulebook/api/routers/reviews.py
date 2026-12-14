@@ -331,6 +331,8 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 max_clauses=parsed_max_clauses,
                 progress_callback=progress_callback,
                 on_batch_edits=on_batch_edits,
+                invariant_policy=ctx.cfg.invariant_policy,
+                max_edits_per_10k_words=ctx.cfg.max_edits_per_10k_words,
             )
             if progress_callback is not None:
                 with suppress(Exception):

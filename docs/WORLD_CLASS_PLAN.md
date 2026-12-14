@@ -1385,7 +1385,7 @@ to ignore the gate); WC-51 to WC-54 sequence the remaining work.
   gained the $0 scorecard gate row and `CHANGELOG.md` an Unreleased
   entry. Guarded by `tests/test_pilot_scorecard.py` (18 tests).
 
-- [ ] **WC-52 Decide and implement the invariant policy for remaining violations.**
+- [x] **WC-52 Decide and implement the invariant policy for remaining violations.**
   Decision needed (record in Decision Log when taken, informed by
   WC-51 pilot data): warn-only (current WC-50 behavior), block, or
   auto-repair. Recommended sequence: keep warn-and-surface until pilot
@@ -1421,6 +1421,30 @@ to ignore the gate); WC-51 to WC-54 sequence the remaining work.
   which the warn-versus-block decision and the
   `RULEBOOK_INVARIANT_POLICY` implementation can be taken on that
   evidence.
+  Decision (2026-12-14, maintainer instruction to build it): the
+  expanded 20-agreement run substitutes for pilot volume as the
+  evidence base. Its defect patterns (protected exceptions capped
+  in Sun Life Section 10.4, AppTech para 122, NACR para 47;
+  inverted-cap trap in the synthetic rubric) are deterministic
+  classes, so block mode covers `inverted_super_cap` plus
+  `protected_exception_capped` / `protected_exception_removed`
+  (detector shipped in PR #72), implemented as: after cross-section
+  QA, participating edits are removed to a fixpoint, recorded as
+  `dropped_edits` on the manifest and API summary, and the check
+  re-runs before `apply_surgical_redlines`. Default stays `warn`
+  for compatibility; `split_boundary_orphan`,
+  `suspension_days_mismatch`, and `assignment_merger_contradiction`
+  stay warn-only in both modes. Both modes are covered by tests
+  (trap-rubric inverted super-cap kept under warn, dropped under
+  block). Docs updated in the same change (`SECURITY.md`
+  limitations, README trust block, `docs/PRIVACY_AND_SECURITY.md`
+  controls). A real shadow pilot may still revisit the default and
+  the blocking-kind set. Also shipped with it: large-document edit
+  budget (`RULEBOOK_MAX_EDITS_PER_10K_WORDS`, default 50 for
+  documents of at least 20k words, highest-risk first, deferred
+  edits recorded) as the first mitigation for over-editing on big
+  customer paper (GlobalLogic 191 edits, Sabre 238 edits in the
+  expanded run).
 
 - [x] **WC-53 Hosted pilot deployment path (auth, health, Word manifest).**
   Goal: remove the three deployment blockers a Series A security

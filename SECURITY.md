@@ -118,6 +118,18 @@ Known limitations that are not, by themselves, vulnerabilities:
   not authentication and not a spend control (the daily spend budget
   and your provider key cap cover spend). Reports that a caller can
   bypass these limits to run unbounded paid jobs are in scope.
+- **Invariant violations warn by default (WC-52).** Deterministic
+  post-redline checks (inverted caps, protected-exception capping or
+  removal, assignment contradictions, suspension mismatches,
+  split-boundary orphans) surface remaining violations on the manifest,
+  API, and dashboard banner, and append them to affected Word comments.
+  `RULEBOOK_INVARIANT_POLICY=block` additionally drops edits that
+  participate in inverted-super-cap or protected-exception violations
+  (recorded as `dropped_edits`); other kinds stay warn-and-surface in
+  both modes because their precision on converted documents is not at
+  blocking grade. A violation that ships under the default warn policy
+  despite the banner is a known limitation, not a silent pass: inspect
+  the banner before sending any redline.
 - Issues that require prior compromise of the machine running Rulebook
   or theft of its local `.env` keys are out of scope, although reports
   of keys being exposed by Rulebook itself are in scope.
