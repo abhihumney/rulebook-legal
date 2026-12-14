@@ -29,7 +29,7 @@ these records are the durable summary that plan points at.
 | :--- | :--- | :--- |
 | [ADR-0001](0001-sqlite-store-and-scaling-ceiling.md) | SQLite is the store; one file, one instance, with a named ceiling | Accepted |
 | [ADR-0002](0002-in-memory-review-jobs.md) | Review job progress lives in memory in the API process | Accepted |
-| [ADR-0003](0003-thread-locked-playbook-writes.md) | Playbook writes are serialized by a per-process lock plus atomic file replace | Accepted |
+| [ADR-0003](0003-thread-locked-playbook-writes.md) | Playbook writes are serialized by a thread lock plus a cross-process lock file and atomic file replace | Accepted |
 | [ADR-0004](0004-byo-llm-provider-abstraction.md) | One LLM protocol over bring-your-own-key providers and a mock client | Accepted |
 | [ADR-0005](0005-openrouter-zdr-default.md) | OpenRouter requests ask for zero data retention by default | Accepted |
 | [ADR-0006](0006-privacy-boundary-local-corpora.md) | Real contract corpora never enter this repo; local data stays local | Accepted |

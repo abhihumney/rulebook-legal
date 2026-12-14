@@ -94,7 +94,12 @@ const PLAYBOOK_RULE = {
   precedents: [],
 };
 
-async function mockApi(page: Page, emptyDb: boolean): Promise<void> {
+interface MockApiOptions {
+  reviewDetail?: Record<string, unknown>;
+}
+
+async function mockApi(page: Page, emptyDb: boolean, options: MockApiOptions = {}): Promise<void> {
+  const reviewDetail = options.reviewDetail;
   await page.route("**/api/**", async (route: Route) => {
     const pathname = new URL(route.request().url()).pathname;
     const method = route.request().method();
@@ -106,7 +111,16 @@ async function mockApi(page: Page, emptyDb: boolean): Promise<void> {
       });
 
     if (pathname === "/api/overview" && method === "GET") return fulfill(overview(emptyDb));
-    if (pathname === "/api/reviews" && method === "GET") return fulfill([]);
+    if (pathname === "/api/reviews" && method === "GET") {
+      return fulfill(reviewDetail ? [reviewDetail] : []);
+    }
+    if (
+      reviewDetail &&
+      pathname === `/api/reviews/${String(reviewDetail.run_id)}` &&
+      method === "GET"
+    ) {
+      return fulfill(reviewDetail);
+    }
     if (pathname === "/api/onboarding/profile" && method === "GET") {
       return fulfill(ONBOARDING_PROFILE);
     }
@@ -175,4 +189,87 @@ test("renders playbook rules on the playbook page", async ({ page }) => {
     "Cap aggregate liability at fees paid in the prior 12 months.",
   );
   await expect(page.getByText("Uncapped general liability")).toBeVisible();
+});
+
+const DROPPED_EDIT_REVIEW = {
+  run_id: "run-withheld-edit",
+  created_at: "2026-12-14T00:00:00Z",
+  source_name: "Synthetic_Withheld_Edit_$250k.docx",
+  output_name: "Synthetic_Withheld_Edit_AI_v1.docx",
+  our_role: "vendor",
+  paper_type: "customer_paper",
+  deal_value: 250000,
+  matched_template: "",
+  template_similarity: 0,
+  triage_matched_count: 0,
+  review_status: "completed",
+  total_batches: 1,
+  completed_batches: 1,
+  failed_batch_count: 0,
+  failed_batches: [],
+  invariant_violation_count: 0,
+  invariant_violations: [],
+  dropped_edit_count: 1,
+  dropped_edits: [
+    {
+      paragraph_index: 2,
+      clause_id: "limitation_of_liability",
+      section: "17.3",
+      kind: "inverted_super_cap",
+      detail: "The proposed super-cap is now below the general liability cap.",
+      target_span: "$5,000,000",
+      replacement_span: "$1,000,000",
+      rationale: "Bound the exceptions cap below the general cap.",
+    },
+  ],
+  edit_count: 0,
+  untouched_favorable_count: 0,
+  risk_counts: { critical: 0, high: 0, medium: 0, low: 0 },
+  usage: {
+    provider: "mock",
+    model: "mock-llm",
+    triage_model: "",
+    calls: 0,
+    prompt_tokens: 0,
+    completion_tokens: 0,
+    total_tokens: 0,
+    reasoning_tokens: 0,
+    estimated_cost_usd: 0,
+    cost_source: "estimated_table",
+  },
+  has_ai_docx: false,
+  has_ready_docx: false,
+  playbook_version: "0.2.0b1",
+  records: [],
+  untouched_favorable: [],
+};
+
+test("dashboard shows withheld edits with clause, violation, and proposed wording", async ({
+  page,
+}) => {
+  await mockApi(page, false, { reviewDetail: DROPPED_EDIT_REVIEW });
+  await page.goto("/");
+
+  const warning = page.getByRole("alert").filter({ hasText: /withheld by the invariant policy/i });
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText("1 edit withheld by the invariant policy");
+  await expect(warning).toContainText("Limitation of Liability");
+  await expect(warning).toContainText("inverted_super_cap");
+  await expect(warning).toContainText("$5,000,000");
+  await expect(warning).toContainText("$1,000,000");
+  await expect(warning).toContainText("Bound the exceptions cap below the general cap.");
+  await expect(warning).toContainText("below the general liability cap");
+});
+
+test("Word taskpane shows the withheld-edit warning for a loaded review", async ({ page }) => {
+  await mockApi(page, false, { reviewDetail: DROPPED_EDIT_REVIEW });
+  await page.goto("/word");
+  await page.getByText("Advanced Options & Past Reviews", { exact: true }).click();
+  await page.getByLabel(/Load Past Review/).selectOption("run-withheld-edit");
+
+  const warning = page.getByRole("alert").filter({ hasText: /withheld by the invariant policy/i });
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText("Limitation of Liability");
+  await expect(warning).toContainText("$5,000,000");
+  await expect(warning).toContainText("Bound the exceptions cap below the general cap.");
 });

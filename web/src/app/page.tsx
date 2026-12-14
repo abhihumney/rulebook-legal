@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import DroppedEditsWarning from "@/components/DroppedEditsWarning";
 import {
   ApiError,
   addDailyBudget,
@@ -682,6 +683,8 @@ export default function ContractsWorkspacePage() {
                     </div>
                   );
                 })()}
+
+              <DroppedEditsWarning droppedEdits={selectedDetail.dropped_edits} />
 
               {(selectedDetail.invariant_violations?.length ?? 0) > 0 && (
                 <div className="banner banner-danger" role="alert" style={{ display: "block" }}>

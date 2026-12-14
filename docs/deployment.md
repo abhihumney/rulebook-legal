@@ -135,23 +135,32 @@ is a CLI loop guarded by its poll interval
 (`RULEBOOK_DRIVE_POLL_INTERVAL`), `--max-files-per-cycle`, and the
 daily spend cap (surplus inbox files are deferred, not reviewed).
 
-Identity is the client address the API sees. `X-Forwarded-For` is not
-trusted (no trusted-proxy chain is configured, and a caller could
-rotate it to dodge the limit), so behind the shipped Next.js rewrite
-proxy or a reverse proxy every browser client shares the proxy's
+Identity is the client address the API sees. The CLI server passes
+`proxy_headers=False` to Uvicorn (so loopback peers cannot rewrite
+`request.client.host` with `X-Forwarded-For`), and the Next.js proxy
+strips `X-Forwarded-For`, `Forwarded`, `X-Real-IP`, and the other
+forwarding headers before forwarding. Behind the shipped proxy or a
+reverse proxy every browser client therefore shares the proxy's
 bucket and the limit acts deployment-wide there. Raise the limits for
 a team deployment sized that way, or enforce per-user limits at your
 authenticated proxy. Buckets live in memory in the API process and
 reset on restart, matching the single-instance design.
 
 These limits are a burst and runaway-loop guard, separate from the
-spend guard: reviews also check the shared daily spend budget
-(`RULEBOOK_DRIVE_MAX_SPEND_USD`, default 5.0 USD, topped up with
-`POST /api/budget/add`) and return HTTP 402 once it is exceeded, and
-Drive sync stops spending past the same cap. Put a spend cap on your
-provider key as well; onboarding AI mining is bounded by the
-onboarding rate limit and the upload caps, and its spend is not
-recorded in the daily budget today.
+spend guard. The shared daily budget (`RULEBOOK_DRIVE_MAX_SPEND_USD`,
+default 5.0 USD, topped up with `POST /api/budget/add`) uses an atomic
+SQLite reservation at job start and settles the actual usage at
+completion, releasing the unused hold. Concurrent review jobs cannot
+all pass the same cap; onboarding AI mining and the LLM tie-breaker in
+`POST /api/prs/consolidate` use the same ledger. There is a pre-flight
+snapshot check and then the atomic reservation check, so an exhausted
+budget returns HTTP 402 before the next expensive call. Unknown model
+pricing fails closed (HTTP 402): configure both
+`RULEBOOK_UNKNOWN_MODEL_INPUT_COST_PER_1M_USD` and
+`RULEBOOK_UNKNOWN_MODEL_OUTPUT_COST_PER_1M_USD` for an unlisted model,
+or choose a model in the built-in pricing table. Put a spend cap on
+your provider key as well; Drive sync still checks the same cap in its
+single-threaded loop and now updates spend atomically.
 
 ## Private network or VPN (small team)
 

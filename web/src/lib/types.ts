@@ -1,5 +1,6 @@
 export interface BudgetSnapshot {
   today_spend_usd: number;
+  reserved_usd?: number;
   base_daily_budget_usd: number;
   bonus_usd: number;
   daily_budget_usd: number;
@@ -83,8 +84,12 @@ export interface InvariantViolation {
 export interface DroppedEdit {
   paragraph_index: number;
   clause_id: string;
+  section?: string;
   kind: string;
   detail: string;
+  target_span?: string;
+  replacement_span?: string;
+  rationale?: string;
 }
 
 export interface ReviewSummary {
@@ -247,6 +252,7 @@ export interface PlaybookRule {
   surgical_exemplars: SurgicalExemplar[];
   precedents: PrecedentRef[];
   metadata?: Record<string, unknown>;
+  playbook_revision?: string;
 }
 
 export interface Playbook {
@@ -254,6 +260,7 @@ export interface Playbook {
   name: string;
   our_role: "vendor" | "customer";
   updated_at: string;
+  revision?: string;
   rules: PlaybookRule[];
 }
 

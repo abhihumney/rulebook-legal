@@ -16,7 +16,7 @@ from rulebook.api.helpers import (
     _budget_snapshot,
     _load_or_default_playbook,
 )
-from rulebook.drive.sync import (
+from rulebook.budget import (
     add_today_budget_bonus,
 )
 

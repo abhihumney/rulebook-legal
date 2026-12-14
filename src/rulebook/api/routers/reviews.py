@@ -41,18 +41,21 @@ from rulebook.api.helpers import (
     _stream_upload_capped,
     _utc_now,
 )
+from rulebook.budget import (
+    estimate_cost_with_settings,
+    model_pricing_known,
+    release_reservation,
+    reserve_budget,
+    settle_reservation,
+    usage_cost_usd,
+)
+from rulebook.config import RulebookSettings
 from rulebook.corpus.templates import (
     detect_silent_template_edits,
     match_document_to_templates,
 )
-from rulebook.drive.sync import (
-    add_today_spend,
-    parse_deal_value_from_filename,
-)
-from rulebook.llm.client import (
-    LLMClient,
-    estimate_cost_usd,
-)
+from rulebook.drive.sync import parse_deal_value_from_filename
+from rulebook.llm.client import LLMClient, usage_delta
 from rulebook.logging_config import bind_correlation
 from rulebook.models import (
     Playbook,
@@ -75,6 +78,89 @@ from rulebook.review.redline_agent import (
 # Log records keep the pre-split logger name: log tooling and the
 # WC-35 rate-limit guard key off it (see test_rate_limiting.py).
 logger = logging.getLogger("rulebook.api.server")
+
+
+def _substantive_paragraph_count(doc: Any) -> int:
+    count = 0
+    for paragraph in doc.paragraphs:
+        text = paragraph.text_accepted.strip()
+        if len(text) >= 60 and not TOC_LINE_RE.search(text):
+            count += 1
+    return count
+
+
+def estimate_review_reservation_usd(
+    docx_path: Path,
+    settings: RulebookSettings,
+    parsed_max_clauses: int | None = None,
+) -> tuple[float, str]:
+    """Conservative pre-flight reservation for one review run.
+
+    The exact pipeline call count depends on routing and triage; this
+    estimate deliberately assumes the customer-paper worst case (one
+    evaluation call per clause) so a run is held to at least its expected
+    cost. Settlement replaces it with the actual manifest usage.
+    """
+    doc = parse_docx(docx_path)
+    substantive = _substantive_paragraph_count(doc)
+    est_clauses = min(substantive, 40)
+    if parsed_max_clauses is not None and parsed_max_clauses > 0:
+        est_clauses = min(est_clauses, parsed_max_clauses)
+    triage_calls = (substantive + 34) // 35 if substantive else 0
+    eval_calls = max(1, est_clauses)
+    qa_calls = max(1, (max(1, est_clauses // 3) + 14) // 15) if est_clauses > 0 else 0
+    cross_calls = 1 if est_clauses >= 2 else 0
+    est_calls = 1 + triage_calls + eval_calls + qa_calls + cross_calls
+    cost, source = estimate_cost_with_settings(
+        settings.provider,
+        settings.model,
+        est_calls * 3400,
+        est_calls * 1200,
+        settings,
+    )
+    if source == "unknown":
+        return 0.0, "unknown"
+    triage_model = settings.triage_model.strip()
+    if triage_model and triage_model != settings.model:
+        if not model_pricing_known(settings.provider, triage_model, settings):
+            return 0.0, "unknown"
+        if triage_calls:
+            triage_cost, triage_source = estimate_cost_with_settings(
+                settings.provider,
+                triage_model,
+                triage_calls * 3400,
+                triage_calls * 1200,
+                settings,
+            )
+            if triage_source == "unknown":
+                return 0.0, "unknown"
+            cost += triage_cost
+    return round(cost, 6), source
+
+
+def _unpriced_models(settings: RulebookSettings) -> list[str]:
+    models = [settings.model]
+    triage_model = settings.triage_model.strip()
+    if triage_model and triage_model != settings.model:
+        models.append(triage_model)
+    return [
+        model for model in models if not model_pricing_known(settings.provider, model, settings)
+    ]
+
+
+def _pricing_unknown_response(settings: RulebookSettings, models: list[str]) -> JSONResponse:
+    names = ", ".join(models)
+    return JSONResponse(
+        status_code=402,
+        content={
+            "detail": (
+                f"Cannot enforce the daily spend budget: pricing is unknown for model(s) "
+                f"'{names}'. Configure RULEBOOK_UNKNOWN_MODEL_INPUT_COST_PER_1M_USD and "
+                "RULEBOOK_UNKNOWN_MODEL_OUTPUT_COST_PER_1M_USD (or choose a priced model)."
+            ),
+            "pricing_unknown": True,
+        },
+    )
 
 
 def build_reviews_router(ctx: ApiContext) -> APIRouter:
@@ -201,8 +287,8 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         est_calls = 1 + triage_calls + eval_calls + qa_calls + cross_calls
         est_prompt_tokens = est_calls * 3400
         est_completion_tokens = est_calls * 1200
-        est_cost, cost_source = estimate_cost_usd(
-            ctx.cfg.provider, ctx.cfg.model, est_prompt_tokens, est_completion_tokens
+        est_cost, cost_source = estimate_cost_with_settings(
+            ctx.cfg.provider, ctx.cfg.model, est_prompt_tokens, est_completion_tokens, ctx.cfg
         )
         if cost_source == "unknown" and est_cost == 0.0:
             # Conservative fallback estimate when model is not in pricing table
@@ -238,7 +324,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         max_clauses: str,
         override_budget: str,
         client_id: str,
-    ) -> tuple[Playbook, Path, Path, Path, float | None, int | None] | JSONResponse:
+    ) -> tuple[Playbook, Path, Path, Path, float | None, int | None, str] | JSONResponse:
         filename = _safe_filename(file.filename)
         if Path(filename).suffix.lower() != ".docx":
             raise HTTPException(
@@ -257,6 +343,10 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         resolved_value = parsed_value if parsed_value is not None else fname_value
         parsed_max_clauses = _parse_optional_int(max_clauses)
         force_budget = _parse_bool(override_budget)
+
+        unpriced = _unpriced_models(ctx.cfg)
+        if unpriced:
+            return _pricing_unknown_response(ctx.cfg, unpriced)
 
         with ctx.open_db() as db:
             budget = _budget_snapshot(db, ctx.cfg)
@@ -296,10 +386,54 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             shutil.rmtree(run_folder, ignore_errors=True)
             raise
 
+        try:
+            reservation_estimate, pricing_source = estimate_review_reservation_usd(
+                in_path, ctx.cfg, parsed_max_clauses
+            )
+        except Exception as exc:
+            shutil.rmtree(run_folder, ignore_errors=True)
+            raise HTTPException(
+                status_code=400, detail="Could not read the uploaded .docx file."
+            ) from exc
+        if pricing_source == "unknown":
+            shutil.rmtree(run_folder, ignore_errors=True)
+            return _pricing_unknown_response(ctx.cfg, _unpriced_models(ctx.cfg))
+
+        with ctx.open_db() as db:
+            reservation_id = reserve_budget(
+                db,
+                estimate_usd=reservation_estimate,
+                base_cap=ctx.cfg.drive_max_spend_usd,
+                kind="review",
+                allow_override=force_budget,
+            )
+            if reservation_id is None:
+                budget = _budget_snapshot(db, ctx.cfg)
+                shutil.rmtree(run_folder, ignore_errors=True)
+                return JSONResponse(
+                    status_code=402,
+                    content={
+                        "detail": (
+                            f"Daily review budget reached (${budget['today_spend_usd']:.4f} / "
+                            f"${budget['daily_budget_usd']:.2f}). Add daily budget or confirm override."
+                        ),
+                        "budget_exceeded": True,
+                        "budget": budget,
+                    },
+                )
+
         stem = Path(filename).stem
         out_path = run_folder / f"{stem}_AI_v1.docx"
         ready_path = run_folder / f"{customer_stem}_Customer_Ready.docx"
-        return playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses
+        return (
+            playbook,
+            in_path,
+            out_path,
+            ready_path,
+            resolved_value,
+            parsed_max_clauses,
+            reservation_id,
+        )
 
     def _run_review_pipeline(
         playbook: Playbook,
@@ -313,45 +447,70 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         parsed_max_clauses: int | None,
         progress_callback: Any | None = None,
         on_batch_edits: Any | None = None,
+        reservation_id: str | None = None,
     ) -> dict[str, Any]:
-        with ctx.open_db() as db:
-            company_profile = db.get_company_profile()
-            manifest = review_document(
-                str(in_path),
-                str(out_path),
-                playbook,
-                llm,
-                db=db,
-                company_profile=company_profile,
-                deal_value=resolved_value,
-                paper_type=paper_type,
-                triage_llm_client=triage_llm,
-                max_diff_ratio=ctx.cfg.max_diff_ratio,
-                author=ctx.cfg.agent_author,
-                max_clauses=parsed_max_clauses,
-                progress_callback=progress_callback,
-                on_batch_edits=on_batch_edits,
-                invariant_policy=ctx.cfg.invariant_policy,
-                max_edits_per_10k_words=ctx.cfg.max_edits_per_10k_words,
-            )
-            if progress_callback is not None:
-                with suppress(Exception):
-                    progress_callback(98, "Preparing clean customer copy…")
-            sanitize_docx(
-                out_path,
-                ready_path,
-                agent_author=ctx.cfg.agent_author,
-                target_author=ctx.cfg.company_author,
-            )
-            out_path.with_suffix(".manifest.json").write_text(
-                manifest.model_dump_json(indent=2), encoding="utf-8"
-            )
-            db.set_sync_meta(f"ready_docx:{manifest.run_id}", str(ready_path))
-            if manifest.usage.estimated_cost_usd > 0:
-                add_today_spend(db, manifest.usage.estimated_cost_usd)
-            detail = _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
-            detail["budget"] = _budget_snapshot(db, ctx.cfg)
-            return detail
+        get_primary_usage = getattr(llm, "get_usage", None)
+        primary_usage_before = get_primary_usage() if callable(get_primary_usage) else None
+        get_triage_usage = getattr(triage_llm, "get_usage", None)
+        triage_usage_before = get_triage_usage() if callable(get_triage_usage) else None
+        try:
+            with ctx.open_db() as db:
+                company_profile = db.get_company_profile()
+                manifest = review_document(
+                    str(in_path),
+                    str(out_path),
+                    playbook,
+                    llm,
+                    db=db,
+                    company_profile=company_profile,
+                    deal_value=resolved_value,
+                    paper_type=paper_type,
+                    triage_llm_client=triage_llm,
+                    max_diff_ratio=ctx.cfg.max_diff_ratio,
+                    author=ctx.cfg.agent_author,
+                    max_clauses=parsed_max_clauses,
+                    progress_callback=progress_callback,
+                    on_batch_edits=on_batch_edits,
+                    invariant_policy=ctx.cfg.invariant_policy,
+                    max_edits_per_10k_words=ctx.cfg.max_edits_per_10k_words,
+                )
+                if progress_callback is not None:
+                    with suppress(Exception):
+                        progress_callback(98, "Preparing clean customer copy…")
+                sanitize_docx(
+                    out_path,
+                    ready_path,
+                    agent_author=ctx.cfg.agent_author,
+                    target_author=ctx.cfg.company_author,
+                )
+                out_path.with_suffix(".manifest.json").write_text(
+                    manifest.model_dump_json(indent=2), encoding="utf-8"
+                )
+                db.set_sync_meta(f"ready_docx:{manifest.run_id}", str(ready_path))
+                if reservation_id is not None:
+                    if callable(get_primary_usage):
+                        actual_cost = usage_cost_usd(
+                            usage_delta(primary_usage_before, get_primary_usage()), ctx.cfg
+                        )
+                        if callable(get_triage_usage):
+                            actual_cost += usage_cost_usd(
+                                usage_delta(triage_usage_before, get_triage_usage()), ctx.cfg
+                            )
+                    else:
+                        actual_cost = usage_cost_usd(manifest.usage, ctx.cfg)
+                    settle_reservation(db, reservation_id, actual_cost)
+                detail = _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
+                detail["budget"] = _budget_snapshot(db, ctx.cfg)
+                return detail
+        except Exception:
+            if reservation_id is not None:
+                with suppress(Exception), ctx.open_db() as db:
+                    release_reservation(db, reservation_id)
+            raise
+
+    def _release_review_reservation(reservation_id: str) -> None:
+        with suppress(Exception), ctx.open_db() as db:
+            release_reservation(db, reservation_id)
 
     @router.post("/api/reviews/upload")
     async def upload_and_review(
@@ -367,12 +526,21 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         )
         if isinstance(prepared, JSONResponse):
             return prepared
-        playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
+        (
+            playbook,
+            in_path,
+            out_path,
+            ready_path,
+            resolved_value,
+            parsed_max_clauses,
+            reservation_id,
+        ) = prepared
 
         try:
             llm = ctx.make_llm()
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
+            _release_review_reservation(reservation_id)
             raise HTTPException(
                 status_code=400, detail=f"LLM client configuration error: {exc}"
             ) from exc
@@ -389,8 +557,10 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 resolved_value,
                 paper_type,
                 parsed_max_clauses,
+                reservation_id=reservation_id,
             )
         except Exception as exc:
+            _release_review_reservation(reservation_id)
             raise HTTPException(status_code=500, detail=f"Contract review failed: {exc}") from exc
 
     @router.post("/api/reviews/start", status_code=202)
@@ -407,12 +577,21 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         )
         if isinstance(prepared, JSONResponse):
             return prepared
-        playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
+        (
+            playbook,
+            in_path,
+            out_path,
+            ready_path,
+            resolved_value,
+            parsed_max_clauses,
+            reservation_id,
+        ) = prepared
 
         try:
             llm = ctx.make_llm()
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
+            _release_review_reservation(reservation_id)
             raise HTTPException(
                 status_code=400, detail=f"LLM client configuration error: {exc}"
             ) from exc
@@ -502,6 +681,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                     parsed_max_clauses,
                     progress_callback=_on_progress,
                     on_batch_edits=_on_batch_edits,
+                    reservation_id=reservation_id,
                 )
                 is_incomplete = (
                     detail.get("review_status") == "incomplete"
@@ -577,7 +757,11 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 _worker_body()
 
         thread = threading.Thread(target=_worker, daemon=True)
-        thread.start()
+        try:
+            thread.start()
+        except Exception:
+            _release_review_reservation(reservation_id)
+            raise
 
         return {
             "job_id": job_id,
@@ -709,7 +893,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             lawyer_path = fb_dir / filename
             lawyer_path.write_bytes(raw_bytes)
 
-            with ctx.playbook_lock:
+            with ctx.playbook_write():
                 playbook = _load_or_default_playbook(ctx.pb_path)
                 items, prs = analyze_feedback(
                     orig_path,
@@ -757,7 +941,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             manifest = db.get_manifest(run_id)
             if manifest is None:
                 raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
-            with ctx.playbook_lock:
+            with ctx.playbook_write():
                 playbook = _load_or_default_playbook(ctx.pb_path)
                 items, prs = analyze_inline_feedback(
                     manifest,

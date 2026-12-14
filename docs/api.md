@@ -38,9 +38,11 @@ do.
 > `RULEBOOK_RATE_LIMIT_WINDOW_SECONDS` (default 3600). A limit of 0
 > disables that category. Over-limit requests return HTTP 429 with a
 > plain-English message the web UI shows, plus a `Retry-After`
-> header. `X-Forwarded-For` is not trusted. The rate limit is
-> separate from the daily spend budget: reviews return HTTP 402
-> once the shared daily budget is exceeded (see
+> header. Uvicorn proxy-header trust is disabled and the Next proxy
+> strips forwarding headers. The rate limit is separate from the
+> atomic daily spend reservation ledger: review starts, onboarding AI
+> mining, and LLM-backed PR consolidation return HTTP 402 when the
+> reservation cannot fit (unknown model pricing also fails closed; see
 > [Deployment](deployment.md)).
 
 ## Health
@@ -61,7 +63,7 @@ do.
 | Method and path | Purpose |
 | :--- | :--- |
 | `GET /api/reviews` | List past reviews from the database |
-| `GET /api/reviews/{run_id}` | One review's manifest and summary, including `invariant_violation_count` and `invariant_violations` |
+| `GET /api/reviews/{run_id}` | One review's manifest and summary, including `invariant_violation_count`, `invariant_violations`, and `dropped_edits` (with clause, violation, proposed target/replacement wording, and rationale) |
 | `POST /api/reviews/estimate` | `$0` pre-flight cost and time estimate for an upload |
 | `POST /api/reviews/upload` | Upload a `.docx` for a review job |
 | `POST /api/reviews/start` | Start an async review job (HTTP 202) |
@@ -74,11 +76,11 @@ do.
 
 | Method and path | Purpose |
 | :--- | :--- |
-| `GET /api/playbook` | The current Living Playbook |
-| `POST /api/playbook/rules` | Create a rule |
-| `PUT /api/playbook/rules/{clause_id}` | Update a rule |
-| `PATCH /api/playbook/rules/{clause_id}/lock` | Change `lock_state` |
-| `DELETE /api/playbook/rules/{clause_id}` | Delete a rule |
+| `GET /api/playbook` | The current Living Playbook plus its `revision` (`ETag` header) |
+| `POST /api/playbook/rules` | Create a rule (send the loaded revision as `If-Match`; stale edits get HTTP 409) |
+| `PUT /api/playbook/rules/{clause_id}` | Update a rule (revision-checked; a successful response includes `playbook_revision`) |
+| `PATCH /api/playbook/rules/{clause_id}/lock` | Change `lock_state` (revision-checked; returns `playbook_revision`) |
+| `DELETE /api/playbook/rules/{clause_id}` | Delete a rule (revision-checked) |
 
 ## Templates
 
@@ -86,7 +88,7 @@ do.
 | :--- | :--- |
 | `GET /api/templates` | List onboarded standard templates |
 | `POST /api/templates/upload` | Upload and fingerprint a template `.docx` |
-| `DELETE /api/templates/{template_id}` | Remove a template |
+| `DELETE /api/templates/{template_id}` | Remove a template and unlink its stored file inside the uploads root |
 
 ## Playbook PRs
 
@@ -108,16 +110,17 @@ do.
 | `POST /api/onboarding/start` | Start an async onboarding job from uploaded documents (HTTP 202) |
 | `GET /api/onboarding/jobs/{job_id}` | Poll the onboarding job |
 | `GET /api/onboarding/docs` | List staged onboarding documents |
-| `DELETE /api/onboarding/docs/{doc_id}` | Remove a staged document |
+| `DELETE /api/onboarding/docs/{doc_id}` | Remove a staged document and unlink its stored file inside the uploads root |
 
 ## Notes for integrators
 
 - Review jobs are tracked in memory by the API process (single
   instance). A restart loses job polling state, but finished reviews
   persist in SQLite and stay listable.
-- Playbook mutations are thread-locked in the server and CLI so a
-  dashboard edit, a PR approval, and a Drive cycle cannot interleave
-  writes to `playbook.yaml`.
+- Playbook mutations are serialized by an in-process lock plus a
+  cross-process lock file so a dashboard edit, a PR approval, and a
+  Drive cycle cannot interleave writes to `playbook.yaml`. Rule edits
+  carry a Playbook revision (`If-Match`); stale ones return HTTP 409.
 - Logs are structured JSON lines on stderr (WC-34,
   `RULEBOOK_LOG_LEVEL`): review jobs, redline batches, and Drive
   cycles log run/job/clause IDs and counts only. Contract text,

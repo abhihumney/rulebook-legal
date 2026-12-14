@@ -165,6 +165,19 @@ class RulebookSettings(BaseSettings):
         default=5.0,
         validation_alias="RULEBOOK_DRIVE_MAX_SPEND_USD",
     )
+    # Explicit per-million-token pricing for models absent from the built-in
+    # pricing table. Both rates must be configured; otherwise the API fails
+    # closed rather than treating unknown model spend as free.
+    unknown_model_input_cost_per_1m_usd: float | None = Field(
+        default=None,
+        ge=0.0,
+        validation_alias="RULEBOOK_UNKNOWN_MODEL_INPUT_COST_PER_1M_USD",
+    )
+    unknown_model_output_cost_per_1m_usd: float | None = Field(
+        default=None,
+        ge=0.0,
+        validation_alias="RULEBOOK_UNKNOWN_MODEL_OUTPUT_COST_PER_1M_USD",
+    )
 
     # Upload limits for the web API (WC-16): per-file size cap enforced while
     # streaming reads, and a per-request file count cap for multi-file

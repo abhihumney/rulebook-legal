@@ -119,11 +119,18 @@ ceiling until the tracked changes land.
   a second API replica would not see the first replica's jobs. Run
   one API process per database.
 - **Thread-locked Playbook writes.** Playbook mutations through the
-  API and CLI are serialized with a `threading.Lock`
-  (`playbook_lock` on `ApiContext` in `src/rulebook/api/context.py`) so concurrent
-  PR approvals and auto-accepts cannot interleave half-written
-  YAML. The lock is per-process: it does not coordinate across
-  processes or hosts, so keep one writer per Playbook file.
+  API and CLI are serialized with a `threading.Lock` (`playbook_lock` on
+  `ApiContext` in `src/rulebook/api/context.py`) plus an adjacent
+  `<playbook>.yaml.lock` file held with `flock`; every load -> modify ->
+  save -> index sequence (rule CRUD, template enrichment, onboarding,
+  profile updates, PR actions, and Drive sync) runs inside that lock.
+  The file lock coordinates an API process and a Drive-watch process on
+  the same host; other hosts still need one writer. Rule edits also
+  carry a Playbook revision (`revision` and `ETag`, sent back as
+  `If-Match`): a stale browser save returns HTTP 409 instead of
+  overwriting a newer Playbook. The daily LLM budget uses an atomic
+  SQLite reservation ledger (`src/rulebook/budget.py`), so concurrent
+  review jobs cannot all pass the same cap.
 
 Related deployment items: API authentication is an optional shared
 key (WC-33) that the shipped web stack injects server-side for

@@ -12,6 +12,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from rulebook.budget import (
+    add_today_spend,
+    get_effective_daily_budget,
+    get_today_spend,
+    today_spend_key,
+)
 from rulebook.config import RulebookSettings
 from rulebook.corpus.scanner import scan_corpus
 from rulebook.corpus.templates import (
@@ -36,7 +42,12 @@ from rulebook.models import Playbook, ReviewManifest
 from rulebook.ooxml.parser import parse_docx
 from rulebook.ooxml.sanitizer import sanitize_docx
 from rulebook.playbook.pr_engine import maybe_auto_accept_prs
-from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
+from rulebook.playbook.store import (
+    RulebookDB,
+    load_playbook,
+    playbook_write_lock,
+    save_playbook,
+)
 from rulebook.review.feedback import analyze_feedback
 from rulebook.review.redline_agent import review_document
 
@@ -92,48 +103,6 @@ class DriveSyncReport(BaseModel):
 
 def _utc_now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def today_spend_key() -> str:
-    return f"spend_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
-
-
-def today_budget_bonus_key() -> str:
-    return f"budget_bonus_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
-
-
-def get_today_spend(db: RulebookDB) -> float:
-    raw = db.get_sync_meta(today_spend_key(), "0.0")
-    try:
-        return max(0.0, float(raw))
-    except ValueError:
-        return 0.0
-
-
-def add_today_spend(db: RulebookDB, delta_usd: float) -> float:
-    total = round(get_today_spend(db) + max(0.0, delta_usd), 6)
-    db.set_sync_meta(today_spend_key(), f"{total:.6f}")
-    return total
-
-
-def get_today_budget_bonus(db: RulebookDB) -> float:
-    raw = db.get_sync_meta(today_budget_bonus_key(), "0.0")
-    try:
-        return max(0.0, float(raw))
-    except ValueError:
-        return 0.0
-
-
-def add_today_budget_bonus(db: RulebookDB, add_usd: float) -> float:
-    total = round(get_today_budget_bonus(db) + max(0.0, add_usd), 6)
-    db.set_sync_meta(today_budget_bonus_key(), f"{total:.6f}")
-    return total
-
-
-def get_effective_daily_budget(db: RulebookDB, base_cap: float) -> float:
-    if base_cap <= 0:
-        return 0.0
-    return round(base_cap + get_today_budget_bonus(db), 6)
 
 
 def parse_deal_value_from_filename(filename: str) -> tuple[float | None, str]:
@@ -326,7 +295,16 @@ class DriveSyncEngine:
             return best_item
         return None
 
-    def sync_once(
+    def sync_once(self, **kwargs: Any) -> DriveSyncReport:
+        """Run one sync pass while holding the shared Playbook write lock.
+
+        The whole cycle can update the Playbook, and the lock file is shared
+        with the API process so neither can save an old copy over the other.
+        """
+        with playbook_write_lock(self.playbook_path).hold():
+            return self._sync_once_locked(**kwargs)
+
+    def _sync_once_locked(
         self,
         *,
         dry_run: bool = False,

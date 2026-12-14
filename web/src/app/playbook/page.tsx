@@ -105,12 +105,13 @@ export default function PlaybookHandbookPage() {
     setSaving(true);
     setErrorMsg("");
     try {
-      const updated = await setRuleLockState(draftRule.clause_id, nextState);
+      const updated = await setRuleLockState(draftRule.clause_id, nextState, playbook?.revision);
       setDraftRule((prev) => (prev ? { ...prev, lock_state: updated.lock_state } : prev));
       setPlaybook((prev) =>
         prev
           ? {
               ...prev,
+              revision: updated.playbook_revision ?? prev.revision,
               rules: prev.rules.map((r) =>
                 r.clause_id === updated.clause_id ? { ...r, lock_state: updated.lock_state } : r,
               ),
@@ -133,13 +134,15 @@ export default function PlaybookHandbookPage() {
     setErrorMsg("");
     setStatusMsg("");
     try {
-      const updated = await updatePlaybookRule(draftRule.clause_id, draftRule);
-      setDraftRule(structuredClone(updated));
+      const updated = await updatePlaybookRule(draftRule.clause_id, draftRule, playbook?.revision);
+      const { playbook_revision: nextRevision, ...updatedRule } = updated;
+      setDraftRule(structuredClone(updatedRule));
       setPlaybook((prev) =>
         prev
           ? {
               ...prev,
-              rules: prev.rules.map((r) => (r.clause_id === updated.clause_id ? updated : r)),
+              revision: nextRevision ?? prev.revision,
+              rules: prev.rules.map((r) => (r.clause_id === updated.clause_id ? updatedRule : r)),
             }
           : prev,
       );
@@ -215,19 +218,22 @@ export default function PlaybookHandbookPage() {
     setSaving(true);
     setErrorMsg("");
     try {
-      await createPlaybookRule({
-        clause_id: slug,
-        title: cleanTitle,
-        our_role: playbook?.our_role || "vendor",
-        lock_state: "draft",
-        favorable_direction: "",
-        preferred_position: newRulePreferred.trim(),
-        standard_language: "",
-        acceptable_range: [],
-        walk_away_red_lines: [],
-        surgical_exemplars: [],
-        precedents: [],
-      });
+      await createPlaybookRule(
+        {
+          clause_id: slug,
+          title: cleanTitle,
+          our_role: playbook?.our_role || "vendor",
+          lock_state: "draft",
+          favorable_direction: "",
+          preferred_position: newRulePreferred.trim(),
+          standard_language: "",
+          acceptable_range: [],
+          walk_away_red_lines: [],
+          surgical_exemplars: [],
+          precedents: [],
+        },
+        playbook?.revision,
+      );
       if (addDialogRef.current) {
         addDialogRef.current.returnValue = "";
         addDialogRef.current.close();
@@ -249,7 +255,7 @@ export default function PlaybookHandbookPage() {
     setSaving(true);
     setErrorMsg("");
     try {
-      await deletePlaybookRule(draftRule.clause_id, false);
+      await deletePlaybookRule(draftRule.clause_id, false, playbook?.revision);
       if (deleteDialogRef.current) {
         deleteDialogRef.current.returnValue = "";
         deleteDialogRef.current.close();
@@ -279,7 +285,7 @@ export default function PlaybookHandbookPage() {
       if (tplName.trim()) fd.append("name", tplName.trim());
       fd.append("our_role", playbook?.our_role || "vendor");
       fd.append("agreement_type", tplType.trim() || "B2B SaaS Agreement");
-      const created = await uploadTemplate(fd);
+      const created = await uploadTemplate(fd, playbook?.revision);
       setTplFile(null);
       setTplName("");
       setRefreshTick((t) => t + 1);
@@ -300,7 +306,7 @@ export default function PlaybookHandbookPage() {
       await deleteTemplate(templateId);
       setRefreshTick((t) => t + 1);
       await loadAll(selectedId);
-      setStatusMsg(`Removed template "${name}".`);
+      setStatusMsg(`Removed template "${name}" and deleted its stored file.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not remove template.");
     }

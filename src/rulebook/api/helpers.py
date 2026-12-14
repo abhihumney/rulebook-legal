@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import math
 import re
@@ -16,13 +18,9 @@ from typing import Any, Literal
 from fastapi import HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from rulebook.budget import budget_snapshot as ledger_budget_snapshot
 from rulebook.config import RulebookSettings
-from rulebook.drive.sync import (
-    get_effective_daily_budget,
-    get_today_budget_bonus,
-    get_today_spend,
-    parse_deal_value_from_filename,
-)
+from rulebook.drive.sync import parse_deal_value_from_filename
 from rulebook.models import (
     CompanyProfile,
     FallbackBand,
@@ -46,6 +44,7 @@ class AddBudgetRequest(BaseModel):
 
 class LockStateRequest(BaseModel):
     lock_state: Literal["draft", "approved", "locked"]
+    expected_revision: str | None = None
 
 
 class RuleUpdateRequest(BaseModel):
@@ -60,6 +59,7 @@ class RuleUpdateRequest(BaseModel):
     walk_away_red_lines: list[str] = Field(default_factory=list)
     surgical_exemplars: list[SurgicalExemplar] = Field(default_factory=list)
     force: bool = False
+    expected_revision: str | None = None
 
 
 class ApprovePRRequest(BaseModel):
@@ -100,6 +100,46 @@ class ProfileUpdateRequest(CompanyProfile):
 
 def _utc_now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _playbook_revision(playbook: Playbook) -> str:
+    """Content-derived Playbook revision used for optimistic concurrency."""
+    canonical = json.dumps(
+        playbook.model_dump(mode="json"),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32]
+
+
+def _normalize_revision(raw: str | None) -> str:
+    value = (raw or "").strip()
+    if value.startswith("W/"):
+        value = value[2:].strip()
+    return value.strip('"')
+
+
+def _check_playbook_revision(playbook: Playbook, *candidates: str | None) -> str:
+    """Return the current revision or raise 409 for any stale candidate.
+
+    Clients may send ``If-Match`` (quoted or bare) or an
+    ``expected_revision`` field. With no candidate the request stays
+    unconditional for backward-compatible API clients; the shipped web UI
+    always sends the revision it loaded.
+    """
+    current = _playbook_revision(playbook)
+    for raw in candidates:
+        supplied = _normalize_revision(raw)
+        if supplied and supplied != current:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "The Playbook changed since this edit was loaded. "
+                    "Reload the Playbook and reapply your changes."
+                ),
+            )
+    return current
 
 
 def _safe_filename(raw_name: str | None, default_name: str = "agreement.docx") -> str:
@@ -261,21 +301,8 @@ def _load_or_default_playbook(playbook_path: Path) -> Playbook:
 
 
 def _budget_snapshot(db: RulebookDB, settings: RulebookSettings) -> dict[str, Any]:
-    base_cap = float(settings.drive_max_spend_usd)
-    bonus = get_today_budget_bonus(db)
-    effective_cap = get_effective_daily_budget(db, base_cap)
-    today_spend = get_today_spend(db)
-    exceeded = effective_cap > 0 and today_spend >= effective_cap
-    remaining = max(0.0, round(effective_cap - today_spend, 6)) if effective_cap > 0 else None
-    return {
-        "today_spend_usd": round(today_spend, 6),
-        "base_daily_budget_usd": round(base_cap, 4),
-        "bonus_usd": round(bonus, 4),
-        "daily_budget_usd": round(effective_cap, 4),
-        "remaining_usd": remaining,
-        "exceeded": exceeded,
-        "unlimited": effective_cap <= 0,
-    }
+    """API snapshot of committed spend plus open atomic reservations."""
+    return ledger_budget_snapshot(db, float(settings.drive_max_spend_usd))
 
 
 def _risk_counts(manifest: ReviewManifest) -> dict[str, int]:
@@ -379,6 +406,37 @@ def _resolve_ready_path(manifest: ReviewManifest, db: RulebookDB, uploads_dir: P
             if cand.exists():
                 return cand
     return None
+
+
+def _unlink_contained_upload(raw_path: str, uploads_root: Path) -> bool:
+    """Delete one stored upload only when it resolves inside ``uploads_root``.
+
+    Returns True when a file was removed. Empty paths, missing files, and
+    paths that resolve outside the uploads directory (including symlink
+    escapes) are refused without touching the filesystem; the caller can
+    still remove the metadata row. ``Path.resolve`` follows symlinks before
+    the containment comparison so a link inside the root cannot delete an
+    outside target.
+    """
+    if not raw_path or not str(raw_path).strip():
+        return False
+    root = uploads_root.resolve()
+    candidate = Path(raw_path)
+    try:
+        resolved = candidate.resolve()
+    except OSError:
+        return False
+    if resolved == root or not resolved.is_relative_to(root):
+        logger.warning(
+            "refused to delete a stored upload outside the uploads root",
+            extra={"event": "upload_delete_refused_outside_root"},
+        )
+        return False
+    try:
+        resolved.unlink()
+        return True
+    except FileNotFoundError:
+        return False
 
 
 def _extract_precedent_links(

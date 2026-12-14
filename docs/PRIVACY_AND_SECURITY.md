@@ -69,6 +69,11 @@ controls that machine, its `.env` file, or its backups.
 - **Filename and suffix checks.** Uploads are restricted to the `.docx`
   suffix, filenames are sanitized before use, and the feedback path is
   checked to resolve inside the uploads folder.
+- **Contained removal.** Deleting an onboarding document or template
+  unlinks its stored file after resolving the path and checking that it
+  stays inside the uploads root (symlink escapes included), not just
+  its database row. The API response reports whether a file was
+  removed; review-run artifacts still need the manual purge below.
 - **Sanitizer.** The one-click sanitizer strips `[INTERNAL]` notes and the
   internal divider from comments and re-attributes AI edits before a
   document is sent to a customer. Run it, and still inspect the result.
@@ -122,11 +127,14 @@ controls that machine, its `.env` file, or its backups.
   `RULEBOOK_RATE_LIMIT_WINDOW_SECONDS` default 3600; 0 disables a
   category). Over-limit requests get HTTP 429 with a plain-English
   message and `Retry-After`; rejections log category and delay only.
-  `X-Forwarded-For` is not trusted, so clients behind the shipped
-  web proxy or a reverse proxy share one deployment-wide bucket.
+  Uvicorn proxy-header trust is disabled by the CLI server and the Next
+  proxy strips forwarding headers, so clients behind the shipped web
+  proxy or a reverse proxy share one deployment-wide bucket.
   This burst guard is separate from the daily spend budget
-  (`RULEBOOK_DRIVE_MAX_SPEND_USD`, HTTP 402 for reviews once exceeded)
-  and from Drive watch, a CLI loop with its own poll interval,
+  (`RULEBOOK_DRIVE_MAX_SPEND_USD`, HTTP 402 once the atomic
+  reservation ledger cannot fit the run, including onboarding AI
+  mining and LLM-backed PR consolidation; unknown model pricing fails
+  closed) and from Drive watch, a CLI loop with its own poll interval,
   per-cycle file cap, and spend cap.
 
 ## Known gaps
@@ -164,8 +172,10 @@ controls that machine, its `.env` file, or its backups.
   (WC-34) carry run/job/clause IDs, counts, and error types only, and
   contract text must never be written to them. Even so, treat log
   output as sensitive operational data and review it before sharing.
-- **Deletion is manual.** There is no single in-app purge for all local
-  data. Stop the backend, then delete the Playbook YAML, the SQLite file
+- **Deletion is still manual for review runs.** Per-document onboarding
+  and template removal now deletes the stored file, but there is no
+  single in-app purge for all local data. Stop the backend, then delete
+  the Playbook YAML, the SQLite file
   (plus any `-wal`/`-shm` sidecars), the uploads folder, and any Drive
   token and cache at the paths you configured. With Docker Compose,
   `docker compose down -v` removes the `rulebook_data` volume; back up

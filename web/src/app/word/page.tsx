@@ -1,5 +1,6 @@
 "use client";
 
+import DroppedEditsWarning from "@/components/DroppedEditsWarning";
 import { WordWorkbenchNode } from "@/components/word/WordWorkbenchNode";
 import { useWordTaskpane } from "@/components/word/useWordTaskpane";
 import { cleanDealTitle, humanizeRiskLevel, humanizeTopic } from "@/lib/format";
@@ -594,6 +595,8 @@ export default function WordTaskpanePage() {
       {/* STATE 3: Review Workbench */}
       {detail && (
         <section className="form-stack" aria-label="Proposed redlines">
+          <DroppedEditsWarning droppedEdits={detail.dropped_edits} />
+
           {/* Sticky Top Action Bar */}
           <div className="word-toolbar form-stack" style={{ gap: "0.55rem" }}>
             <div

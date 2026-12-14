@@ -15,6 +15,25 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
+### Security
+
+- Disabled Uvicorn proxy-header trust in `rulebook serve` and stripped
+  client-supplied forwarding headers in the Next.js API proxy, so a
+  spoofed `X-Forwarded-For` cannot reset the in-process rate-limit bucket
+  (verified through a real Uvicorn server).
+- Replaced the check-then-charge daily spend guard with an atomic SQLite
+  reservation/settlement ledger (`src/rulebook/budget.py`); onboarding AI
+  mining and LLM-backed PR consolidation share it, and unknown model
+  pricing now fails closed unless explicit per-million rates are configured.
+- Serialized every Playbook load-modify-save-index path with the API lock
+  plus a cross-process lock file, and added a Playbook revision/ETag check
+  so stale browser edits get HTTP 409 instead of overwriting a newer file.
+- Deleting an onboarding document or template now unlinks its stored file
+  inside the uploads root (after a resolution containment check).
+- `RULEBOOK_INVARIANT_POLICY=block` now retains the proposed target and
+  replacement wording plus rationale in the dropped-edit audit record and
+  shows a persistent dashboard and Word-taskpane warning.
+
 ### Added
 
 - Expanded public-MSA evaluation (WC-63 in progress): 20 additional SEC
@@ -30,8 +49,8 @@ version heading with the release date. See `docs/RELEASING.md`.
   usage accounting. Guarded by tests in `tests/test_llm_client.py`.
 - Internationalization readiness assessment (WC-48, assess only): the new
   `docs/internationalization.md` page inventories the hardcoded UI
-  strings under `web/src` per surface (18 non-test files, 9,689 lines;
-  242 JSX text runs and 345 multi-word copy literals by the documented
+  strings under `web/src` per surface (19 non-test files, 9,821 lines;
+  251 JSX text runs and 347 multi-word copy literals by the documented
   probe), records the English-only status (`lang="en"`, no i18n library,
   no message catalogs, Latin-only font subsets), and names `next-intl`
   as the later lightweight pick if localization becomes a goal. No i18n

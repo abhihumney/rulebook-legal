@@ -113,11 +113,13 @@ Known limitations that are not, by themselves, vulnerabilities:
   Expensive review and onboarding starts are limited per client
   address as seen by the API (`RULEBOOK_RATE_LIMIT_*`, HTTP 429 with
   `Retry-After` over the limit; 0 disables a category).
-  `X-Forwarded-For` is not trusted, so clients behind a proxy share
-  one bucket, and buckets reset on restart. This bounds bursts; it is
-  not authentication and not a spend control (the daily spend budget
-  and your provider key cap cover spend). Reports that a caller can
-  bypass these limits to run unbounded paid jobs are in scope.
+  Uvicorn proxy-header trust is disabled by the CLI server and the Next
+  proxy strips client forwarding headers, so clients behind a proxy
+  share one bucket, and buckets reset on restart. This bounds bursts;
+  it is not authentication and not a spend control (the atomic daily
+  spend reservations and your provider key cap cover spend). Reports
+  that a caller can bypass these limits to run unbounded paid jobs are
+  in scope.
 - **Invariant violations warn by default (WC-52).** Deterministic
   post-redline checks (inverted caps, protected-exception capping or
   removal, assignment contradictions, suspension mismatches,
