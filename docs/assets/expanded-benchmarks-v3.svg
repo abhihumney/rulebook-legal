@@ -1,0 +1,96 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='980' viewBox='0 0 1600 980' font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif">
+<rect width='1600' height='980' rx='18' fill='#0a0e14'/>
+<text x='48' y='58' font-size='17' letter-spacing='3' fill='#4f7cff' font-weight='700'>RULEBOOK · 20 PUBLIC SEC BENCHMARK AGREEMENTS</text>
+<text x='48' y='112' font-size='46' fill='#e6edf3' font-weight='800'>1,519 edits across 20 real MSAs — $0.18 per agreement</text>
+<text x='48' y='144' font-size='18' fill='#8b98a9'>Meta muse-ember-1.1 at max effort · pinned cold-start playbook · 12 December 2026</text>
+<rect x='48' y='172' width='288' height='104' rx='14' fill='#111827' stroke='#1f2937'/>
+<text x='70' y='222' font-size='38' fill='#22c55e' font-weight='800'>69%</text>
+<text x='70' y='254' font-size='14' letter-spacing='2' fill='#8b98a9' font-weight='700'>GOOD</text>
+<rect x='352' y='172' width='288' height='104' rx='14' fill='#111827' stroke='#1f2937'/>
+<text x='374' y='222' font-size='38' fill='#f59e0b' font-weight='800'>23%</text>
+<text x='374' y='254' font-size='14' letter-spacing='2' fill='#8b98a9' font-weight='700'>OKAY</text>
+<rect x='656' y='172' width='288' height='104' rx='14' fill='#111827' stroke='#1f2937'/>
+<text x='678' y='222' font-size='38' fill='#f97316' font-weight='800'>8%</text>
+<text x='678' y='254' font-size='14' letter-spacing='2' fill='#8b98a9' font-weight='700'>BAD</text>
+<rect x='960' y='172' width='288' height='104' rx='14' fill='#111827' stroke='#1f2937'/>
+<text x='982' y='222' font-size='38' fill='#e6edf3' font-weight='800'>929/930</text>
+<text x='982' y='254' font-size='14' letter-spacing='2' fill='#8b98a9' font-weight='700'>BATCHES</text>
+<rect x='1264' y='172' width='288' height='104' rx='14' fill='#111827' stroke='#1f2937'/>
+<text x='1286' y='222' font-size='38' fill='#4f7cff' font-weight='800'>$0.18</text>
+<text x='1286' y='254' font-size='14' letter-spacing='2' fill='#8b98a9' font-weight='700'>PER AGREEMENT*</text>
+<text x='48' y='340' font-size='21' fill='#e6edf3' font-weight='700'>Edit quality (simulated grading)</text>
+<rect x='48.0' y='380' width='360.1' height='92' fill='#22c55e'/>
+<text x='228.1' y='422' font-size='19' fill='white' font-weight='800' text-anchor='middle'>Good</text>
+<text x='228.1' y='448' font-size='17' fill='white' text-anchor='middle'>1,052</text>
+<rect x='408.1' y='380' width='119.5' height='92' fill='#f59e0b'/>
+<text x='467.9' y='422' font-size='19' fill='#0a0e14' font-weight='800' text-anchor='middle'>Okay</text>
+<text x='467.9' y='448' font-size='17' fill='#0a0e14' text-anchor='middle'>349</text>
+<rect x='527.6' y='380' width='40.1' height='92' fill='#f97316'/>
+<text x='547.6' y='434' font-size='15' fill='white' font-weight='700' text-anchor='middle'>8%</text>
+<rect x='48' y='380' width='520' height='92' rx='10' fill='none' stroke='#1f2937'/>
+<text x='48' y='506' font-size='16' fill='#8b98a9'>Bad 117 · Harmful 1 — every Bad edit is listed per document in EVALUATION_RESULTS.md</text>
+<text x='48' y='610' font-size='21' fill='#e6edf3' font-weight='700'>Document verdicts (simulated GC)</text>
+<circle cx='62' cy='634' r='9' fill='#4f7cff'/>
+<text x='86' y='640' font-size='19' fill='#e6edf3'>Send after fixes</text>
+<text x='568' y='640' font-size='19' fill='#e6edf3' font-weight='700' text-anchor='end'>15</text>
+<circle cx='62' cy='678' r='9' fill='#ef4444'/>
+<text x='86' y='684' font-size='19' fill='#e6edf3'>Rework (over-edited)</text>
+<text x='568' y='684' font-size='19' fill='#e6edf3' font-weight='700' text-anchor='end'>4</text>
+<circle cx='62' cy='722' r='9' fill='#22c55e'/>
+<text x='86' y='728' font-size='19' fill='#e6edf3'>Send after verification</text>
+<text x='568' y='728' font-size='19' fill='#e6edf3' font-weight='700' text-anchor='end'>1</text>
+<text x='48' y='778' font-size='16' fill='#8b98a9'>Send as-is: 0. Every document benefits from the fixes listed per agreement.</text>
+<text x='640' y='340' font-size='21' fill='#e6edf3' font-weight='700'>Quality vs cost per agreement</text>
+<text x='640' y='366' font-size='15' fill='#8b98a9'>Bubble size = document length · colour = simulated verdict</text>
+<rect x='720' y='400' width='343.7' height='125.7' fill='#22c55e' opacity='0.12'/>
+<text x='730' y='424' font-size='13' fill='#22c55e' font-weight='700'>BEST VALUE</text>
+<line x1='720' y1='777.1' x2='1540' y2='777.1' stroke='#1f2937' stroke-width='1'/>
+<text x='708' y='782.1' font-size='14' fill='#8b98a9' text-anchor='end'>70%</text>
+<line x1='720' y1='662.9' x2='1540' y2='662.9' stroke='#1f2937' stroke-width='1'/>
+<text x='708' y='667.9' font-size='14' fill='#8b98a9' text-anchor='end'>80%</text>
+<line x1='720' y1='548.6' x2='1540' y2='548.6' stroke='#1f2937' stroke-width='1'/>
+<text x='708' y='553.6' font-size='14' fill='#8b98a9' text-anchor='end'>90%</text>
+<line x1='720' y1='434.3' x2='1540' y2='434.3' stroke='#1f2937' stroke-width='1'/>
+<text x='708' y='439.3' font-size='14' fill='#8b98a9' text-anchor='end'>100%</text>
+<text x='789.8' y='828' font-size='14' fill='#8b98a9' text-anchor='middle'>$0.05</text>
+<text x='1006.7' y='828' font-size='14' fill='#8b98a9' text-anchor='middle'>$0.10</text>
+<text x='1223.5' y='828' font-size='14' fill='#8b98a9' text-anchor='middle'>$0.20</text>
+<text x='1440.4' y='828' font-size='14' fill='#8b98a9' text-anchor='middle'>$0.40</text>
+<text x='1130' y='858' font-size='15' fill='#8b98a9' text-anchor='middle'>Cost per agreement, USD (log scale, list pricing)</text>
+<text x='662' y='600' font-size='15' fill='#8b98a9' text-anchor='middle' transform='rotate(-90 662 600)'>Good-or-Okay edits, simulated grading</text>
+<polyline points='791.7,434.3' fill='none' stroke='#e6edf3' stroke-width='2' stroke-dasharray='2 7' stroke-linecap='round' opacity='0.75'/>
+<circle cx='819.5' cy='624.8' r='9.9' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='791.7' cy='434.3' r='8.6' fill='#22c55e' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1480.6' cy='467.9' r='27.3' fill='#ef4444' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='895.9' cy='577.1' r='11.4' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1281.6' cy='513.5' r='17.7' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='996.8' cy='541.4' r='15.1' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='926.3' cy='614.7' r='10.1' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1390.9' cy='536.6' r='23.8' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='972.5' cy='544.9' r='13.7' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1282.8' cy='478.7' r='22.5' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1286.9' cy='486.7' r='20.1' fill='#ef4444' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1038.7' cy='525.7' r='12.8' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1378.5' cy='571.9' r='17.6' fill='#ef4444' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1336.7' cy='536.7' r='21.1' fill='#ef4444' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1110.5' cy='531.6' r='16.5' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1164.6' cy='500.0' r='17.7' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1178.3' cy='536.6' r='17.2' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1137.9' cy='535.1' r='16.2' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='1152.0' cy='552.5' r='15.1' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<circle cx='912.8' cy='603.6' r='11.1' fill='#4f7cff' opacity='0.78' stroke='white' stroke-width='1.2'/>
+<text x='805.7' y='416.3' font-size='15' fill='#e6edf3' font-weight='700' text-anchor='start'>QAD/RxSight</text>
+<text x='909.9' y='599.1' font-size='15' fill='#e6edf3' font-weight='700' text-anchor='start'>CrowdEngine</text>
+<text x='1364.5' y='597.9' font-size='15' fill='#e6edf3' font-weight='700' text-anchor='end'>GlobalLogic</text>
+<text x='1466.6' y='447.9' font-size='15' fill='#e6edf3' font-weight='700' text-anchor='end'>Sabre/DXC</text>
+<text x='640' y='740' font-size='15' fill='#8b98a9'>QAD/RxSight dominates the frontier: cheapest document and the only 100% Good-or-Okay run.</text>
+<text x='640' y='766' font-size='15' fill='#8b98a9'>Bubble size = converted word count. Colour = simulated GC verdict (see legend).</text>
+<rect x='48' y='816' width='22' height='14' rx='3' fill='#4f7cff'/>
+<text x='82' y='830' font-size='16' fill='#e6edf3'>Send after fixes</text>
+<rect x='48' y='850' width='22' height='14' rx='3' fill='#ef4444'/>
+<text x='82' y='864' font-size='16' fill='#e6edf3'>Rework</text>
+<rect x='48' y='884' width='22' height='14' rx='3' fill='#22c55e'/>
+<text x='82' y='898' font-size='16' fill='#e6edf3'>Send after verification</text>
+<text x='48' y='948' font-size='14' fill='#8b98a9'>*List pricing ($0.07 input / $0.35 output per 1M tokens, cached input $0.002). Simulated grading is single-agent, not lawyer grading.</text>
+<text x='48' y='922' font-size='14' fill='#8b98a9'>Full per-document tables, defect patterns, and method: docs/EVALUATION_RESULTS.md · Corpus: public SEC EDGAR exhibits converted to .docx.</text>
+</svg>
