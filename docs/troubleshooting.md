@@ -27,7 +27,7 @@ Full steps: [Word add-in](word-addin.md) and
 | :--- | :--- |
 | Auth prompts fail or loop | Match `RULEBOOK_DRIVE_AUTH_MODE` to the credentials you supplied: OAuth client secrets file for the interactive flow, service account file for unattended runs. The token cache (`runs/drive_token.json` by default) must be writable; delete a corrupt token file and re-run `rulebook drive init` to redo the flow. |
 | Root folder has no watched folders | Run `rulebook drive init --root-folder-id <id>` once; it discovers or creates `/templates`, `/precedents`, `/inbox`, `/for-legal-review`, `/ready-to-send`, and `/reviewed-by-legal`. |
-| Watch spends nothing and syncs nothing | Check the daily cap first: `RULEBOOK_DRIVE_MAX_SPEND_USD` (default 5.0) persists in SQLite, and cycles past the cap stop spending. Then check `--max-files-per-cycle` and run one manual `rulebook drive sync` with `rulebook drive status` before and after. |
+| Watch spends nothing and syncs nothing | Check `--max-files-per-cycle`, the `--auto-mine` / `--auto-review` switches, and whether the Drive files actually changed; run one manual `rulebook drive sync` with `rulebook drive status` before and after. There is no in-app daily spend cap to clear. |
 | Service account cannot see the folders | Share the Drive root folder with the service account address. A service account is a user with no inbox; unshared folders look empty rather than forbidden. |
 
 More in [Google Drive sync](google-drive.md).
@@ -41,7 +41,7 @@ provider credits. The brakes that exist today:
 | :--- | :--- |
 | Estimate first | `POST /api/reviews/estimate` in the dashboard, or read the provider and model in the SEC script's live-mode gate before approving spend |
 | Shrink the run | `rulebook review --max-clauses 6` for a spot-check (typically a cent or two when a maintainer looks at the estimate first) |
-| Daily budget | The shared daily spend budget (`POST /api/budget/add` tops it up) and the Drive `--max-spend-usd` daily cap stop runaway loops |
+| Provider key spend limit | Set a spend limit on the provider key itself. Rulebook has no in-app daily spend cap or budget ledger. |
 | Rate limit | Review and onboarding starts are limited per client address (`RULEBOOK_RATE_LIMIT_*`, WC-35); HTTP 429 with `Retry-After` means wait, or raise the limit on a team deployment behind a proxy where clients share one bucket |
 | Mock path for iteration | `uv run pytest -q` and `uv run python scripts/eval_sec_msas.py --mock` spend `$0` |
 
@@ -56,6 +56,6 @@ by re-running it at full size.
 | Symptom | Check |
 | :--- | :--- |
 | Upload returns HTTP 413 | Per-file cap `RULEBOOK_MAX_UPLOAD_BYTES` (default 25 MB) or the multi-file cap `RULEBOOK_MAX_UPLOAD_FILES` (default 50). The error names the file and the limit. A `.docx` package over the zip guards (100 MiB uncompressed or 1000 entries) is also rejected before parsing. |
-| Start returns HTTP 429 | Too many review or onboarding starts from this client in the window (`RULEBOOK_RATE_LIMIT_*`, WC-35). Wait for the `Retry-After` delay, then retry; this is separate from the daily spend budget (HTTP 402). Behind a proxy all clients share one bucket, so raise the limits on team deployments. |
+| Start returns HTTP 429 | Too many review or onboarding starts from this client in the window (`RULEBOOK_RATE_LIMIT_*`, WC-35). Wait for the `Retry-After` delay, then retry; this is a burst guard, separate from provider-side spend limits. Behind a proxy all clients share one bucket, so raise the limits on team deployments. |
 | Opening `/` lands on `/onboarding` | That is the designed empty-database redirect. Use **Skip** if you only want to browse with no playbook yet, or complete onboarding to seed one. |
 | Upload is not a `.docx` | Only the `.docx` suffix is accepted, by design. Rename is not enough: an older `.doc` must be converted in Word first. |

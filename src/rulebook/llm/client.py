@@ -93,7 +93,7 @@ def merge_usage(primary: LLMUsage, secondary: LLMUsage | None) -> LLMUsage:
     cost_source: Literal["provider_reported", "estimated_table", "unknown"]
     if "unknown" in (primary.cost_source, secondary.cost_source):
         # Never let an unpriced triage/primary call hide behind the other
-        # model's table estimate; the budget ledger needs to see "unknown".
+        # model's table estimate.
         cost_source = "unknown"
     else:
         cost_source = (

@@ -169,7 +169,6 @@ def test_migration_adr_matches_the_store_implementation() -> None:
         "schema_migrations",
         "PRAGMA user_version",
         "_migrate_to_v1",
-        "_migrate_to_v2",
         "_add_column_if_missing",
         "def schema_version",
     ):

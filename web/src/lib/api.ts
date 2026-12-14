@@ -1,5 +1,4 @@
 import type {
-  BudgetSnapshot,
   CompanyProfile,
   OnboardingCompleteResponse,
   OnboardingJobStatus,
@@ -53,16 +52,6 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function fetchOverview(): Promise<OverviewResponse> {
   return requestJson<OverviewResponse>("/api/overview");
-}
-
-export function addDailyBudget(
-  addUsd: number,
-): Promise<{ added_usd: number; budget: BudgetSnapshot }> {
-  return requestJson("/api/budget/add", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ add_usd: addUsd }),
-  });
 }
 
 export function fetchReviews(): Promise<ReviewSummary[]> {

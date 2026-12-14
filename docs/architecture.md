@@ -128,9 +128,8 @@ ceiling until the tracked changes land.
   the same host; other hosts still need one writer. Rule edits also
   carry a Playbook revision (`revision` and `ETag`, sent back as
   `If-Match`): a stale browser save returns HTTP 409 instead of
-  overwriting a newer Playbook. The daily LLM budget uses an atomic
-  SQLite reservation ledger (`src/rulebook/budget.py`), so concurrent
-  review jobs cannot all pass the same cap.
+  overwriting a newer Playbook. There is no in-app daily spend cap; set
+  a spend limit on your provider key.
 
 Related deployment items: API authentication is an optional shared
 key (WC-33) that the shipped web stack injects server-side for
@@ -138,8 +137,8 @@ dashboard, Word, and download requests (WC-53, off unless set on
 both the API and the web server), a liveness-only `/healthz`
 endpoint and structured JSON logging (WC-34), and in-process rate
 limiting on expensive review and onboarding starts (WC-35, per
-client address as seen by the API, separate from the upload caps
-and the daily spend budget). With a key set, the API can run behind
+client address as seen by the API, separate from the upload caps;
+there is no in-app daily spend cap). With a key set, the API can run behind
 it on a private network; keep the API on `127.0.0.1` or a private
 network, or behind an authenticated HTTPS reverse proxy, as
 described in [Deployment](deployment.md).

@@ -131,7 +131,7 @@ def playbook_write_lock(path: str | Path) -> PlaybookWriteLock:
     return lock
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 1
 """Current SQLite schema version written by this build (WC-44, ADR-0009)."""
 
 SchemaMigration = Callable[[sqlite3.Connection], None]
@@ -300,39 +300,11 @@ def _migrate_to_v1(conn: sqlite3.Connection) -> None:
     _add_column_if_missing(conn, "precedents", "summary", "TEXT DEFAULT ''")
 
 
-def _migrate_to_v2(conn: sqlite3.Connection) -> None:
-    """Atomic daily-budget reservations (review #2).
-
-    The committed spend stays in ``drive_sync_meta`` (``spend_usd:<day>``)
-    for compatibility; this table records in-flight reservations so the
-    cap check and the hold are one immediate transaction.
-    """
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS budget_reservations (
-            reservation_id TEXT PRIMARY KEY,
-            day TEXT NOT NULL,
-            kind TEXT NOT NULL DEFAULT '',
-            amount_usd REAL NOT NULL,
-            settled_usd REAL,
-            status TEXT NOT NULL DEFAULT 'reserved',
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL
-        )
-        """
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS budget_reservations_day_status "
-        "ON budget_reservations(day, status)"
-    )
-
-
 # Append-only registry (ADR-0009): never edit a migration after it ships;
 # add the next version, bump SCHEMA_VERSION, and test it against an
 # old-version fixture.
 _MIGRATIONS: tuple[tuple[int, str, SchemaMigration], ...] = (
     (1, "baseline schema, versioned", _migrate_to_v1),
-    (2, "atomic daily budget reservations", _migrate_to_v2),
 )
 
 

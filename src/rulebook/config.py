@@ -161,23 +161,6 @@ class RulebookSettings(BaseSettings):
         default=5,
         validation_alias="RULEBOOK_DRIVE_MAX_FILES_PER_CYCLE",
     )
-    drive_max_spend_usd: float = Field(
-        default=5.0,
-        validation_alias="RULEBOOK_DRIVE_MAX_SPEND_USD",
-    )
-    # Explicit per-million-token pricing for models absent from the built-in
-    # pricing table. Both rates must be configured; otherwise the API fails
-    # closed rather than treating unknown model spend as free.
-    unknown_model_input_cost_per_1m_usd: float | None = Field(
-        default=None,
-        ge=0.0,
-        validation_alias="RULEBOOK_UNKNOWN_MODEL_INPUT_COST_PER_1M_USD",
-    )
-    unknown_model_output_cost_per_1m_usd: float | None = Field(
-        default=None,
-        ge=0.0,
-        validation_alias="RULEBOOK_UNKNOWN_MODEL_OUTPUT_COST_PER_1M_USD",
-    )
 
     # Upload limits for the web API (WC-16): per-file size cap enforced while
     # streaming reads, and a per-request file count cap for multi-file
@@ -212,10 +195,9 @@ class RulebookSettings(BaseSettings):
     # sliding window per client address as seen by the API, applied to
     # review starts (async and sync) and to onboarding starts that stage
     # files. A limit of 0 disables that category. These are burst and
-    # runaway-loop guards; the daily spend budget
-    # (RULEBOOK_DRIVE_MAX_SPEND_USD, topped up via /api/budget/add) is the
-    # separate spend guard. State is per-process, matching the
-    # single-instance design.
+    # runaway-loop guards; there is no in-app daily spend cap, so put a
+    # spend limit on the provider key itself. State is per-process, matching
+    # the single-instance design.
     rate_limit_window_seconds: int = Field(
         default=3600,
         validation_alias="RULEBOOK_RATE_LIMIT_WINDOW_SECONDS",

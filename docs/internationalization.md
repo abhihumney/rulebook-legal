@@ -27,7 +27,7 @@ configured model, and they were not counted as UI strings below.
 ## Inventory (2026-12-12)
 
 Scope: every non-test `.ts` and `.tsx` file under `web/src` (19 files,
-9,821 lines). Test files (`*.test.ts`, `web/e2e/`) are excluded because
+9,667 lines). Test files (`*.test.ts`, `web/e2e/`) are excluded because
 they are not shipped UI. The probe in
 `tests/test_i18n_readiness.py` recomputes these counts, so a change that
 adds or removes UI copy must update this table in the same pull request.
@@ -54,14 +54,14 @@ The three count columns are a sizing probe, not a translation catalog:
 
 | Surface | Files | Lines | JSX text runs | Multi-word copy literals | Accessible-name attributes |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Dashboard (`web/src/app/page.tsx`) | 1 | 1,136 | 50 | 52 | 8 |
+| Dashboard (`web/src/app/page.tsx`) | 1 | 1,078 | 48 | 50 | 8 |
 | Onboarding (`web/src/app/onboarding/page.tsx`) | 1 | 1,310 | 54 | 58 | 5 |
 | Playbook (`web/src/app/playbook/page.tsx`) | 1 | 944 | 38 | 36 | 8 |
 | Updates (`web/src/app/prs/page.tsx`) | 1 | 1,098 | 40 | 52 | 3 |
-| Word taskpane (`web/src/app/word/`, `web/src/components/word/`, `web/src/lib/wordBridge.ts`, `wordDiff.ts`, `wordWorkbench.ts`) | 7 | 3,968 | 51 | 94 | 14 |
-| Shared shell and lib (`web/src/app/layout.tsx`, `web/src/components/AppShell.tsx`, `web/src/components/DroppedEditsWarning.tsx`, `web/src/lib/api.ts`, `apiProxy.ts`, `format.ts`, `types.ts`) | 7 | 1,335 | 18 | 55 | 1 |
+| Word taskpane (`web/src/app/word/`, `web/src/components/word/`, `web/src/lib/wordBridge.ts`, `wordDiff.ts`, `wordWorkbench.ts`) | 7 | 3,947 | 51 | 94 | 14 |
+| Shared shell and lib (`web/src/app/layout.tsx`, `web/src/components/AppShell.tsx`, `web/src/components/DroppedEditsWarning.tsx`, `web/src/lib/api.ts`, `apiProxy.ts`, `format.ts`, `types.ts`) | 7 | 1,260 | 16 | 52 | 1 |
 | API proxy route (`web/src/app/api/[...path]/route.ts`, server-side, no UI copy) | 1 | 30 | 0 | 0 | 0 |
-| Total | 19 | 9,821 | 251 | 347 | 39 |
+| Total | 19 | 9,667 | 247 | 342 | 39 |
 
 Where copy concentrates:
 

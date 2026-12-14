@@ -140,15 +140,12 @@ def test_fresh_database_is_stamped_at_current_schema_version(tmp_path: Path) -> 
     db_path = tmp_path / "fresh.db"
     db = RulebookDB(db_path)
     try:
-        assert SCHEMA_VERSION == 2
+        assert SCHEMA_VERSION == 1
         assert db.schema_version == SCHEMA_VERSION
         rows = db.conn.execute(
             "SELECT version, description, applied_at FROM schema_migrations ORDER BY version"
         ).fetchall()
-        assert [(int(r[0]), r[1]) for r in rows] == [
-            (1, "baseline schema, versioned"),
-            (2, "atomic daily budget reservations"),
-        ]
+        assert [(int(r[0]), r[1]) for r in rows] == [(1, "baseline schema, versioned")]
         assert str(rows[0][2]).endswith("Z")
         for table in (
             *LEGACY_TABLES,
@@ -157,7 +154,6 @@ def test_fresh_database_is_stamped_at_current_schema_version(tmp_path: Path) -> 
             "drive_sync_meta",
             "company_profile",
             "onboarding_docs",
-            "budget_reservations",
             "precedents_fts",
             "schema_migrations",
         ):
@@ -180,7 +176,7 @@ def test_reopening_a_migrated_database_is_idempotent(tmp_path: Path) -> None:
     try:
         assert reopened.schema_version == SCHEMA_VERSION
         rows = reopened.conn.execute("SELECT version FROM schema_migrations").fetchall()
-        assert [int(r[0]) for r in rows] == [1, 2]
+        assert [int(r[0]) for r in rows] == [1]
         pr = reopened.get_pr("pr-synthetic-1")
         assert pr is not None
         assert pr.summary == "Synthetic migrated PR."
@@ -286,10 +282,7 @@ def test_failed_migration_rolls_back_without_stamping(tmp_path: Path, monkeypatc
     monkeypatch.setattr(
         store_module,
         "_MIGRATIONS",
-        (
-            (1, "synthetic failing migration", _failing_migration),
-            (2, "synthetic second migration", _failing_migration),
-        ),
+        ((1, "synthetic failing migration", _failing_migration),),
     )
     db_path = tmp_path / "failing.db"
     with pytest.raises(RuntimeError, match="synthetic migration failure"):

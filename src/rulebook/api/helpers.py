@@ -18,8 +18,6 @@ from typing import Any, Literal
 from fastapi import HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
-from rulebook.budget import budget_snapshot as ledger_budget_snapshot
-from rulebook.config import RulebookSettings
 from rulebook.drive.sync import parse_deal_value_from_filename
 from rulebook.models import (
     CompanyProfile,
@@ -36,10 +34,6 @@ from rulebook.review.redline_agent import (
 _URL_RE = re.compile(r"https?://[^\s<>)\]]+")
 
 logger = logging.getLogger(__name__)
-
-
-class AddBudgetRequest(BaseModel):
-    add_usd: float = Field(..., gt=0.0, le=500.0)
 
 
 class LockStateRequest(BaseModel):
@@ -298,11 +292,6 @@ def _load_or_default_playbook(playbook_path: Path) -> Playbook:
         updated_at=_utc_now(),
         rules=[],
     )
-
-
-def _budget_snapshot(db: RulebookDB, settings: RulebookSettings) -> dict[str, Any]:
-    """API snapshot of committed spend plus open atomic reservations."""
-    return ledger_budget_snapshot(db, float(settings.drive_max_spend_usd))
 
 
 def _risk_counts(manifest: ReviewManifest) -> dict[str, int]:

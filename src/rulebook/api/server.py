@@ -111,8 +111,8 @@ def create_app(
     # limiter both onboarding entry points, because the route groups
     # share this context. Cheap reads, /healthz, and the Drive watch
     # loop are not limited here. These limiters bound request bursts;
-    # the daily spend budget checked before review work starts remains
-    # the spend guard.
+    # there is no in-app daily spend cap, so set a spend limit on your
+    # provider key.
     ctx = ApiContext(
         pb_path=pb_path,
         sqlite_path=sqlite_path,

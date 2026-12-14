@@ -6,8 +6,6 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import AppShell from "@/components/AppShell";
 import DroppedEditsWarning from "@/components/DroppedEditsWarning";
 import {
-  ApiError,
-  addDailyBudget,
   estimateReview,
   fetchOverview,
   fetchReviewDetail,
@@ -168,13 +166,12 @@ export default function ContractsWorkspacePage() {
     }
   };
 
-  const buildFormData = (overrideBudget = false): FormData => {
+  const buildFormData = (): FormData => {
     const fd = new FormData();
     if (selectedFile) fd.append("file", selectedFile);
     if (effectiveDealValueString) fd.append("deal_value", effectiveDealValueString);
     fd.append("paper_type", paperType);
     if (quickPreviewOnly) fd.append("max_clauses", "6");
-    if (overrideBudget) fd.append("override_budget", "true");
     return fd;
   };
 
@@ -188,7 +185,7 @@ export default function ContractsWorkspacePage() {
     }
     setEstimating(true);
     try {
-      const est = await estimateReview(buildFormData(false));
+      const est = await estimateReview(buildFormData());
       setEstimate(est);
       confirmDialogRef.current?.showModal();
     } catch (err) {
@@ -205,12 +202,12 @@ export default function ContractsWorkspacePage() {
     }
   };
 
-  const handleConfirmRun = async (overrideBudget = false) => {
+  const handleConfirmRun = async () => {
     if (!selectedFile) return;
     setSubmittingReview(true);
     setErrorMsg("");
     try {
-      const job = await startReviewJob(buildFormData(overrideBudget));
+      const job = await startReviewJob(buildFormData());
       closeConfirmDialog();
       setSelectedFile(null);
       setDealPreset("standard");
@@ -220,14 +217,8 @@ export default function ContractsWorkspacePage() {
       setActiveJob(job);
       setMode("new");
     } catch (err) {
-      if (err instanceof ApiError && err.status === 402) {
-        const est = await estimateReview(buildFormData(false));
-        setEstimate(est);
-        setErrorMsg(err.message);
-      } else {
-        closeConfirmDialog();
-        setErrorMsg(err instanceof Error ? err.message : "Contract review failed to start.");
-      }
+      closeConfirmDialog();
+      setErrorMsg(err instanceof Error ? err.message : "Contract review failed to start.");
     } finally {
       setSubmittingReview(false);
     }
@@ -282,19 +273,6 @@ export default function ContractsWorkspacePage() {
     };
   }, [activeJobId, activeJobStatus, loadData]);
 
-  const handleAddBudgetInDialog = async () => {
-    setSubmittingReview(true);
-    try {
-      const res = await addDailyBudget(10);
-      setEstimate((prev) => (prev ? { ...prev, budget: res.budget } : prev));
-      setRefreshTick((t) => t + 1);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not add daily budget.");
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
-
   const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedDetail || !feedbackFile) {
@@ -339,12 +317,7 @@ export default function ContractsWorkspacePage() {
   }, [selectedDetail, riskFilter]);
 
   return (
-    <AppShell
-      refreshTrigger={refreshTick}
-      onBudgetChanged={() => {
-        void loadData(selectedDetail?.run_id, mode === "new");
-      }}
-    >
+    <AppShell refreshTrigger={refreshTick}>
       {errorMsg && (
         <div className="banner banner-danger" role="alert">
           <span>{errorMsg}</span>
@@ -1078,16 +1051,6 @@ export default function ContractsWorkspacePage() {
                 : "."}
             </p>
 
-            {estimate.budget.exceeded && (
-              <div className="banner banner-warning">
-                <div>
-                  <strong>Daily budget reached</strong> ($
-                  {estimate.budget.today_spend_usd.toFixed(2)} of $
-                  {estimate.budget.daily_budget_usd.toFixed(2)} used today).
-                </div>
-              </div>
-            )}
-
             <div className="btn-row" style={{ justifyContent: "flex-end" }}>
               <button
                 type="button"
@@ -1098,35 +1061,14 @@ export default function ContractsWorkspacePage() {
               >
                 Cancel
               </button>
-              {estimate.budget.exceeded ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-warning"
-                    disabled={submittingReview}
-                    onClick={() => void handleAddBudgetInDialog()}
-                  >
-                    + Add $10 Today
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={submittingReview}
-                    onClick={() => void handleConfirmRun(true)}
-                  >
-                    {submittingReview ? "Reviewing…" : "Review This File Anyway"}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={submittingReview}
-                  onClick={() => void handleConfirmRun(false)}
-                >
-                  {submittingReview ? "Reviewing…" : "Start Review"}
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={submittingReview}
+                onClick={() => void handleConfirmRun()}
+              >
+                {submittingReview ? "Reviewing…" : "Start Review"}
+              </button>
             </div>
           </div>
         )}

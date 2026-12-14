@@ -39,11 +39,8 @@ do.
 > disables that category. Over-limit requests return HTTP 429 with a
 > plain-English message the web UI shows, plus a `Retry-After`
 > header. Uvicorn proxy-header trust is disabled and the Next proxy
-> strips forwarding headers. The rate limit is separate from the
-> atomic daily spend reservation ledger: review starts, onboarding AI
-> mining, and LLM-backed PR consolidation return HTTP 402 when the
-> reservation cannot fit (unknown model pricing also fails closed; see
-> [Deployment](deployment.md)).
+> strips forwarding headers. There is no in-app daily spend cap; set a
+> spend limit on your provider key (see [Deployment](deployment.md)).
 
 ## Health
 
@@ -51,12 +48,11 @@ do.
 | :--- | :--- |
 | `GET /healthz` | Liveness only (WC-34): `{"status": "ok", "version": ...}` with no Playbook, database, or disk access. The Compose healthcheck polls it. Exempt from the API key because it exposes no data |
 
-## Overview and budget
+## Overview
 
 | Method and path | Purpose |
 | :--- | :--- |
-| `GET /api/overview` | Dashboard overview: playbook, company profile, counts, budget state |
-| `POST /api/budget/add` | Add to the shared daily spend budget |
+| `GET /api/overview` | Dashboard overview: playbook, company profile, and counts |
 
 ## Reviews
 
@@ -129,5 +125,4 @@ do.
 - Rate-limit rejections (HTTP 429, WC-35) log the category and retry
   delay only, never a client address or payload. Rejections do not
   consume quota, and quota is only consumed once a request has
-  passed validation (and, for reviews, the daily budget check) and
-  expensive work is about to start.
+  passed validation and expensive work is about to start.

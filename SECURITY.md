@@ -116,10 +116,10 @@ Known limitations that are not, by themselves, vulnerabilities:
   Uvicorn proxy-header trust is disabled by the CLI server and the Next
   proxy strips client forwarding headers, so clients behind a proxy
   share one bucket, and buckets reset on restart. This bounds bursts;
-  it is not authentication and not a spend control (the atomic daily
-  spend reservations and your provider key cap cover spend). Reports
-  that a caller can bypass these limits to run unbounded paid jobs are
-  in scope.
+  it is not authentication and not a spend control. There is no in-app
+  daily spend cap; set a spend limit on your provider key. Reports that
+  a caller can bypass these limits to run unbounded paid jobs are in
+  scope.
 - **Invariant violations warn by default (WC-52).** Deterministic
   post-redline checks (inverted caps, protected-exception capping or
   removal, assignment contradictions, suspension mismatches,

@@ -10,7 +10,6 @@ from fastapi import (
     HTTPException,
     Query,
 )
-from fastapi.responses import JSONResponse
 
 from rulebook.api.context import ApiContext
 from rulebook.api.helpers import (
@@ -19,18 +18,8 @@ from rulebook.api.helpers import (
     DismissPRRequest,
     OptionalLiteral,
     RevertPRRequest,
-    _budget_snapshot,
     _load_or_default_playbook,
 )
-from rulebook.budget import (
-    estimate_cost_with_settings,
-    model_pricing_known,
-    release_reservation,
-    reserve_budget,
-    settle_reservation,
-    usage_cost_usd,
-)
-from rulebook.llm.client import usage_delta
 from rulebook.playbook.pr_engine import (
     LockedRuleError,
     apply_playbook_pr,
@@ -77,101 +66,21 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
         return [p.model_dump(mode="json") for p in prs]
 
     @router.post("/api/prs/consolidate")
-    def post_consolidate_prs(payload: ConsolidatePRsRequest | None = None) -> Any:
+    def post_consolidate_prs(payload: ConsolidatePRsRequest | None = None) -> dict[str, Any]:
         use_llm = bool(payload and payload.use_llm)
-        reservation_id: str | None = None
-        llm = None
-        if use_llm:
-            if not model_pricing_known(ctx.cfg.provider, ctx.cfg.model, ctx.cfg):
-                return JSONResponse(
-                    status_code=402,
-                    content={
-                        "detail": (
-                            "Cannot enforce the daily budget for LLM PR consolidation: pricing "
-                            f"is unknown for model '{ctx.cfg.model}'. Configure "
-                            "RULEBOOK_UNKNOWN_MODEL_INPUT_COST_PER_1M_USD and "
-                            "RULEBOOK_UNKNOWN_MODEL_OUTPUT_COST_PER_1M_USD (or choose a priced model)."
-                        ),
-                        "pricing_unknown": True,
-                    },
+        llm = ctx.make_llm() if use_llm else None
+        with ctx.open_db() as db:
+            with ctx.playbook_write():
+                playbook = _load_or_default_playbook(ctx.pb_path)
+                res = consolidate_prs(
+                    db,
+                    playbook,
+                    playbook_path=ctx.pb_path if ctx.pb_path.exists() else None,
+                    auto_accept_threshold=ctx.cfg.pr_auto_accept_threshold,
+                    llm_client=llm,
                 )
-            with ctx.open_db() as db:
-                pending_count = len(db.list_prs(status="pending"))
-            if pending_count > 0:
-                estimate, source = estimate_cost_with_settings(
-                    ctx.cfg.provider,
-                    ctx.cfg.model,
-                    max(1, pending_count) * 3400,
-                    max(1, pending_count) * 1200,
-                    ctx.cfg,
-                )
-                if source == "unknown":
-                    return JSONResponse(
-                        status_code=402,
-                        content={
-                            "detail": (
-                                "Cannot enforce the daily budget for LLM PR consolidation: "
-                                f"pricing is unknown for model '{ctx.cfg.model}'."
-                            ),
-                            "pricing_unknown": True,
-                        },
-                    )
-                with ctx.open_db() as db:
-                    reservation_id = reserve_budget(
-                        db,
-                        estimate_usd=estimate,
-                        base_cap=ctx.cfg.drive_max_spend_usd,
-                        kind="pr_consolidation",
-                    )
-                    if reservation_id is None:
-                        budget = _budget_snapshot(db, ctx.cfg)
-                        return JSONResponse(
-                            status_code=402,
-                            content={
-                                "detail": (
-                                    "Daily budget reached before LLM PR consolidation "
-                                    f"(${budget['today_spend_usd']:.4f} / "
-                                    f"${budget['daily_budget_usd']:.2f}). Add daily budget "
-                                    "or consolidate without the LLM tie-breaker."
-                                ),
-                                "budget_exceeded": True,
-                                "budget": budget,
-                            },
-                        )
-            try:
-                llm = ctx.make_llm()
-            except Exception as exc:
-                if reservation_id is not None:
-                    with ctx.open_db() as db:
-                        release_reservation(db, reservation_id)
-                raise HTTPException(
-                    status_code=400, detail=f"LLM client configuration error: {exc}"
-                ) from exc
-
-        try:
-            with ctx.open_db() as db:
-                get_usage = getattr(llm, "get_usage", None)
-                usage_before = get_usage() if callable(get_usage) else None
-                with ctx.playbook_write():
-                    playbook = _load_or_default_playbook(ctx.pb_path)
-                    res = consolidate_prs(
-                        db,
-                        playbook,
-                        playbook_path=ctx.pb_path if ctx.pb_path.exists() else None,
-                        auto_accept_threshold=ctx.cfg.pr_auto_accept_threshold,
-                        llm_client=llm,
-                    )
-                if reservation_id is not None:
-                    usage_after = get_usage() if callable(get_usage) else None
-                    delta = usage_delta(usage_before, usage_after)
-                    settle_reservation(db, reservation_id, usage_cost_usd(delta, ctx.cfg))
-                db.set_sync_meta("prs_semantic_migrated_v1", "1")
-            return res
-        except Exception:
-            if reservation_id is not None:
-                with ctx.open_db() as db:
-                    release_reservation(db, reservation_id)
-            raise
+            db.set_sync_meta("prs_semantic_migrated_v1", "1")
+        return res
 
     @router.post("/api/prs/{pr_id}/approve")
     def approve_pr(pr_id: str, payload: ApprovePRRequest) -> dict[str, Any]:

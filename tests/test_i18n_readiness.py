@@ -121,9 +121,9 @@ def test_inventory_counts_match_the_published_table() -> None:
     assert inventory == {
         "dashboard": {
             "files": 1,
-            "lines": 1136,
-            "jsx_text": 50,
-            "copy_literals": 52,
+            "lines": 1078,
+            "jsx_text": 48,
+            "copy_literals": 50,
             "attributes": 8,
         },
         "onboarding": {
@@ -149,16 +149,16 @@ def test_inventory_counts_match_the_published_table() -> None:
         },
         "word_taskpane": {
             "files": 7,
-            "lines": 3968,
+            "lines": 3947,
             "jsx_text": 51,
             "copy_literals": 94,
             "attributes": 14,
         },
         "shared_shell_lib": {
             "files": 7,
-            "lines": 1335,
-            "jsx_text": 18,
-            "copy_literals": 55,
+            "lines": 1260,
+            "jsx_text": 16,
+            "copy_literals": 52,
             "attributes": 1,
         },
         "api_route_handler": {
@@ -171,19 +171,19 @@ def test_inventory_counts_match_the_published_table() -> None:
     }
     assert totals == {
         "files": 19,
-        "lines": 9821,
-        "jsx_text": 251,
-        "copy_literals": 347,
+        "lines": 9667,
+        "jsx_text": 247,
+        "copy_literals": 342,
         "attributes": 39,
     }
     # The published table carries the recomputed numbers, not stale ones.
     page = _read("docs/internationalization.md")
     for row in (
-        "| Dashboard (`web/src/app/page.tsx`) | 1 | 1,136 | 50 | 52 | 8 |",
+        "| Dashboard (`web/src/app/page.tsx`) | 1 | 1,078 | 48 | 50 | 8 |",
         "| Onboarding (`web/src/app/onboarding/page.tsx`) | 1 | 1,310 | 54 | 58 | 5 |",
         "| Playbook (`web/src/app/playbook/page.tsx`) | 1 | 944 | 38 | 36 | 8 |",
         "| Updates (`web/src/app/prs/page.tsx`) | 1 | 1,098 | 40 | 52 | 3 |",
-        "| Total | 19 | 9,821 | 251 | 347 | 39 |",
+        "| Total | 19 | 9,667 | 247 | 342 | 39 |",
     ):
         assert row in page, row
 

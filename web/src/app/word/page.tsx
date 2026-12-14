@@ -15,7 +15,6 @@ export default function WordTaskpanePage() {
     appliedTotalCount,
     applyRecordList,
     applySpecificEntries,
-    budgetExceededPrompt,
     bulkStatus,
     busyKey,
     cachedPct,
@@ -74,7 +73,6 @@ export default function WordTaskpanePage() {
     statusMsg,
     strippingComments,
     visibleRecords,
-    setBudgetExceededPrompt,
     setCustomDealValue,
     setCustomDrafts,
     setDismissedKeys,
@@ -124,21 +122,11 @@ export default function WordTaskpanePage() {
           style={{ padding: "0.6rem 0.75rem", fontSize: "0.82rem" }}
         >
           <span>{errorMsg}</span>
-          {budgetExceededPrompt && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => void handleStartReview(true)}
-            >
-              Override Budget &amp; Start
-            </button>
-          )}
           <button
             type="button"
             className="btn btn-sm"
             onClick={() => {
               setErrorMsg("");
-              setBudgetExceededPrompt(false);
             }}
           >
             Dismiss
@@ -290,7 +278,7 @@ export default function WordTaskpanePage() {
             type="button"
             className="btn btn-primary"
             disabled={starting || estimating || !hostInfo.isWordHost}
-            onClick={() => void handleStartReview(false)}
+            onClick={() => void handleStartReview()}
           >
             {starting
               ? "Starting Review…"

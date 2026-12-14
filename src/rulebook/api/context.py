@@ -108,8 +108,8 @@ class ApiContext:
                 f"Too many {label} requests. Please wait about "
                 f"{_format_wait(retry_after)} before trying again. "
                 f"The limit is {limit} {label} request(s) per {window_label} "
-                "from each client. This limit is separate from the daily "
-                "spend budget, which also applies to reviews."
+                "from each client. There is no in-app daily spend cap; set a "
+                "spend limit on your provider key."
             ),
             headers={"Retry-After": str(retry_seconds)},
         )

@@ -8,7 +8,6 @@ import shutil
 import threading
 import uuid
 from collections.abc import Callable
-from contextlib import suppress
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -20,7 +19,6 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from rulebook.api.context import ApiContext
@@ -34,26 +32,18 @@ from rulebook.api.helpers import (
     _unlink_contained_upload,
     _utc_now,
 )
-from rulebook.budget import (
-    estimate_cost_with_settings,
-    model_pricing_known,
-    release_reservation,
-    reserve_budget,
-    settle_reservation,
-    usage_cost_usd,
-)
-from rulebook.config import RulebookSettings
 from rulebook.corpus.onboarding import (
     determine_onboarding_tier,
     guess_doc_kind,
     ingest_onboarding_documents,
 )
-from rulebook.llm.client import LLMClient, usage_delta
+from rulebook.llm.client import (
+    LLMClient,
+)
 from rulebook.logging_config import bind_correlation
 from rulebook.models import (
     CompanyProfile,
 )
-from rulebook.ooxml.parser import parse_document
 from rulebook.playbook.baseline import apply_profile_to_playbook
 from rulebook.playbook.store import save_playbook
 
@@ -62,112 +52,11 @@ from rulebook.playbook.store import save_playbook
 logger = logging.getLogger("rulebook.api.server")
 
 
-def _estimate_onboarding_mining_usd(
-    staged: list[tuple[Path, str, Literal["template", "deal"]]],
-    settings: RulebookSettings,
-) -> tuple[float, str]:
-    """Reserve estimate for optional onboarding AI mining.
-
-    The miner batches up to four clause topics per LLM call. Counting
-    substantive paragraphs across the staged files is a deliberate upper
-    bound on the topic count (and therefore on the number of calls); the
-    actual usage delta replaces the estimate at settlement.
-    """
-    clauses = 0
-    for file_path, _name, _kind in staged:
-        doc = parse_document(file_path)
-        for paragraph in doc.paragraphs:
-            text = (paragraph.text_accepted or paragraph.text_original).strip()
-            if len(text) >= 40:
-                clauses += 1
-    calls = max(1, (clauses + 3) // 4)
-    cost, source = estimate_cost_with_settings(
-        settings.provider,
-        settings.model,
-        calls * 8000,
-        calls * 2500,
-        settings,
-    )
-    return cost, source
-
-
-def _discard_staged(staged: list[tuple[Path, str, Literal["template", "deal"]]]) -> None:
-    for file_path, _name, _kind in staged:
-        with suppress(Exception):
-            file_path.unlink(missing_ok=True)
-        with suppress(Exception):
-            if file_path.parent.is_dir() and not any(file_path.parent.iterdir()):
-                file_path.parent.rmdir()
-
-
-def _onboarding_budget_error(budget: dict[str, Any]) -> JSONResponse:
-    return JSONResponse(
-        status_code=402,
-        content={
-            "detail": (
-                "Daily AI mining budget reached "
-                f"(${budget['today_spend_usd']:.4f} / ${budget['daily_budget_usd']:.2f}). "
-                "Add daily budget or turn off AI mining."
-            ),
-            "budget_exceeded": True,
-            "budget": budget,
-        },
-    )
-
-
-def _onboarding_pricing_error(settings: RulebookSettings) -> JSONResponse:
-    return JSONResponse(
-        status_code=402,
-        content={
-            "detail": (
-                "Cannot enforce the daily AI mining budget: pricing is unknown for model "
-                f"'{settings.model}'. Configure RULEBOOK_UNKNOWN_MODEL_INPUT_COST_PER_1M_USD "
-                "and RULEBOOK_UNKNOWN_MODEL_OUTPUT_COST_PER_1M_USD (or choose a priced model)."
-            ),
-            "pricing_unknown": True,
-        },
-    )
-
-
 def build_onboarding_router(ctx: ApiContext) -> APIRouter:
     router = APIRouter()
 
     # 5-Minute Customer Onboarding & Company Profile Endpoints
     # ------------------------------------------------------------------
-
-    def _reserve_onboarding_mining(
-        staged: list[tuple[Path, str, Literal["template", "deal"]]],
-    ) -> tuple[str | None, JSONResponse | None]:
-        """Reserve budget before optional AI mining; return (id, error_response)."""
-        if not model_pricing_known(ctx.cfg.provider, ctx.cfg.model, ctx.cfg):
-            return None, _onboarding_pricing_error(ctx.cfg)
-        try:
-            estimate_usd, source = _estimate_onboarding_mining_usd(staged, ctx.cfg)
-        except Exception:  # noqa: BLE001 - malformed uploads become a plain 400 below
-            _discard_staged(staged)
-            raise HTTPException(
-                status_code=400, detail="Could not read one of the uploaded onboarding documents."
-            ) from None
-        if source == "unknown":
-            _discard_staged(staged)
-            return None, _onboarding_pricing_error(ctx.cfg)
-        with ctx.open_db() as db:
-            reservation_id = reserve_budget(
-                db,
-                estimate_usd=estimate_usd,
-                base_cap=ctx.cfg.drive_max_spend_usd,
-                kind="onboarding_ai_mining",
-            )
-            if reservation_id is None:
-                budget = _budget_snapshot_for_onboarding(db)
-                _discard_staged(staged)
-                return None, _onboarding_budget_error(budget)
-        return reservation_id, None
-
-    def _budget_snapshot_for_onboarding(db: Any) -> dict[str, Any]:
-        from rulebook.api.helpers import _budget_snapshot
-
-        return _budget_snapshot(db, ctx.cfg)
 
     def _parse_onboarding_inputs(
         profile_json: str,
@@ -265,83 +154,48 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
         use_ai_mining: bool,
         llm: LLMClient | None,
         progress_callback: Callable[[int, str], None] | None = None,
-        reservation_id: str | None = None,
     ) -> dict[str, Any]:
-        get_usage = getattr(llm, "get_usage", None)
-        usage_before = get_usage() if callable(get_usage) else None
-        try:
-            with ctx.playbook_write():
-                return _run_onboarding_pipeline_locked(
-                    profile,
-                    staged_files,
-                    playbook_mode,
-                    use_ai_mining,
-                    llm,
-                    progress_callback=progress_callback,
-                    reservation_id=reservation_id,
-                    usage_before=usage_before,
-                )
-        except Exception:
-            if reservation_id is not None:
-                with suppress(Exception), ctx.open_db() as db:
-                    release_reservation(db, reservation_id)
-            raise
-
-    def _run_onboarding_pipeline_locked(
-        profile: CompanyProfile,
-        staged_files: list[tuple[Path, str, Literal["template", "deal"]]],
-        playbook_mode: Literal["merge", "replace"],
-        use_ai_mining: bool,
-        llm: LLMClient | None,
-        progress_callback: Callable[[int, str], None] | None = None,
-        reservation_id: str | None = None,
-        usage_before: Any | None = None,
-    ) -> dict[str, Any]:
-        existing_pb = _load_or_default_playbook(ctx.pb_path)
-        base_pb, apply_stats = apply_profile_to_playbook(
-            existing_pb if existing_pb.rules else None,
-            profile,
-            mode=playbook_mode,
-        )
-        with ctx.open_db() as db:
-            final_pb, ingest_stats = ingest_onboarding_documents(
-                staged_files,
-                base_pb,
+        with ctx.playbook_write():
+            existing_pb = _load_or_default_playbook(ctx.pb_path)
+            base_pb, apply_stats = apply_profile_to_playbook(
+                existing_pb if existing_pb.rules else None,
                 profile,
-                db,
-                use_ai_mining=use_ai_mining,
-                llm_client=llm,
-                progress_callback=progress_callback,
+                mode=playbook_mode,
             )
-            save_playbook(final_pb, ctx.pb_path)
-            saved_profile = db.get_company_profile() or profile
-            all_docs = db.list_onboarding_docs()
-            if reservation_id is not None:
-                get_usage = getattr(llm, "get_usage", None)
-                usage_after = get_usage() if callable(get_usage) else None
-                delta = usage_delta(usage_before, usage_after)
-                settle_reservation(db, reservation_id, usage_cost_usd(delta, ctx.cfg))
-        return {
-            "profile": saved_profile.model_dump(mode="json"),
-            "tier": saved_profile.onboarding_tier,
-            "playbook_name": final_pb.name,
-            "playbook_rule_count": len(final_pb.rules),
-            "stats": {**apply_stats, **ingest_stats},
-            "docs": [d.model_dump(mode="json") for d in all_docs],
-            "preview_rules": [
-                {
-                    "clause_id": r.clause_id,
-                    "title": r.title,
-                    "lock_state": r.lock_state,
-                    "preferred_position": r.preferred_position,
-                    "standard_language": r.standard_language,
-                    "precedents_count": len(r.precedents),
-                    "exemplars_count": len(r.surgical_exemplars),
-                    "fallbacks_count": len(r.acceptable_range),
-                }
-                for r in final_pb.rules
-            ],
-        }
+            with ctx.open_db() as db:
+                final_pb, ingest_stats = ingest_onboarding_documents(
+                    staged_files,
+                    base_pb,
+                    profile,
+                    db,
+                    use_ai_mining=use_ai_mining,
+                    llm_client=llm,
+                    progress_callback=progress_callback,
+                )
+                save_playbook(final_pb, ctx.pb_path)
+                saved_profile = db.get_company_profile() or profile
+                all_docs = db.list_onboarding_docs()
+            return {
+                "profile": saved_profile.model_dump(mode="json"),
+                "tier": saved_profile.onboarding_tier,
+                "playbook_name": final_pb.name,
+                "playbook_rule_count": len(final_pb.rules),
+                "stats": {**apply_stats, **ingest_stats},
+                "docs": [d.model_dump(mode="json") for d in all_docs],
+                "preview_rules": [
+                    {
+                        "clause_id": r.clause_id,
+                        "title": r.title,
+                        "lock_state": r.lock_state,
+                        "preferred_position": r.preferred_position,
+                        "standard_language": r.standard_language,
+                        "precedents_count": len(r.precedents),
+                        "exemplars_count": len(r.surgical_exemplars),
+                        "fallbacks_count": len(r.acceptable_range),
+                    }
+                    for r in final_pb.rules
+                ],
+            }
 
     @router.get("/api/onboarding/profile")
     def get_onboarding_profile() -> dict[str, Any]:
@@ -410,12 +264,11 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
         file_kinds_json: str = Form("{}"),
         playbook_mode: Literal["merge", "replace"] = Form("merge"),
         use_ai_mining: str = Form("false"),
-    ) -> Any:
+    ) -> dict[str, Any]:
         profile, file_kinds = _parse_onboarding_inputs(profile_json, file_kinds_json)
         staged = await _stage_onboarding_files(files, file_kinds, _client_id(request))
         want_ai = _parse_bool(use_ai_mining)
         llm: LLMClient | None = None
-        reservation_id: str | None = None
         if want_ai and staged:
             try:
                 llm = ctx.make_llm()
@@ -423,9 +276,6 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                 raise HTTPException(
                     status_code=400, detail=f"LLM client configuration error: {exc}"
                 ) from exc
-            reservation_id, budget_error = _reserve_onboarding_mining(staged)
-            if budget_error is not None:
-                return budget_error
 
         return cast(
             dict[str, Any],
@@ -436,7 +286,6 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                 playbook_mode,
                 want_ai,
                 llm,
-                reservation_id=reservation_id,
             ),
         )
 
@@ -448,12 +297,11 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
         file_kinds_json: str = Form("{}"),
         playbook_mode: Literal["merge", "replace"] = Form("merge"),
         use_ai_mining: str = Form("false"),
-    ) -> Any:
+    ) -> dict[str, Any]:
         profile, file_kinds = _parse_onboarding_inputs(profile_json, file_kinds_json)
         staged = await _stage_onboarding_files(files, file_kinds, _client_id(request))
         want_ai = _parse_bool(use_ai_mining)
         llm: LLMClient | None = None
-        reservation_id: str | None = None
         if want_ai and staged:
             try:
                 llm = ctx.make_llm()
@@ -461,9 +309,6 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                 raise HTTPException(
                     status_code=400, detail=f"LLM client configuration error: {exc}"
                 ) from exc
-            reservation_id, budget_error = _reserve_onboarding_mining(staged)
-            if budget_error is not None:
-                return budget_error
 
         job_id = f"ob-{uuid.uuid4().hex[:10]}"
         started_at = _utc_now()
@@ -502,7 +347,6 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                     want_ai,
                     llm,
                     progress_callback=_on_progress,
-                    reservation_id=reservation_id,
                 )
                 with ctx.jobs_lock:
                     ctx.jobs[job_id]["status"] = "completed"
@@ -533,14 +377,7 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
             with bind_correlation(job_id=job_id):
                 _worker_body()
 
-        thread = threading.Thread(target=_worker, daemon=True)
-        try:
-            thread.start()
-        except Exception:
-            if reservation_id is not None:
-                with suppress(Exception), ctx.open_db() as db:
-                    release_reservation(db, reservation_id)
-            raise
+        threading.Thread(target=_worker, daemon=True).start()
         return {
             "job_id": job_id,
             "status": "running",

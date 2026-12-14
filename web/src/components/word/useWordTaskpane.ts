@@ -7,7 +7,6 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  ApiError,
   estimateReview,
   fetchOverview,
   fetchReviewDetail,
@@ -68,7 +67,6 @@ export function useWordTaskpane() {
   const [estimate, setEstimate] = useState<ReviewEstimate | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [budgetExceededPrompt, setBudgetExceededPrompt] = useState(false);
   const [activeJob, setActiveJob] = useState<ReviewJobStatus | null>(null);
 
   const [riskFilter, setRiskFilter] = useState<RiskFilter>("all");
@@ -316,10 +314,9 @@ export function useWordTaskpane() {
     [applySpecificEntries, recordKey],
   );
 
-  const handleStartReview = async (overrideBudget = false) => {
+  const handleStartReview = async () => {
     setErrorMsg("");
     setStatusMsg("");
-    setBudgetExceededPrompt(false);
     setStarting(true);
     try {
       const docFile = pendingFile ?? (await exportOpenDocumentFile(hostInfo.documentName));
@@ -329,14 +326,10 @@ export function useWordTaskpane() {
       fd.append("file", docFile);
       if (effectiveDealValue) fd.append("deal_value", effectiveDealValue);
       fd.append("paper_type", paperType);
-      if (overrideBudget) fd.append("override_budget", "true");
 
       const job = await startReviewJob(fd);
       setActiveJob(job);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 402) {
-        setBudgetExceededPrompt(true);
-      }
       setErrorMsg(err instanceof Error ? err.message : "Could not start review.");
     } finally {
       setStarting(false);
@@ -729,7 +722,6 @@ export function useWordTaskpane() {
     applyRecordList,
     applySpecificEntries,
     autoScannedRef,
-    budgetExceededPrompt,
     bulkStatus,
     busyKey,
     cachedPct,
@@ -791,7 +783,6 @@ export function useWordTaskpane() {
     selectedExistingId,
     setActiveJob,
     setAppliedKeys,
-    setBudgetExceededPrompt,
     setBulkStatus,
     setBusyKey,
     setCustomDealValue,

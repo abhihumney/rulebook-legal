@@ -23,11 +23,10 @@ from pydantic import ValidationError
 
 from rulebook.api.server import SlidingWindowRateLimiter, create_app
 from rulebook.config import RulebookSettings
-from rulebook.drive.sync import today_spend_key
 from rulebook.llm.client import MockLLMClient
 from rulebook.logging_config import JsonFormatter
 from rulebook.models import Playbook, PlaybookRule
-from rulebook.playbook.store import RulebookDB, save_playbook
+from rulebook.playbook.store import save_playbook
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MARKER = "SYNTHETICRATEMARKER"
@@ -218,7 +217,7 @@ def test_review_start_rate_limited_with_429_retry_after_and_no_forwarded_for_byp
     detail = blocked.json()["detail"]
     assert "Too many review requests" in detail
     assert "wait" in detail
-    assert "daily spend budget" in detail
+    assert "provider key" in detail
     retry_after = int(blocked.headers["retry-after"])
     assert 0 < retry_after <= 3600
     # X-Forwarded-For is not trusted (no trusted-proxy chain exists):
@@ -234,21 +233,6 @@ def test_review_upload_shares_bucket_with_review_start(tmp_path: Path) -> None:
     blocked = _post_review_upload(client, doc)
     assert blocked.status_code == 429, blocked.text
     assert "Too many review requests" in blocked.json()["detail"]
-
-
-def test_budget_blocked_attempt_does_not_consume_review_quota(tmp_path: Path) -> None:
-    client = _make_client(tmp_path, rate_limit_reviews=1, drive_max_spend_usd=1.0)
-    doc = _synthetic_docx(tmp_path)
-    db = RulebookDB(tmp_path / "rulebook.db")
-    db.set_sync_meta(today_spend_key(), "1.250000")
-    db.close()
-    blocked_budget = _post_review_upload(client, doc)
-    assert blocked_budget.status_code == 402, blocked_budget.text
-    assert blocked_budget.json()["budget_exceeded"] is True
-    assert client.post("/api/budget/add", json={"add_usd": 10.0}).status_code == 200
-    # The 402 attempt above must not have consumed the single slot.
-    assert _post_review_upload(client, doc).status_code == 200
-    assert _post_review_upload(client, doc).status_code == 429
 
 
 def test_cheap_endpoints_stay_available_when_review_limit_hit(tmp_path: Path) -> None:
@@ -331,7 +315,7 @@ def test_profile_only_onboarding_is_not_rate_limited(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_docs_describe_rate_limits_settings_and_budget_guard() -> None:
+def test_docs_describe_rate_limits_and_no_daily_budget() -> None:
     deployment = (REPO_ROOT / "docs" / "deployment.md").read_text(encoding="utf-8")
     api_page = (REPO_ROOT / "docs" / "api.md").read_text(encoding="utf-8")
     privacy = (REPO_ROOT / "docs" / "PRIVACY_AND_SECURITY.md").read_text(encoding="utf-8")
@@ -342,7 +326,8 @@ def test_docs_describe_rate_limits_settings_and_budget_guard() -> None:
         assert "No rate limiting yet" not in text
     assert "RULEBOOK_RATE_LIMIT_ONBOARDING" in deployment
     assert "RULEBOOK_RATE_LIMIT_WINDOW_SECONDS" in deployment
-    assert "daily spend" in deployment.lower()
+    assert "no in-app daily spend cap" in deployment.lower()
+    assert "provider key" in deployment.lower()
     assert "WC-35" in deployment
     assert "WC-35" in privacy
     assert "no rate limiting beyond" not in architecture.lower()

@@ -130,12 +130,10 @@ controls that machine, its `.env` file, or its backups.
   Uvicorn proxy-header trust is disabled by the CLI server and the Next
   proxy strips forwarding headers, so clients behind the shipped web
   proxy or a reverse proxy share one deployment-wide bucket.
-  This burst guard is separate from the daily spend budget
-  (`RULEBOOK_DRIVE_MAX_SPEND_USD`, HTTP 402 once the atomic
-  reservation ledger cannot fit the run, including onboarding AI
-  mining and LLM-backed PR consolidation; unknown model pricing fails
-  closed) and from Drive watch, a CLI loop with its own poll interval,
-  per-cycle file cap, and spend cap.
+  This burst guard is separate from spend control: there is no in-app
+  daily spend cap or budget ledger. Set a spend limit on your provider
+  key itself. Drive watch is a CLI loop with its own poll interval and
+  per-cycle file cap but no in-app dollar cap.
 
 ## Known gaps
 
@@ -157,7 +155,7 @@ controls that machine, its `.env` file, or its backups.
   resets on restart, is not coordinated across processes, is not
   per-user (there are no user accounts), and collapses to one shared
   bucket for all clients behind a proxy. It bounds bursts from one
-  address or one deployment; the daily spend budget and your
+  address or one deployment; your provider key spend limit and
   authenticated proxy remain the spend and access controls.
 - **Provider-side retention is outside Rulebook's control.** Outside the
   OpenRouter ZDR request restriction, what a provider retains is set by its

@@ -15,9 +15,10 @@ before you expose one to a team.
   hosting.
 - **In-process rate limits on expensive starts** (WC-35, below).
   `GET /healthz` is the liveness endpoint and structured JSON logs carry
-  run/job IDs and counts only (WC-34). The daily spend budget and the
-  upload caps (25 MB per file, 50 files per multi-file request, 100 MiB
-  and 1000 entries per `.docx` package) are separate guards.
+  run/job IDs and counts only (WC-34). There is no in-app daily spend
+  cap: set a spend limit on your provider key. The upload caps (25 MB
+  per file, 50 files per multi-file request, 100 MiB and 1000 entries
+  per `.docx` package) are separate guards.
 
 ## Localhost (default, supported)
 
@@ -112,7 +113,7 @@ secret values must never be logged; failures log the error type and
 code, not the exception text. See
 [Privacy and security](PRIVACY_AND_SECURITY.md).
 
-## Rate limits and the spend budget (WC-35)
+## Rate limits (WC-35)
 
 Expensive starts are rate limited in-process with a sliding window per
 client address as seen by the API process:
@@ -126,14 +127,12 @@ client address as seen by the API process:
 A limit of `0` disables that category. Over-limit requests get HTTP
 429 with a plain-English message, a `Retry-After` header in seconds,
 and the web UI shows the message in its error banner. A request only
-consumes quota once validation and (for reviews) the budget check
-have passed and expensive work is about to start, so a budget-blocked
-(402) attempt does not burn a slot. Cheap reads, `GET /healthz`, the
-`$0` estimate endpoint, and profile-only onboarding (no files staged)
-are not limited. There is no Drive HTTP trigger to limit: Drive watch
-is a CLI loop guarded by its poll interval
-(`RULEBOOK_DRIVE_POLL_INTERVAL`), `--max-files-per-cycle`, and the
-daily spend cap (surplus inbox files are deferred, not reviewed).
+consumes quota once validation has passed and expensive work is about
+to start. Cheap reads, `GET /healthz`, the `$0` estimate endpoint, and
+profile-only onboarding (no files staged) are not limited. There is no
+Drive HTTP trigger to limit: Drive watch is a CLI loop guarded by its
+poll interval (`RULEBOOK_DRIVE_POLL_INTERVAL`) and
+`--max-files-per-cycle` (surplus inbox files are deferred, not reviewed).
 
 Identity is the client address the API sees. The CLI server passes
 `proxy_headers=False` to Uvicorn (so loopback peers cannot rewrite
@@ -146,21 +145,12 @@ a team deployment sized that way, or enforce per-user limits at your
 authenticated proxy. Buckets live in memory in the API process and
 reset on restart, matching the single-instance design.
 
-These limits are a burst and runaway-loop guard, separate from the
-spend guard. The shared daily budget (`RULEBOOK_DRIVE_MAX_SPEND_USD`,
-default 5.0 USD, topped up with `POST /api/budget/add`) uses an atomic
-SQLite reservation at job start and settles the actual usage at
-completion, releasing the unused hold. Concurrent review jobs cannot
-all pass the same cap; onboarding AI mining and the LLM tie-breaker in
-`POST /api/prs/consolidate` use the same ledger. There is a pre-flight
-snapshot check and then the atomic reservation check, so an exhausted
-budget returns HTTP 402 before the next expensive call. Unknown model
-pricing fails closed (HTTP 402): configure both
-`RULEBOOK_UNKNOWN_MODEL_INPUT_COST_PER_1M_USD` and
-`RULEBOOK_UNKNOWN_MODEL_OUTPUT_COST_PER_1M_USD` for an unlisted model,
-or choose a model in the built-in pricing table. Put a spend cap on
-your provider key as well; Drive sync still checks the same cap in its
-single-threaded loop and now updates spend atomically.
+These limits are a burst and runaway-loop guard, not a spend control.
+There is no in-app daily spend cap: review starts, onboarding AI
+mining, and the LLM tie-breaker in `POST /api/prs/consolidate` do not
+reserve or refuse work based on dollar totals. Put a spend limit on
+your provider key, especially for unattended Drive watch or review
+loops, and monitor provider usage.
 
 ## Private network or VPN (small team)
 

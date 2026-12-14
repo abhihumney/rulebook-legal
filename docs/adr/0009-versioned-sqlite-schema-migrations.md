@@ -22,7 +22,7 @@ versioned SQLite migrations as the prerequisite investment either way.
 
 SQLite schemas are versioned, in `src/rulebook/playbook/store.py`:
 
-- `SCHEMA_VERSION` is the current version (2 today). An append-only
+- `SCHEMA_VERSION` is the current version (1 today). An append-only
   `_MIGRATIONS` registry maps each version to a migration function and a
   short description. The registry must stay contiguous from 1 to
   `SCHEMA_VERSION`; a mismatch fails the open loudly instead of guessing.

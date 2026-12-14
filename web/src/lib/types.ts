@@ -1,14 +1,3 @@
-export interface BudgetSnapshot {
-  today_spend_usd: number;
-  reserved_usd?: number;
-  base_daily_budget_usd: number;
-  bonus_usd: number;
-  daily_budget_usd: number;
-  remaining_usd: number | null;
-  exceeded: boolean;
-  unlimited: boolean;
-}
-
 export interface OverviewResponse {
   playbook: {
     name: string;
@@ -35,7 +24,6 @@ export interface OverviewResponse {
     approved: number;
     dismissed: number;
   };
-  budget: BudgetSnapshot;
   drive: {
     last_sync_at: string;
     inbox_items: number;
@@ -159,7 +147,6 @@ export interface ReviewDetail extends ReviewSummary {
   playbook_version: string;
   records: ReviewRecord[];
   untouched_favorable: UntouchedClause[];
-  budget?: BudgetSnapshot;
 }
 
 export interface ReviewEstimate {
@@ -175,7 +162,6 @@ export interface ReviewEstimate {
   estimated_cost_usd: number;
   estimated_seconds_min?: number;
   estimated_seconds_max?: number;
-  budget: BudgetSnapshot;
 }
 
 export interface ReviewJobStep {

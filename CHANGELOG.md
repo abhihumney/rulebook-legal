@@ -21,10 +21,6 @@ version heading with the release date. See `docs/RELEASING.md`.
   client-supplied forwarding headers in the Next.js API proxy, so a
   spoofed `X-Forwarded-For` cannot reset the in-process rate-limit bucket
   (verified through a real Uvicorn server).
-- Replaced the check-then-charge daily spend guard with an atomic SQLite
-  reservation/settlement ledger (`src/rulebook/budget.py`); onboarding AI
-  mining and LLM-backed PR consolidation share it, and unknown model
-  pricing now fails closed unless explicit per-million rates are configured.
 - Serialized every Playbook load-modify-save-index path with the API lock
   plus a cross-process lock file, and added a Playbook revision/ETag check
   so stale browser edits get HTTP 409 instead of overwriting a newer file.
@@ -33,6 +29,14 @@ version heading with the release date. See `docs/RELEASING.md`.
 - `RULEBOOK_INVARIANT_POLICY=block` now retains the proposed target and
   replacement wording plus rationale in the dropped-edit audit record and
   shows a persistent dashboard and Word-taskpane warning.
+
+### Removed
+
+- Removed the in-app daily spend budget, reservation ledger, budget API
+  and UI, `RULEBOOK_DRIVE_MAX_SPEND_USD` / `--max-spend-usd` guard, and
+  the budget-only unknown-model pricing settings. There is no in-app
+  spend cap; set a spend limit on your provider key. The request rate
+  limits and the large-document edit budget remain.
 
 ### Added
 
@@ -49,8 +53,8 @@ version heading with the release date. See `docs/RELEASING.md`.
   usage accounting. Guarded by tests in `tests/test_llm_client.py`.
 - Internationalization readiness assessment (WC-48, assess only): the new
   `docs/internationalization.md` page inventories the hardcoded UI
-  strings under `web/src` per surface (19 non-test files, 9,821 lines;
-  251 JSX text runs and 347 multi-word copy literals by the documented
+  strings under `web/src` per surface (19 non-test files, 9,667 lines;
+  247 JSX text runs and 342 multi-word copy literals by the documented
   probe), records the English-only status (`lang="en"`, no i18n library,
   no message catalogs, Latin-only font subsets), and names `next-intl`
   as the later lightweight pick if localization becomes a goal. No i18n

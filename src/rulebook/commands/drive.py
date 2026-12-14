@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -164,8 +163,6 @@ def register_drive_commands(drive_app: typer.Typer) -> None:
         try:
             last_sync = db.get_sync_meta("last_sync_at", "never")
             root_id = db.get_sync_meta("root_folder_id", "-")
-            today_key = f"spend_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
-            today_spend = db.get_sync_meta(today_key, "0.0000")
             templates_count = len(db.list_templates())
             pending_prs = len(db.list_prs(status="pending"))
             items = db.list_drive_items()
@@ -174,7 +171,7 @@ def register_drive_commands(drive_app: typer.Typer) -> None:
 
         console.print(
             f"[bold]Drive Sync Status[/bold] | Root: {root_id} | Last Sync: {last_sync} "
-            f"| Today Spend: ${float(today_spend):.4f} | Templates: {templates_count} | Pending PRs: {pending_prs}"
+            f"| Templates: {templates_count} | Pending PRs: {pending_prs}"
         )
 
         counts: dict[str, dict[str, int]] = {}
@@ -231,11 +228,6 @@ def register_drive_commands(drive_app: typer.Typer) -> None:
             "--max-files-per-cycle",
             help="Max inbox files to review per sync cycle (0 = unlimited).",
         ),
-        max_spend_usd: float | None = typer.Option(
-            None,
-            "--max-spend-usd",
-            help="Daily LLM spend cap in USD for Drive sync (0 = unlimited).",
-        ),
     ) -> None:
         """Run one incremental sync cycle across all 6 watched Google Drive folders."""
         settings = RulebookSettings()
@@ -268,7 +260,6 @@ def register_drive_commands(drive_app: typer.Typer) -> None:
                 our_authors=author_set,
                 max_clauses=max_clauses,
                 max_files_per_cycle=max_files_per_cycle,
-                max_spend_usd=max_spend_usd,
             )
         finally:
             db.close()
@@ -306,11 +297,6 @@ def register_drive_commands(drive_app: typer.Typer) -> None:
             None,
             "--max-files-per-cycle",
             help="Max inbox files to review per polling cycle (0 = unlimited).",
-        ),
-        max_spend_usd: float | None = typer.Option(
-            None,
-            "--max-spend-usd",
-            help="Daily LLM spend cap in USD for unattended watch (0 = unlimited).",
         ),
     ) -> None:
         """Continuously watch Google Drive folders and trigger incremental sync cycles."""
@@ -358,7 +344,6 @@ def register_drive_commands(drive_app: typer.Typer) -> None:
                 our_authors=author_set,
                 max_clauses=max_clauses,
                 max_files_per_cycle=max_files_per_cycle,
-                max_spend_usd=max_spend_usd,
             )
         finally:
             db.close()

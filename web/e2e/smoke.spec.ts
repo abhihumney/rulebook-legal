@@ -11,16 +11,6 @@ const SAMPLE_DOCX = path.resolve(
 );
 const SAMPLE_NAME = path.basename(SAMPLE_DOCX);
 
-const BUDGET = {
-  today_spend_usd: 0,
-  base_daily_budget_usd: 5,
-  bonus_usd: 0,
-  daily_budget_usd: 5,
-  remaining_usd: 5,
-  exceeded: false,
-  unlimited: false,
-};
-
 function overview(emptyDb: boolean) {
   return {
     playbook: {
@@ -42,7 +32,6 @@ function overview(emptyDb: boolean) {
     templates_count: 0,
     reviews_count: 0,
     prs: { total: 0, pending: 0, auto_accepted: 0, approved: 0, dismissed: 0 },
-    budget: BUDGET,
     drive: { last_sync_at: "", inbox_items: 0 },
     llm: { provider: "mock", model: "mock-model", triage_model: "" },
   };
@@ -136,7 +125,6 @@ async function mockApi(page: Page, emptyDb: boolean, options: MockApiOptions = {
         estimated_clauses: 12,
         estimated_calls: 3,
         estimated_cost_usd: 0.123,
-        budget: BUDGET,
       });
     }
     if (pathname === "/api/playbook" && method === "GET") {
