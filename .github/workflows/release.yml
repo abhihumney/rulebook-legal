@@ -88,7 +88,7 @@ jobs:
             echo "::error::Tag $TAG carries no PGP or SSH signature block. Create it with 'git tag -s' (see docs/RELEASING.md)."
             exit 1
           fi
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
       - name: Validate tag and generate release notes (WC-21)
