@@ -60,8 +60,10 @@ def test_all_contributors_config_matches_the_repo() -> None:
     assert config["repoType"] == "github"
     assert "README.md" in config["files"]
     contributors = config["contributors"]
-    assert len(contributors) == 1
-    maintainer = contributors[0]
+    assert len(contributors) >= 1
+    by_login = {c["login"]: c for c in contributors}
+    assert "abhihumney" in by_login
+    maintainer = by_login["abhihumney"]
     assert maintainer["login"] == "abhihumney"
     assert maintainer["profile"] == "https://github.com/abhihumney"
     assert maintainer["avatar_url"].startswith("https://avatars.githubusercontent.com/u/215119530")

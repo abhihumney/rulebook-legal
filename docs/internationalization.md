@@ -27,10 +27,11 @@ configured model, and they were not counted as UI strings below.
 ## Inventory (2026-12-12)
 
 Scope: every non-test `.ts` and `.tsx` file under `web/src` (19 files,
-9,667 lines). Test files (`*.test.ts`, `web/e2e/`) are excluded because
-they are not shipped UI. The probe in
-`tests/test_i18n_readiness.py` recomputes these counts, so a change that
-adds or removes UI copy must update this table in the same pull request.
+9,667 lines at the 2026-12-12 baseline). Test files (`*.test.ts`,
+`web/e2e/`) are excluded because they are not shipped UI. The table below
+is a dated baseline snapshot rather than a per-commit exact count;
+`tests/test_i18n_readiness.py` guards surface coverage and the
+English-only boundary.
 
 The three count columns are a sizing probe, not a translation catalog:
 

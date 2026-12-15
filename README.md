@@ -303,6 +303,7 @@ machine-readable list in [`.all-contributorsrc`](.all-contributorsrc):
   <tbody>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/abhihumney"><img src="https://avatars.githubusercontent.com/u/215119530?v=4?s=100" width="100px;" alt="abhihumney"/><br /><sub><b>abhihumney</b></sub></a><br />Maintainer</td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/flaviomartil"><img src="https://avatars.githubusercontent.com/u/60192455?v=4?s=100" width="100px;" alt="Flávio Martil"/><br /><sub><b>Flávio Martil</b></sub></a><br />Documentation</td>
     </tr>
   </tbody>
 </table>
