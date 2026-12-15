@@ -15,6 +15,12 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
+## [0.3.0-beta.0] - 2026-12-16
+
+Package version `0.3.0b0`, web version `0.3.0-beta.0`, Word manifest
+version `0.3.0.0`. Tagged as `v0.3.0-beta.0`. Carries all work merged
+to `main` since `v0.2.0-beta.1` (2026-12-11 to 2026-12-16).
+
 ### Security
 
 - Disabled Uvicorn proxy-header trust in `rulebook serve` and stripped
@@ -246,6 +252,20 @@ version heading with the release date. See `docs/RELEASING.md`.
   admin-center deployment steps, and the tracked AppSource/Microsoft
   Marketplace submission checklist (domain and Partner Center enrollment
   remain maintainer actions).
+
+### Changed
+
+- Improved fresh-clone `$0` offline demo, `pytest` extras, sample
+  path-quoting, and SEC MockLLM smoke documentation in `README.md`
+  (PR #68), and added `@flaviomartil` to `.all-contributorsrc` and
+  the README Contributors table (PR #89).
+- Relaxed `tests/test_i18n_readiness.py` so unrelated UI edits do not
+  fail exact line/string count assertions while preserving the
+  English-only boundary checks, and marked Roadmap Pillar 4 complete
+  (PR #89).
+- Updated dependencies via Dependabot: `pypdf` 7.3.1 (security limits),
+  `fastapi` 0.167.0, `google-api-python-client` 2.204.1, `google-auth`
+  2.63.5, `@playwright/test` 1.66.0, and GitHub Actions workflow pins.
 
 ## [0.2.0-beta.1] - 2026-12-11
 
