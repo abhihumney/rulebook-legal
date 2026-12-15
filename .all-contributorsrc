@@ -18,6 +18,15 @@
         "review",
         "security"
       ]
+    },
+    {
+      "login": "flaviomartil",
+      "name": "Flávio Martil",
+      "avatar_url": "https://avatars.githubusercontent.com/u/60192455?v=4",
+      "profile": "https://github.com/flaviomartil",
+      "contributions": [
+        "doc"
+      ]
     }
   ],
   "contributorsPerLine": 7,
