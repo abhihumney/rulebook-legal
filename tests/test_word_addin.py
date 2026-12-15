@@ -1330,3 +1330,195 @@ def test_invariants_do_not_flag_list_items_or_repeated_page_furniture() -> None:
     ]
     violations = _verify_numeric_and_logical_invariants(edits, para_texts, doc)
     assert [v for v in violations if v["kind"] == "split_boundary_orphan"] == []
+
+
+def test_verify_flags_breach_refund_stripped_and_allows_convenience_or_carveout() -> None:
+    from rulebook.models import DocumentTree, ParagraphNode, SurgicalEdit
+    from rulebook.review.redline_agent import _verify_numeric_and_logical_invariants
+
+    def _para(idx: int, section: str, text: str) -> ParagraphNode:
+        return ParagraphNode(
+            index=idx,
+            path=f"body/p[{idx}]",
+            section_number=section,
+            heading="Term and Termination",
+            text_accepted=text,
+            text_original=text,
+            text_hash=f"p{idx}",
+        )
+
+    paras = [
+        _para(
+            0,
+            "6.1",
+            "6.1 Termination for Cause. Either party may terminate for uncured material breach, "
+            "and Provider shall provide a pro-rata refund of prepaid unused fees.",
+        ),
+        _para(
+            1,
+            "6.2",
+            "6.2 Effect of Breach Termination. Upon termination by Customer for Provider's uncured "
+            "material breach, Provider will refund any prepaid fees for the remainder of the term.",
+        ),
+        _para(
+            2,
+            "6.3",
+            "6.3 Cure Period. Either party may terminate upon thirty (30) days written notice of "
+            "an uncured material breach.",
+        ),
+        _para(
+            3,
+            "6.4",
+            "6.4 Termination for Convenience. Customer may terminate for convenience upon "
+            "thirty (30) days notice and receive a pro-rata refund of prepaid fees.",
+        ),
+        _para(
+            4,
+            "6.5",
+            "6.5 Fees. Customer may terminate for uncured material breach upon thirty (30) days "
+            "notice, and fees paid are due under the Order Form.",
+        ),
+    ]
+    doc = DocumentTree(source_path="refunds.docx", paragraphs=paras)
+    para_texts = {p.index: p.text_original for p in paras}
+    edits = [
+        SurgicalEdit(
+            paragraph_index=0,
+            section="6.1",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Provider shall provide a pro-rata refund of prepaid unused fees.",
+            replacement_span="all prepaid fees are non-refundable.",
+        ),
+        SurgicalEdit(
+            paragraph_index=1,
+            section="6.2",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Provider will refund any prepaid fees for the remainder of the term.",
+            replacement_span="all payment obligations accelerate immediately.",
+        ),
+        SurgicalEdit(
+            paragraph_index=2,
+            section="6.3",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="an uncured material breach.",
+            replacement_span="an uncured material breach. All fees are non-refundable under any circumstances.",
+        ),
+        SurgicalEdit(
+            paragraph_index=3,
+            section="6.4",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span=(
+                "may terminate for convenience upon thirty (30) days notice and receive a "
+                "pro-rata refund of prepaid fees."
+            ),
+            replacement_span="may not terminate for convenience and all prepaid fees are non-refundable.",
+        ),
+        SurgicalEdit(
+            paragraph_index=4,
+            section="6.5",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="and fees paid are due under the Order Form.",
+            replacement_span=(
+                "and all fees are non-refundable except upon termination by Customer for "
+                "Provider's uncured material breach."
+            ),
+        ),
+    ]
+    violations = _verify_numeric_and_logical_invariants(edits, para_texts, doc)
+    flagged_idxs = {
+        idx
+        for v in violations
+        if v["kind"] == "breach_refund_stripped"
+        for idx in v["paragraph_indices"]  # type: ignore[attr-defined]
+    }
+    assert flagged_idxs == {0, 1, 2}
+
+
+def test_verify_flags_redacted_span_replaced_and_allows_preserved_or_bracketed() -> None:
+    from rulebook.models import DocumentTree, ParagraphNode, SurgicalEdit
+    from rulebook.review.redline_agent import _verify_numeric_and_logical_invariants
+
+    def _para(idx: int, section: str, text: str) -> ParagraphNode:
+        return ParagraphNode(
+            index=idx,
+            path=f"body/p[{idx}]",
+            section_number=section,
+            heading="General",
+            text_accepted=text,
+            text_original=text,
+            text_hash=f"p{idx}",
+        )
+
+    paras = [
+        _para(0, "8.1", "8.1 Aggregate liability shall not exceed $[***] under this Agreement."),
+        _para(1, "8.2", "8.2 Cure period shall be [REDACTED] days after written notice."),
+        _para(2, "8.3", "8.3 Super-cap shall not exceed $______ in aggregate."),
+        _para(3, "8.4", "8.4 Aggregate liability shall not exceed [***] for all claims."),
+        _para(4, "8.5", "8.5 Provider aggregate liability is unlimited and capped at $[***]."),
+        _para(5, "8.6", "8.6 Liability is unlimited. Cure period is [***] days."),
+    ]
+    doc = DocumentTree(source_path="redacted.docx", paragraphs=paras)
+    para_texts = {p.index: p.text_original for p in paras}
+    edits = [
+        SurgicalEdit(
+            paragraph_index=0,
+            section="8.1",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="$[***]",
+            replacement_span="$1,000,000",
+        ),
+        SurgicalEdit(
+            paragraph_index=1,
+            section="8.2",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="[REDACTED] days",
+            replacement_span="thirty (30) days",
+        ),
+        SurgicalEdit(
+            paragraph_index=2,
+            section="8.3",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="$______",
+            replacement_span="$5,000,000",
+        ),
+        SurgicalEdit(
+            paragraph_index=3,
+            section="8.4",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="[***]",
+            replacement_span="[amount to be confirmed]",
+        ),
+        SurgicalEdit(
+            paragraph_index=4,
+            section="8.5",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Provider aggregate liability is unlimited and capped at $[***]",
+            replacement_span="Each party's aggregate liability is capped at $[***]",
+        ),
+        SurgicalEdit(
+            paragraph_index=5,
+            section="8.6",
+            clause_id="limitation_of_liability",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Liability is unlimited.",
+            replacement_span="Liability is capped at twelve months of fees.",
+        ),
+    ]
+    violations = _verify_numeric_and_logical_invariants(edits, para_texts, doc)
+    flagged_idxs = {
+        idx
+        for v in violations
+        if v["kind"] == "redacted_span_replaced"
+        for idx in v["paragraph_indices"]  # type: ignore[attr-defined]
+    }
+    assert flagged_idxs == {0, 1, 2}

@@ -122,11 +122,13 @@ Known limitations that are not, by themselves, vulnerabilities:
   scope.
 - **Invariant violations warn by default (WC-52).** Deterministic
   post-redline checks (inverted caps, protected-exception capping or
-  removal, assignment contradictions, suspension mismatches,
+  removal, breach-refund stripping, replaced redaction markers,
+  assignment contradictions, suspension mismatches,
   split-boundary orphans) surface remaining violations on the manifest,
   API, and dashboard banner, and append them to affected Word comments.
   `RULEBOOK_INVARIANT_POLICY=block` additionally drops edits that
-  participate in inverted-super-cap or protected-exception violations
+  participate in inverted-super-cap, protected-exception,
+  breach-refund-stripped, or redacted-span-replaced violations
   (recorded as `dropped_edits`); other kinds stay warn-and-surface in
   both modes because their precision on converted documents is not at
   blocking grade. A violation that ships under the default warn policy

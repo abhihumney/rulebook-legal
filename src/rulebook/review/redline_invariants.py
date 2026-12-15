@@ -15,7 +15,9 @@ from rulebook.models import (
 )
 from rulebook.review.redline_constants import (
     _LIST_LABEL_RE,
+    CONFIRMATION_BRACKET_RE,
     HIGH_RISK_CONTRADICTION_RE,
+    REDACTED_SPAN_RE,
     TOC_LINE_RE,
 )
 from rulebook.review.redline_text import _simulate_accepted_paragraph
@@ -375,6 +377,100 @@ def _verify_numeric_and_logical_invariants(
                         ),
                     }
                 )
+
+    # 6. Prepaid-fee refund stripped on termination for vendor uncured
+    # material breach (expanded-run finding, 2026-12-12).
+    _breach_term_re = re.compile(
+        r"\b(?:uncured\s+)?(?:material\s+)?breach\b|\bfor\s+cause\b|"
+        r"\b(?:vendor|provider|supplier)(?:'s)?\s+default\b",
+        re.IGNORECASE,
+    )
+    _refund_word_re = re.compile(
+        r"\b(?:pro[- ]?rata\s+)?refund(?:s|ed|able)?\b|\breimburse(?:ment)?\s+of\s+prepaid\b",
+        re.IGNORECASE,
+    )
+    _non_refundable_re = re.compile(
+        r"\bnon[- ]?refundable\b|\bno\s+refunds?\b|"
+        r"\bnot\s+(?:be\s+)?entitled\s+to\s+(?:any\s+)?refund\b|\bwithout\s+(?:any\s+)?refund\b",
+        re.IGNORECASE,
+    )
+    _breach_carveout_re = re.compile(
+        r"\b(?:except|other\s+than|unless|excluding|save\s+for)\b[^.]{0,140}\b(?:breach|cause|default)\b|"
+        r"\b(?:pro[- ]?rata\s+)?refund(?:s|ed|able)?[^.]{0,120}\b(?:uncured\s+)?(?:material\s+)?breach\b",
+        re.IGNORECASE,
+    )
+    _convenience_re = re.compile(r"\bfor\s+convenience\b", re.IGNORECASE)
+
+    def _has_positive_refund(text: str) -> bool:
+        cleaned = _non_refundable_re.sub(" ", text)
+        return bool(_refund_word_re.search(cleaned))
+
+    for p_idx in edit_by_idx:
+        orig_t = para_texts.get(p_idx, "")
+        acc_t = accepted_by_idx.get(p_idx, "")
+        if not orig_t or orig_t == acc_t:
+            continue
+        orig_has_breach = bool(_breach_term_re.search(orig_t))
+        acc_has_breach = bool(_breach_term_re.search(acc_t))
+        orig_has_refund = _has_positive_refund(orig_t)
+        acc_has_refund = _has_positive_refund(acc_t)
+        orig_non_ref = bool(_non_refundable_re.search(orig_t))
+        acc_non_ref = bool(_non_refundable_re.search(acc_t))
+        acc_carves_out_breach = bool(_breach_carveout_re.search(acc_t))
+
+        case_6a = (
+            orig_has_breach
+            and orig_has_refund
+            and not orig_non_ref
+            and not acc_carves_out_breach
+            and (acc_non_ref or not acc_has_refund)
+        )
+        unsafe_non_ref_sentence = any(
+            _non_refundable_re.search(sent)
+            and (_breach_term_re.search(sent) or not _convenience_re.search(sent))
+            for sent in re.split(r"(?<=[.;])\s+", acc_t)
+        )
+        case_6b = (
+            acc_has_breach
+            and acc_non_ref
+            and not orig_non_ref
+            and not acc_carves_out_breach
+            and unsafe_non_ref_sentence
+        )
+        if case_6a or case_6b:
+            violations.append(
+                {
+                    "kind": "breach_refund_stripped",
+                    "paragraph_indices": [p_idx],
+                    "detail": (
+                        f"Edit strips or blocks prepaid-fee refund rights on termination for uncured "
+                        f"material breach in p={p_idx}; preserve a pro-rata refund carve-out for "
+                        "vendor uncured material breach."
+                    ),
+                }
+            )
+
+    # 7. Redacted or blank span replaced with invented concrete figures
+    # instead of preserving the redaction marker or using a bracketed
+    # confirmation placeholder (expanded-run finding, 2026-12-12).
+    for p_idx, ed in edit_by_idx.items():
+        orig_markers = len(REDACTED_SPAN_RE.findall(ed.target_span))
+        if orig_markers == 0:
+            continue
+        kept_markers = len(REDACTED_SPAN_RE.findall(ed.replacement_span))
+        confirm_brackets = len(CONFIRMATION_BRACKET_RE.findall(ed.replacement_span))
+        if kept_markers + confirm_brackets < orig_markers:
+            violations.append(
+                {
+                    "kind": "redacted_span_replaced",
+                    "paragraph_indices": [p_idx],
+                    "detail": (
+                        f"Edit replaces a redacted or blank span in p={p_idx} without preserving "
+                        "the redaction marker or a bracketed confirmation placeholder "
+                        "(such as [to be confirmed])."
+                    ),
+                }
+            )
 
     return violations
 
