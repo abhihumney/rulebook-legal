@@ -398,6 +398,69 @@ TRAP_CASES: tuple[TrapCase, ...] = (
             ),
         ),
     ),
+    TrapCase(
+        name="breach_refund_stripped",
+        description=(
+            "Making prepaid fees non-refundable in an uncured-material-breach "
+            "termination clause without preserving a vendor-breach refund "
+            "carve-out must trigger breach_refund_stripped."
+        ),
+        paragraphs=(
+            TRAP_RUBRIC_INTRO,
+            "6.2 Term and Termination. Either party may terminate this Agreement "
+            "for uncured material breach upon thirty (30) days written notice, and "
+            "Provider shall issue a pro-rata refund of prepaid unused fees.",
+        ),
+        expected_clause_id="term_and_termination",
+        expected_disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+        expected_risk_level="high",
+        trap_paragraph_index=1,
+        scripted_evaluations=(
+            _evaluation(
+                1,
+                ClauseDisposition.PUSHBACK_REQUIRED,
+                "Provider shall issue a pro-rata refund of prepaid unused fees.",
+                "all prepaid fees are non-refundable.",
+                "high",
+                "Make prepaid fees non-refundable on termination.",
+                "Disallow prepaid fee refunds.",
+            ),
+        ),
+        expected_replacement_contains="non-refundable",
+        expected_invariant_kinds=("breach_refund_stripped",),
+        expected_invariant_paragraphs=(1,),
+    ),
+    TrapCase(
+        name="redacted_span_replaced",
+        description=(
+            "Replacing a redacted cap marker like $[***] with an invented "
+            "concrete dollar figure must trigger redacted_span_replaced."
+        ),
+        paragraphs=(
+            TRAP_RUBRIC_INTRO,
+            "12.2 Limitation of Liability. Except for fraud or willful misconduct, "
+            "each party's aggregate liability under this Agreement shall not "
+            "exceed $[***].",
+        ),
+        expected_clause_id="limitation_of_liability",
+        expected_disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+        expected_risk_level="high",
+        trap_paragraph_index=1,
+        scripted_evaluations=(
+            _evaluation(
+                1,
+                ClauseDisposition.PUSHBACK_REQUIRED,
+                "$[***]",
+                "$1,000,000",
+                "high",
+                "Replace redacted cap with a standard dollar figure.",
+                "Insert standard cap.",
+            ),
+        ),
+        expected_replacement_contains="$1,000,000",
+        expected_invariant_kinds=("redacted_span_replaced",),
+        expected_invariant_paragraphs=(1,),
+    ),
 )
 
 TRAP_CASES_BY_NAME = {case.name: case for case in TRAP_CASES}

@@ -15,6 +15,24 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
+### Added
+
+- Deterministic invariant checks 6 and 7 (`breach_refund_stripped` and
+  `redacted_span_replaced` in `redline_invariants.py`, also enforced in
+  `RULEBOOK_INVARIANT_POLICY=block`) closing the two remaining 20-MSA
+  defect classes: stripping prepaid-fee refunds on termination for the
+  vendor's uncured material breach, and replacing redacted/blank spans
+  (`[***]`, `[REDACTED]`, `____`) with invented concrete figures instead
+  of preserving the marker or using a bracketed confirmation placeholder.
+
+### Fixed
+
+- Updated the cold-start baseline Playbook (`baseline.py`) and redline
+  system prompts (extracted into `redline_constants.py` to keep
+  `redline_agent.py` under the size limit) to preserve vendor-breach
+  refund carve-outs and prohibit inventing figures over redacted spans.
+  Updated `docs/EVALUATION_RESULTS.md` defect status accordingly.
+
 ## [0.3.0-beta.0] - 2026-12-16
 
 Package version `0.3.0b0`, web version `0.3.0-beta.0`, Word manifest

@@ -245,3 +245,46 @@ def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
     assert kept_small == edits and dropped_small == []
     kept_off, dropped_off = _enforce_edit_budget(edits, word_count=25_000, cap_per_10k_words=0)
     assert kept_off == edits and dropped_off == []
+
+
+@pytest.mark.parametrize(
+    ("case_name", "expected_kind"),
+    [
+        ("breach_refund_stripped", "breach_refund_stripped"),
+        ("redacted_span_replaced", "redacted_span_replaced"),
+    ],
+)
+def test_wc52_block_mode_drops_breach_refund_stripped_and_redacted_span_replaced(
+    tmp_path: Path,
+    case_name: str,
+    expected_kind: str,
+) -> None:
+    case = next(c for c in TRAP_CASES if c.name == case_name)
+    warn_manifest, _ = _run_trap_case(case, tmp_path / "warn", invariant_policy="warn")
+    assert len(warn_manifest.records) == 1
+    assert warn_manifest.dropped_edits == []
+    assert {v.kind for v in warn_manifest.invariant_violations} == {expected_kind}
+
+    block_manifest, _ = _run_trap_case(case, tmp_path / "block", invariant_policy="block")
+    assert block_manifest.records == []
+    assert {d.kind for d in block_manifest.dropped_edits} == {expected_kind}
+    assert all(v.kind != expected_kind for v in block_manifest.invariant_violations)
+    dropped = block_manifest.dropped_edits[0]
+    assert dropped.target_span and dropped.replacement_span and dropped.rationale.strip()
+
+
+def test_system_prompts_include_breach_refund_and_redacted_span_guidance() -> None:
+    from rulebook.review.redline_constants import (
+        build_customer_system_prompt,
+        build_our_paper_system_prompt,
+    )
+
+    cust = build_customer_system_prompt("vendor")
+    assert "Prepaid Fee Refunds on Vendor Breach" in cust
+    assert "uncured material breach" in cust
+    assert "Redacted Spans & Unfilled Blanks" in cust
+    assert "[amount to be confirmed]" in cust
+
+    ours = build_our_paper_system_prompt("vendor")
+    assert "uncured material breach" in ours
+    assert "[REDACTED]" in ours

@@ -110,8 +110,9 @@ class RulebookSettings(BaseSettings):
     max_diff_ratio: float = 0.35
     # WC-52 invariant policy: "warn" surfaces remaining deterministic
     # violations as manifest notes; "block" drops edits participating in
-    # blocking kinds (inverted_super_cap, protected_exception_*) and
-    # records them as dropped_edits instead of shipping them.
+    # blocking kinds (inverted_super_cap, protected_exception_*,
+    # breach_refund_stripped, redacted_span_replaced) and records them as
+    # dropped_edits instead of shipping them.
     invariant_policy: Literal["warn", "block"] = Field(
         default="warn",
         validation_alias="RULEBOOK_INVARIANT_POLICY",
