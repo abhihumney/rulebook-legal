@@ -25,6 +25,16 @@ const STRIPPED_REQUEST_HEADERS = new Set([
   "cookie",
   "authorization",
   "x-api-key",
+  // Client-supplied forwarding headers must never reach the API. The API
+  // rate limiter keys on request.client.host; letting a browser tell the
+  // upstream who it is would let it rotate buckets. Uvicorn proxy-header
+  // trust is also disabled for the shipped CLI server (defence in depth).
+  "forwarded",
+  "x-forwarded-for",
+  "x-forwarded-host",
+  "x-forwarded-proto",
+  "x-forwarded-port",
+  "x-real-ip",
 ]);
 
 // Response headers worth forwarding to the browser. Anything not listed

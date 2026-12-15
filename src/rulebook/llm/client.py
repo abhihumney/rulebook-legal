@@ -90,9 +90,17 @@ def merge_usage(primary: LLMUsage, secondary: LLMUsage | None) -> LLMUsage:
     """Merge primary review usage with optional separate triage-model usage."""
     if secondary is None or secondary.calls == 0:
         return primary.model_copy(deep=True)
-    cost_source = (
-        primary.cost_source if primary.cost_source == secondary.cost_source else "estimated_table"
-    )
+    cost_source: Literal["provider_reported", "estimated_table", "unknown"]
+    if "unknown" in (primary.cost_source, secondary.cost_source):
+        # Never let an unpriced triage/primary call hide behind the other
+        # model's table estimate.
+        cost_source = "unknown"
+    else:
+        cost_source = (
+            primary.cost_source
+            if primary.cost_source == secondary.cost_source
+            else "estimated_table"
+        )
     return LLMUsage(
         provider=primary.provider or secondary.provider,
         model=primary.model or secondary.model,

@@ -135,7 +135,7 @@ def test_word_estimate_returns_time_bounds_and_job_streams_steps_and_live_edits(
         playbook_path=pb_path,
         db_path=db_path,
         uploads_dir=uploads_dir,
-        settings=RulebookSettings(_env_file=None, drive_max_spend_usd=25.0),
+        settings=RulebookSettings(_env_file=None),
         llm_factory=lambda: mock_llm,
         triage_llm_factory=lambda: mock_llm,
     )

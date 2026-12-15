@@ -23,7 +23,7 @@ from fastapi import HTTPException
 from rulebook.api.helpers import SlidingWindowRateLimiter, _format_wait
 from rulebook.config import RulebookSettings
 from rulebook.llm.client import LLMClient, create_llm_client, create_triage_llm_client
-from rulebook.playbook.store import RulebookDB
+from rulebook.playbook.store import RulebookDB, playbook_write_lock
 
 # Log records keep the pre-split logger name: log tooling and the WC-35
 # rate-limit guard key off it (see test_rate_limiting.py).
@@ -53,6 +53,17 @@ class ApiContext:
             yield db
         finally:
             db.close()
+
+    @contextmanager
+    def playbook_write(self) -> Iterator[None]:
+        """Serialize a Playbook mutation in this process and across processes.
+
+        ``playbook_lock`` covers API threads; the adjacent lock file adds a
+        cross-process guard so a Drive watch process cannot save a stale
+        copy over an API edit.
+        """
+        with self.playbook_lock, playbook_write_lock(self.pb_path).hold():
+            yield
 
     def make_llm(self) -> LLMClient:
         if self.llm_factory is not None:
@@ -97,8 +108,8 @@ class ApiContext:
                 f"Too many {label} requests. Please wait about "
                 f"{_format_wait(retry_after)} before trying again. "
                 f"The limit is {limit} {label} request(s) per {window_label} "
-                "from each client. This limit is separate from the daily "
-                "spend budget, which also applies to reviews."
+                "from each client. There is no in-app daily spend cap; set a "
+                "spend limit on your provider key."
             ),
             headers={"Retry-After": str(retry_seconds)},
         )

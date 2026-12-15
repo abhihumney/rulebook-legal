@@ -50,7 +50,7 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
                     (not p.theme) or ("surgical exemplar" in p.summary.lower()) for p in pending
                 )
                 if has_legacy:
-                    with ctx.playbook_lock:
+                    with ctx.playbook_write():
                         playbook = _load_or_default_playbook(ctx.pb_path)
                         consolidate_prs(
                             db,
@@ -70,7 +70,7 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
         use_llm = bool(payload and payload.use_llm)
         llm = ctx.make_llm() if use_llm else None
         with ctx.open_db() as db:
-            with ctx.playbook_lock:
+            with ctx.playbook_write():
                 playbook = _load_or_default_playbook(ctx.pb_path)
                 res = consolidate_prs(
                     db,
@@ -84,7 +84,7 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
 
     @router.post("/api/prs/{pr_id}/approve")
     def approve_pr(pr_id: str, payload: ApprovePRRequest) -> dict[str, Any]:
-        with ctx.open_db() as db, ctx.playbook_lock:
+        with ctx.open_db() as db, ctx.playbook_write():
             playbook = _load_or_default_playbook(ctx.pb_path)
             pr = db.get_pr(pr_id)
             if pr is None:
@@ -110,7 +110,7 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
     @router.post("/api/prs/{pr_id}/revert")
     def revert_pr(pr_id: str, payload: RevertPRRequest | None = None) -> dict[str, Any]:
         force = bool(payload and payload.force)
-        with ctx.open_db() as db, ctx.playbook_lock:
+        with ctx.open_db() as db, ctx.playbook_write():
             playbook = _load_or_default_playbook(ctx.pb_path)
             pr = db.get_pr(pr_id)
             if pr is None:

@@ -19,18 +19,16 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
 from rulebook.api.context import ApiContext
 from rulebook.api.helpers import (
     WordInlineFeedbackRequest,
-    _budget_snapshot,
     _build_review_steps,
     _client_id,
     _estimate_review_seconds,
     _load_or_default_playbook,
-    _parse_bool,
     _parse_optional_float,
     _parse_optional_int,
     _read_upload_capped,
@@ -45,14 +43,8 @@ from rulebook.corpus.templates import (
     detect_silent_template_edits,
     match_document_to_templates,
 )
-from rulebook.drive.sync import (
-    add_today_spend,
-    parse_deal_value_from_filename,
-)
-from rulebook.llm.client import (
-    LLMClient,
-    estimate_cost_usd,
-)
+from rulebook.drive.sync import parse_deal_value_from_filename
+from rulebook.llm.client import LLMClient, estimate_cost_usd
 from rulebook.logging_config import bind_correlation
 from rulebook.models import (
     Playbook,
@@ -121,7 +113,6 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
 
         with ctx.open_db() as db:
             templates = db.list_templates()
-            budget = _budget_snapshot(db, ctx.cfg)
 
         matched_tpl, tpl_sim = match_document_to_templates(doc, templates)
         if paper_type == "auto":
@@ -229,16 +220,14 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             "estimated_cost_usd": round(est_cost, 4),
             "estimated_seconds_min": est_sec_min,
             "estimated_seconds_max": est_sec_max,
-            "budget": budget,
         }
 
     async def _prepare_review_job(
         file: UploadFile,
         deal_value: str,
         max_clauses: str,
-        override_budget: str,
         client_id: str,
-    ) -> tuple[Playbook, Path, Path, Path, float | None, int | None] | JSONResponse:
+    ) -> tuple[Playbook, Path, Path, Path, float | None, int | None]:
         filename = _safe_filename(file.filename)
         if Path(filename).suffix.lower() != ".docx":
             raise HTTPException(
@@ -256,29 +245,10 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         fname_value, customer_stem = parse_deal_value_from_filename(filename)
         resolved_value = parsed_value if parsed_value is not None else fname_value
         parsed_max_clauses = _parse_optional_int(max_clauses)
-        force_budget = _parse_bool(override_budget)
 
-        with ctx.open_db() as db:
-            budget = _budget_snapshot(db, ctx.cfg)
-            if budget["exceeded"] and not force_budget:
-                return JSONResponse(
-                    status_code=402,
-                    content={
-                        "detail": (
-                            f"Daily review budget reached (${budget['today_spend_usd']:.4f} / "
-                            f"${budget['daily_budget_usd']:.2f}). Add daily budget or confirm override."
-                        ),
-                        "budget_exceeded": True,
-                        "budget": budget,
-                    },
-                )
-
-        # Rate limit (WC-35) after the budget gate: requests rejected
-        # above for validation or budget reasons never reach the
-        # expensive review pipeline, so they do not consume quota.
-        # Counting here, before the upload is streamed to disk, bounds
-        # how many review jobs one client can start per window across
-        # both the async (/start) and sync (/upload) entry points.
+        # Rate limit (WC-35) before the upload is streamed to disk, bounding
+        # how many review jobs one client can start per window across both
+        # the async (/start) and sync (/upload) entry points.
         ctx.enforce_rate_limit(
             ctx.review_rate_limiter,
             category="review",
@@ -347,11 +317,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 manifest.model_dump_json(indent=2), encoding="utf-8"
             )
             db.set_sync_meta(f"ready_docx:{manifest.run_id}", str(ready_path))
-            if manifest.usage.estimated_cost_usd > 0:
-                add_today_spend(db, manifest.usage.estimated_cost_usd)
-            detail = _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
-            detail["budget"] = _budget_snapshot(db, ctx.cfg)
-            return detail
+            return _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
 
     @router.post("/api/reviews/upload")
     async def upload_and_review(
@@ -360,13 +326,8 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         deal_value: str = Form(""),
         paper_type: Literal["auto", "customer_paper", "our_paper"] = Form("auto"),
         max_clauses: str = Form(""),
-        override_budget: str = Form("false"),
     ) -> Any:
-        prepared = await _prepare_review_job(
-            file, deal_value, max_clauses, override_budget, _client_id(request)
-        )
-        if isinstance(prepared, JSONResponse):
-            return prepared
+        prepared = await _prepare_review_job(file, deal_value, max_clauses, _client_id(request))
         playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
 
         try:
@@ -400,13 +361,8 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         deal_value: str = Form(""),
         paper_type: Literal["auto", "customer_paper", "our_paper"] = Form("auto"),
         max_clauses: str = Form(""),
-        override_budget: str = Form("false"),
     ) -> Any:
-        prepared = await _prepare_review_job(
-            file, deal_value, max_clauses, override_budget, _client_id(request)
-        )
-        if isinstance(prepared, JSONResponse):
-            return prepared
+        prepared = await _prepare_review_job(file, deal_value, max_clauses, _client_id(request))
         playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
 
         try:
@@ -709,7 +665,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             lawyer_path = fb_dir / filename
             lawyer_path.write_bytes(raw_bytes)
 
-            with ctx.playbook_lock:
+            with ctx.playbook_write():
                 playbook = _load_or_default_playbook(ctx.pb_path)
                 items, prs = analyze_feedback(
                     orig_path,
@@ -757,7 +713,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             manifest = db.get_manifest(run_id)
             if manifest is None:
                 raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
-            with ctx.playbook_lock:
+            with ctx.playbook_write():
                 playbook = _load_or_default_playbook(ctx.pb_path)
                 items, prs = analyze_inline_feedback(
                     manifest,

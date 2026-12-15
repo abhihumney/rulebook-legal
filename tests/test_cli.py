@@ -882,10 +882,9 @@ def test_cli_serve_starts_server_and_reports_missing_web_extra(
     captured: dict[str, object] = {}
     sentinel_app = object()
 
-    def fake_run(api: object, *, host: str, port: int) -> None:
+    def fake_run(api: object, **kwargs: object) -> None:
         captured["api"] = api
-        captured["host"] = host
-        captured["port"] = port
+        captured.update(kwargs)
 
     import uvicorn
 
@@ -909,7 +908,13 @@ def test_cli_serve_starts_server_and_reports_missing_web_extra(
         ],
     )
     assert res.exit_code == 0, res.output
-    assert captured == {"api": sentinel_app, "host": "127.0.0.1", "port": 8765}
+    assert captured == {
+        "api": sentinel_app,
+        "host": "127.0.0.1",
+        "port": 8765,
+        "proxy_headers": False,
+        "forwarded_allow_ips": "",
+    }
 
     monkeypatch.setitem(sys.modules, "uvicorn", None)
     res_missing = runner.invoke(app, ["serve"])

@@ -209,6 +209,12 @@ def test_wc52_block_mode_drops_inverted_super_cap_edit_and_records_it(
     assert {d.kind for d in manifest.dropped_edits} == {"inverted_super_cap"}
     assert {d.paragraph_index for d in manifest.dropped_edits} == {2}
     assert all(v.kind != "inverted_super_cap" for v in manifest.invariant_violations)
+    dropped = manifest.dropped_edits[0]
+    assert dropped.clause_id == case.expected_clause_id
+    assert "$5,000,000" in dropped.target_span
+    assert "$1,000,000" in dropped.replacement_span
+    assert dropped.rationale.strip()
+    assert dropped.detail.strip()
 
 
 def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
@@ -222,6 +228,7 @@ def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
             disposition=ClauseDisposition.PUSHBACK_REQUIRED,
             target_span=f"target {idx}",
             replacement_span=f"replacement {idx}",
+            rationale=f"rationale {idx}",
             risk_level=risk,  # type: ignore[arg-type]
         )
 
@@ -232,6 +239,7 @@ def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
     assert {e.risk_level for e in kept} >= {"critical"}
     assert len(dropped) == 5
     assert {d.kind for d in dropped} == {"deferred_over_edit_budget"}
+    assert all(d.target_span and d.replacement_span and d.rationale for d in dropped)
     # Small documents are exempt, and a zero cap disables the budget.
     kept_small, dropped_small = _enforce_edit_budget(edits, word_count=5_000, cap_per_10k_words=10)
     assert kept_small == edits and dropped_small == []

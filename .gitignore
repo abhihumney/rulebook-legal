@@ -30,6 +30,7 @@ private/
 *.db-wal
 *.db-shm
 *.local.yaml
+*.yaml.lock
 
 # OS
 .DS_Store

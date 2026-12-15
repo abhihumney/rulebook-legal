@@ -159,10 +159,12 @@ def test_sqlite_adr_matches_the_store_schema() -> None:
 
 
 def test_migration_adr_matches_the_store_implementation() -> None:
+    from rulebook.playbook.store import SCHEMA_VERSION
+
     store = (REPO_ROOT / "src/rulebook/playbook/store.py").read_text(encoding="utf-8")
     text = _adr("0009-versioned-sqlite-schema-migrations.md")
     for needle in (
-        "SCHEMA_VERSION = 1",
+        f"SCHEMA_VERSION = {SCHEMA_VERSION}",
         "_MIGRATIONS",
         "schema_migrations",
         "PRAGMA user_version",

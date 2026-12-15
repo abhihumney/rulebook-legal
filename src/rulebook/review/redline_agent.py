@@ -190,12 +190,16 @@ def _enforce_edit_budget(
         DroppedEditNote(
             paragraph_index=ed.paragraph_index,
             clause_id=ed.clause_id,
+            section=ed.section,
             kind="deferred_over_edit_budget",
             detail=(
                 f"Deferred by large-document edit budget ({cap_per_10k_words} edits per "
                 f"10k words on a {word_count:,}-word document); highest-risk edits were "
                 "kept for this markup round."
             ),
+            target_span=ed.target_span,
+            replacement_span=ed.replacement_span,
+            rationale=ed.rationale,
         )
         for i, ed in enumerate(candidate_edits)
         if i not in keep_idx
@@ -1388,8 +1392,12 @@ def review_document(
                 DroppedEditNote(
                     paragraph_index=ed.paragraph_index,
                     clause_id=ed.clause_id,
+                    section=ed.section,
                     kind=kind_by_para.get(ed.paragraph_index, ""),
                     detail=detail_by_para.get(ed.paragraph_index, ""),
+                    target_span=ed.target_span,
+                    replacement_span=ed.replacement_span,
+                    rationale=ed.rationale,
                 )
                 for ed in participating
             )

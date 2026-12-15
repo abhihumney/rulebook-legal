@@ -4,16 +4,40 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import typer
 from rich.console import Console
 
 from rulebook.models import CompanyProfile
 from rulebook.playbook.baseline import apply_profile_to_playbook
-from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
+from rulebook.playbook.store import (
+    RulebookDB,
+    load_playbook,
+    playbook_write_lock,
+    save_playbook,
+)
 
 console = Console()
+
+
+def uvicorn_server_kwargs(host: str, port: int) -> dict[str, Any]:
+    """Explicit Uvicorn options for ``rulebook serve``.
+
+    Uvicorn defaults to ``proxy_headers=True`` with a loopback
+    ``forwarded_allow_ips`` list, which lets any local caller rewrite
+    ``request.client.host`` through ``X-Forwarded-For``. The API rate
+    limiter keys on that address, so the default would let a caller
+    rotate its header to bypass the burst guard. The CLI server is the
+    edge in the shipped single-host setup: disable proxy-header trust
+    entirely rather than relying on the framework default.
+    """
+    return {
+        "host": host,
+        "port": port,
+        "proxy_headers": False,
+        "forwarded_allow_ips": "",
+    }
 
 
 def register_serve_commands(app: typer.Typer) -> None:
@@ -50,7 +74,7 @@ def register_serve_commands(app: typer.Typer) -> None:
             db_path=db_path,
             uploads_dir=uploads_dir,
         )
-        uvicorn.run(api, host=host, port=port)
+        uvicorn.run(api, **uvicorn_server_kwargs(host, port))
 
     @app.command("init-saas")
     def init_saas_cmd(
@@ -83,11 +107,12 @@ def register_serve_commands(app: typer.Typer) -> None:
             onboarding_tier="profile_only",
             updated_at=now,
         )
-        existing = load_playbook(out) if out.exists() else None
-        pb, stats = apply_profile_to_playbook(
-            existing, profile, mode="replace" if replace else "merge"
-        )
-        save_playbook(pb, out)
+        with playbook_write_lock(out).hold():
+            existing = load_playbook(out) if out.exists() else None
+            pb, stats = apply_profile_to_playbook(
+                existing, profile, mode="replace" if replace else "merge"
+            )
+            save_playbook(pb, out)
         db = RulebookDB(db_path)
         try:
             db.save_company_profile(profile)

@@ -42,6 +42,24 @@ describe("buildProxyRequestHeaders", () => {
     expect(headers.get("content-type")).toBe("application/json");
   });
 
+  it("strips client-supplied forwarding headers so the API cannot be told who the client is", () => {
+    const incoming = new Headers({
+      "X-Forwarded-For": "203.0.113.99",
+      Forwarded: "for=203.0.113.99;proto=https",
+      "X-Real-IP": "203.0.113.99",
+      "X-Forwarded-Host": "attacker.example",
+      "X-Forwarded-Proto": "https",
+      "Content-Type": "application/json",
+    });
+    const headers = buildProxyRequestHeaders(incoming, SYNTHETIC_KEY);
+    expect(headers.get("x-forwarded-for")).toBeNull();
+    expect(headers.get("forwarded")).toBeNull();
+    expect(headers.get("x-real-ip")).toBeNull();
+    expect(headers.get("x-forwarded-host")).toBeNull();
+    expect(headers.get("x-forwarded-proto")).toBeNull();
+    expect(headers.get("content-type")).toBe("application/json");
+  });
+
   it("sends no auth header when no server key is configured", () => {
     const incoming = new Headers({ "X-API-Key": "client-supplied" });
     expect(buildProxyRequestHeaders(incoming, undefined).get("x-api-key")).toBeNull();

@@ -121,9 +121,9 @@ def test_inventory_counts_match_the_published_table() -> None:
     assert inventory == {
         "dashboard": {
             "files": 1,
-            "lines": 1133,
-            "jsx_text": 50,
-            "copy_literals": 52,
+            "lines": 1078,
+            "jsx_text": 48,
+            "copy_literals": 50,
             "attributes": 8,
         },
         "onboarding": {
@@ -135,7 +135,7 @@ def test_inventory_counts_match_the_published_table() -> None:
         },
         "playbook": {
             "files": 1,
-            "lines": 938,
+            "lines": 944,
             "jsx_text": 38,
             "copy_literals": 36,
             "attributes": 8,
@@ -149,16 +149,16 @@ def test_inventory_counts_match_the_published_table() -> None:
         },
         "word_taskpane": {
             "files": 7,
-            "lines": 3965,
+            "lines": 3947,
             "jsx_text": 51,
             "copy_literals": 94,
             "attributes": 14,
         },
         "shared_shell_lib": {
-            "files": 6,
-            "lines": 1224,
-            "jsx_text": 9,
-            "copy_literals": 53,
+            "files": 7,
+            "lines": 1260,
+            "jsx_text": 16,
+            "copy_literals": 52,
             "attributes": 1,
         },
         "api_route_handler": {
@@ -170,20 +170,20 @@ def test_inventory_counts_match_the_published_table() -> None:
         },
     }
     assert totals == {
-        "files": 18,
-        "lines": 9698,
-        "jsx_text": 242,
-        "copy_literals": 345,
+        "files": 19,
+        "lines": 9667,
+        "jsx_text": 247,
+        "copy_literals": 342,
         "attributes": 39,
     }
     # The published table carries the recomputed numbers, not stale ones.
     page = _read("docs/internationalization.md")
     for row in (
-        "| Dashboard (`web/src/app/page.tsx`) | 1 | 1,133 | 50 | 52 | 8 |",
+        "| Dashboard (`web/src/app/page.tsx`) | 1 | 1,078 | 48 | 50 | 8 |",
         "| Onboarding (`web/src/app/onboarding/page.tsx`) | 1 | 1,310 | 54 | 58 | 5 |",
-        "| Playbook (`web/src/app/playbook/page.tsx`) | 1 | 938 | 38 | 36 | 8 |",
+        "| Playbook (`web/src/app/playbook/page.tsx`) | 1 | 944 | 38 | 36 | 8 |",
         "| Updates (`web/src/app/prs/page.tsx`) | 1 | 1,098 | 40 | 52 | 3 |",
-        "| Total | 18 | 9,698 | 242 | 345 | 39 |",
+        "| Total | 19 | 9,667 | 247 | 342 | 39 |",
     ):
         assert row in page, row
 

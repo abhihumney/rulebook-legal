@@ -119,11 +119,17 @@ ceiling until the tracked changes land.
   a second API replica would not see the first replica's jobs. Run
   one API process per database.
 - **Thread-locked Playbook writes.** Playbook mutations through the
-  API and CLI are serialized with a `threading.Lock`
-  (`playbook_lock` on `ApiContext` in `src/rulebook/api/context.py`) so concurrent
-  PR approvals and auto-accepts cannot interleave half-written
-  YAML. The lock is per-process: it does not coordinate across
-  processes or hosts, so keep one writer per Playbook file.
+  API and CLI are serialized with a `threading.Lock` (`playbook_lock` on
+  `ApiContext` in `src/rulebook/api/context.py`) plus an adjacent
+  `<playbook>.yaml.lock` file held with `flock`; every load -> modify ->
+  save -> index sequence (rule CRUD, template enrichment, onboarding,
+  profile updates, PR actions, and Drive sync) runs inside that lock.
+  The file lock coordinates an API process and a Drive-watch process on
+  the same host; other hosts still need one writer. Rule edits also
+  carry a Playbook revision (`revision` and `ETag`, sent back as
+  `If-Match`): a stale browser save returns HTTP 409 instead of
+  overwriting a newer Playbook. There is no in-app daily spend cap; set
+  a spend limit on your provider key.
 
 Related deployment items: API authentication is an optional shared
 key (WC-33) that the shipped web stack injects server-side for
@@ -131,8 +137,8 @@ dashboard, Word, and download requests (WC-53, off unless set on
 both the API and the web server), a liveness-only `/healthz`
 endpoint and structured JSON logging (WC-34), and in-process rate
 limiting on expensive review and onboarding starts (WC-35, per
-client address as seen by the API, separate from the upload caps
-and the daily spend budget). With a key set, the API can run behind
+client address as seen by the API, separate from the upload caps;
+there is no in-app daily spend cap). With a key set, the API can run behind
 it on a private network; keep the API on `127.0.0.1` or a private
 network, or behind an authenticated HTTPS reverse proxy, as
 described in [Deployment](deployment.md).

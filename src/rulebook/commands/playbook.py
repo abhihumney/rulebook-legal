@@ -21,7 +21,12 @@ from rulebook.playbook.pr_engine import (
     apply_playbook_pr,
     revert_playbook_pr,
 )
-from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
+from rulebook.playbook.store import (
+    RulebookDB,
+    load_playbook,
+    playbook_write_lock,
+    save_playbook,
+)
 from rulebook.review.feedback import consolidate_prs
 
 console = Console()
@@ -76,14 +81,15 @@ def register_playbook_commands(pr_app: typer.Typer, template_app: typer.Typer) -
             if pr is None:
                 console.print(f"[red]PR not found: {pr_id}[/red]")
                 raise typer.Exit(code=1)
-            playbook = load_playbook(playbook_path)
-            try:
-                updated = apply_playbook_pr(playbook, pr, force=force)
-            except LockedRuleError as exc:
-                console.print(f"[red]{exc}[/red]")
-                raise typer.Exit(code=1) from exc
-            save_playbook(updated, playbook_path)
-            db.save_pr(pr)
+            with playbook_write_lock(playbook_path).hold():
+                playbook = load_playbook(playbook_path)
+                try:
+                    updated = apply_playbook_pr(playbook, pr, force=force)
+                except LockedRuleError as exc:
+                    console.print(f"[red]{exc}[/red]")
+                    raise typer.Exit(code=1) from exc
+                save_playbook(updated, playbook_path)
+                db.save_pr(pr)
         finally:
             db.close()
 
@@ -123,19 +129,20 @@ def register_playbook_commands(pr_app: typer.Typer, template_app: typer.Typer) -
         """Semantically deduplicate pending Playbook PRs and auto-accept >=3x deal patterns."""
         settings = RulebookSettings()
         llm = create_llm_client(settings) if use_llm else None
-        playbook = load_playbook(playbook_path) if playbook_path.exists() else None
-        if playbook is None:
+        if not playbook_path.exists():
             console.print(f"[red]Playbook not found: {playbook_path}[/red]")
             raise typer.Exit(code=1)
         db = RulebookDB(db_path)
         try:
-            res = consolidate_prs(
-                db,
-                playbook,
-                playbook_path=playbook_path,
-                auto_accept_threshold=settings.pr_auto_accept_threshold,
-                llm_client=llm,
-            )
+            with playbook_write_lock(playbook_path).hold():
+                playbook = load_playbook(playbook_path)
+                res = consolidate_prs(
+                    db,
+                    playbook,
+                    playbook_path=playbook_path,
+                    auto_accept_threshold=settings.pr_auto_accept_threshold,
+                    llm_client=llm,
+                )
         finally:
             db.close()
         console.print(
@@ -160,15 +167,16 @@ def register_playbook_commands(pr_app: typer.Typer, template_app: typer.Typer) -
             if pr is None:
                 console.print(f"[red]PR not found: {pr_id}[/red]")
                 raise typer.Exit(code=1)
-            playbook = load_playbook(playbook_path)
-            try:
-                updated = revert_playbook_pr(playbook, pr, force=force)
-            except (LockedRuleError, ValueError) as exc:
-                console.print(f"[red]{exc}[/red]")
-                raise typer.Exit(code=1) from exc
-            save_playbook(updated, playbook_path)
-            db.save_pr(pr)
-            db.index_playbook_precedents(updated)
+            with playbook_write_lock(playbook_path).hold():
+                playbook = load_playbook(playbook_path)
+                try:
+                    updated = revert_playbook_pr(playbook, pr, force=force)
+                except (LockedRuleError, ValueError) as exc:
+                    console.print(f"[red]{exc}[/red]")
+                    raise typer.Exit(code=1) from exc
+                save_playbook(updated, playbook_path)
+                db.save_pr(pr)
+                db.index_playbook_precedents(updated)
         finally:
             db.close()
         console.print(f"[yellow]Reverted {pr_id} from {playbook_path}[/yellow]")
@@ -206,9 +214,10 @@ def register_playbook_commands(pr_app: typer.Typer, template_app: typer.Typer) -
         )
 
         if playbook_path is not None:
-            pb = load_playbook(playbook_path)
-            enriched = enrich_playbook_with_template(pb, profile)
-            save_playbook(enriched, playbook_path)
+            with playbook_write_lock(playbook_path).hold():
+                pb = load_playbook(playbook_path)
+                enriched = enrich_playbook_with_template(pb, profile)
+                save_playbook(enriched, playbook_path)
             filled = sum(1 for r in enriched.rules if r.standard_language.strip())
             console.print(
                 f"[green]Enriched {filled}/{len(enriched.rules)} playbook rules with template language -> {playbook_path}[/green]"
@@ -282,7 +291,8 @@ def register_playbook_commands(pr_app: typer.Typer, template_app: typer.Typer) -
             finally:
                 db.close()
         pb = seed_playbook_from_template(profile, llm)
-        save_playbook(pb, out)
+        with playbook_write_lock(out).hold():
+            save_playbook(pb, out)
         console.print(
             f"[green]Seeded {len(pb.rules)} Day-1 draft playbook rules from '{profile.name}' -> {out}[/green]"
         )
