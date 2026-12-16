@@ -732,9 +732,9 @@ if (screening && demoVideo) {
   const timeEl = $('[data-video-time]', screening);
   const chapters = $$('[data-seek]', screening);
   const chapterStarts = chapters.map((btn) => parseFloat(btn.dataset.seek) || 0);
-  const FALLBACK_DURATION = 86;
-  const PLAY_LABEL = 'Play \u00b7 1:26 \u00b7 no audio';
-  const REPLAY_LABEL = 'Replay \u00b7 1:26 \u00b7 no audio';
+  const FALLBACK_DURATION = 105;
+  const PLAY_LABEL = 'Play \u00b7 1:45 \u00b7 sound on';
+  const REPLAY_LABEL = 'Replay \u00b7 1:45 \u00b7 sound on';
 
   const fmtTime = (value) => {
     const total = Math.max(0, Math.floor(value || 0));
@@ -746,7 +746,8 @@ if (screening && demoVideo) {
   const syncScreen = () => {
     const duration = Number.isFinite(demoVideo.duration) ? demoVideo.duration : FALLBACK_DURATION;
     const elapsed = demoVideo.ended ? duration : demoVideo.currentTime;
-    if (timeEl) timeEl.textContent = `${fmtTime(elapsed)} / ${fmtTime(Math.ceil(duration))}`;
+    // Floor both values so the bar matches the native player (105.3 s reads 01:45).
+    if (timeEl) timeEl.textContent = `${fmtTime(elapsed)} / ${fmtTime(duration)}`;
     let active = 0;
     chapterStarts.forEach((start, idx) => {
       if (demoVideo.currentTime + 0.3 >= start) active = idx;
@@ -762,6 +763,7 @@ if (screening && demoVideo) {
     // Native controls stay hidden under the poster button until the first play,
     // so the overlay is clean. The controls attribute stays in markup for no-JS.
     demoVideo.controls = true;
+    demoVideo.muted = false;
     screening.classList.add('is-playing');
     const promise = demoVideo.play();
     if (promise && typeof promise.catch === 'function') {

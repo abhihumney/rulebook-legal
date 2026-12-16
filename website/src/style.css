@@ -1158,7 +1158,7 @@ body.is-loaded .hero-reveal {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 720 / 405;
+  aspect-ratio: 16 / 9;
   background: #0b0a09;
   object-fit: cover;
 }
