@@ -12,8 +12,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-HOSTED_MP4 = "https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4"
-HOSTED_WEBM = "https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.webm"
+HOSTED_MP4 = "https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4"
+HOSTED_WEBM = (
+    "https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm"
+)
 
 
 def test_demo_gif_not_in_repo_tree() -> None:
