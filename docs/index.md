@@ -9,7 +9,7 @@ Microsoft Word Add-in.** Licensed under
   <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm" type="video/webm">
 </video>
 
-*2-minute walkthrough (audio & captions): 5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook.* Full 1080p download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm).
+*1m45s walkthrough (1.2x, 4K-sourced, audio & captions): 5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook.* Full 1080p download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm).
 
 Rulebook turns a legal team's historical negotiation folders (*Initial
 Draft, Redline Rounds, Final Executed*) into a transparent, Git-versioned
