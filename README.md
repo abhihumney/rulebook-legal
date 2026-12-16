@@ -5,6 +5,10 @@ Licensed under **Apache-2.0**. Documentation: https://abhihumney.github.io/ruleb
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/abhihumney/rulebook-legal/badge)](https://scorecard.dev/viewer/?uri=github.com/abhihumney/rulebook-legal)
 
+[![Rulebook 2-minute workflow demo: Native Microsoft Word Track Changes, Exhibit A table redlines, and in-Word Playbook learning](docs/demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4)
+
+**[Watch the 2-minute demo (1080p MP4)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4)** | [Watch WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm) · *5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook* (hosted as a release asset; only the poster frame is kept in git).
+
 Rulebook turns a legal team's historical negotiation folders (*Initial Draft -> Redline Rounds -> Final Executed*) into a transparent, Git-versioned **Living Playbook**, performs **surgical native `.docx` Track Changes** inside Microsoft Word or the Web Dashboard, and closes the learning loop directly from your lawyers' real edits.
 
 ## Legal and privacy: read this first
@@ -46,13 +50,6 @@ To delete local data, stop the backend or the Compose stack first, then delete t
 Pre-1.0, the FastAPI backend has **no built-in per-user authentication**. An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can require an `X-API-Key` or `Authorization: Bearer` header on `/api/*` requests; unset, there is no API authentication at all. In the Docker Compose stack the same server-side value is passed to the API and web services and the web server injects it upstream for dashboard, Word, and download requests (WC-53), so setting a long random key there protects the stack without exposing the key to the browser. Either way, keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below). Expensive review and onboarding starts are also rate limited per client address as seen by the API (WC-35: HTTP 429 with `Retry-After` over the limit). There is no in-app daily spend cap; set a spend limit on your provider key.
 
 For the fuller threat model, controls, and known gaps, see [`docs/PRIVACY_AND_SECURITY.md`](docs/PRIVACY_AND_SECURITY.md). To report a vulnerability privately, see [`SECURITY.md`](SECURITY.md).
-
-> **60-Second Walkthrough (hosted video)**  
-> *5-Minute Onboarding -> Fortune 500 SEC MSA Review (`$0.10/MSA`) -> Microsoft Word Add-in & In-Word Learning -> Smart Playbook Updates (`Seen >= 3` Auto-Accept + Undo) -> Living Playbook.*
->
-> [![Rulebook 60-second demo: Smart Playbook Updates cards in the web dashboard](docs/demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
->
-> [Watch the demo (MP4)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4) or [watch the WebM version](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.webm). The video is hosted as a release asset instead of a large file in the repo tree; the poster frame above is the only demo image kept in the repo.
 
 ---
 
