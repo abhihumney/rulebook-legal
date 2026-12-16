@@ -11,7 +11,7 @@ Rulebook is pre-1.0 and currently ships as betas.
 | Version | Supported |
 | :--- | :--- |
 | `main` (development branch) | Yes. Fixes land here first. |
-| Latest beta release (currently package `0.3.0b0`, tag `v0.3.0-beta.0`) | Yes. Security fixes are included in the next beta release. |
+| Latest beta release (currently package `0.3.0b1`, tag `v0.3.0-beta.1`) | Yes. Security fixes are included in the next beta release. |
 | Older beta releases | No. Upgrade to the latest beta or run `main` to receive fixes. |
 
 ## Reporting a vulnerability

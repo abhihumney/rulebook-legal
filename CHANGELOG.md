@@ -15,6 +15,12 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
+## [0.3.0-beta.1] - 2026-12-16
+
+Package version `0.3.0b1`, web version `0.3.0-beta.1`, Word manifest
+version `0.3.0.1`. Tagged as `v0.3.0-beta.1`. Carries all work merged
+to `main` since `v0.3.0-beta.0` (PR #91, PR #92, PR #93, and PR #94).
+
 ### Added
 
 - Atheris OOXML fuzz target (`fuzz/fuzz_ooxml.py`) targeting untrusted XML
