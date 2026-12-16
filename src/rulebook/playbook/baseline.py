@@ -116,9 +116,9 @@ def build_cold_start_playbook(profile: CompanyProfile) -> Playbook:
                 title="Payment Terms, Taxes & Renewals",
                 our_role=role,
                 lock_state="approved",
-                favorable_direction=f"Shorter payment windows than {pay_pref} (e.g., Net 15 or due on receipt), upfront {billing_cadence.lower()} invoicing, and clear tax exclusions favor {company}.",
+                favorable_direction=f"Shorter payment windows than {pay_pref} (e.g., Net 15 or due on receipt), upfront {billing_cadence.lower()} invoicing, non-refundable fee clauses without carve-outs, and clear tax exclusions favor {company}.",
                 preferred_position=f"Fees are invoiced {billing_cadence.lower()} and payable {pay_pref} from invoice date, exclusive of taxes; late undisputed amounts accrue standard interest and non-payment permits suspension after notice.",
-                standard_language=f"Customer shall pay all undisputed fees {billing_cadence.lower()} within {pay_pref} from the invoice date. All fees are non-cancelable, non-refundable (except upon termination by Customer for Provider's uncured material breach or as expressly set forth herein), and exclusive of applicable taxes.",
+                standard_language=f"Customer shall pay all undisputed fees {billing_cadence.lower()} within {pay_pref} from the invoice date. All fees are non-cancelable, non-refundable (except as expressly set forth herein), and exclusive of applicable taxes.",
                 acceptable_range=[
                     FallbackBand(
                         condition="deal_value >= 100000",
@@ -144,7 +144,7 @@ def build_cold_start_playbook(profile: CompanyProfile) -> Playbook:
                 our_role=role,
                 lock_state="approved",
                 favorable_direction=f"Committed initial subscription term without termination for convenience, at least 30-day cure period, and no pro-rata refunds on customer convenience exit favor {company}.",
-                preferred_position="Committed initial and renewal terms per the Order Form; termination permitted only for uncured material breach after thirty (30) days written notice; no termination for convenience; preserve pro-rata refund of prepaid unused fees only if Customer terminates for Provider's uncured material breach (never on convenience exit).",
+                preferred_position="Committed initial and renewal terms per the Order Form; termination permitted only for uncured material breach after thirty (30) days written notice; no termination for convenience; preserve any existing pro-rata refund right if Customer terminates for Provider's uncured material breach (never strip a breach refund, and never grant refunds for convenience).",
                 standard_language="This Agreement commences on the Effective Date and continues for the Initial Term set forth in the Order Form, automatically renewing for successive one-year periods unless either party provides written notice of non-renewal at least thirty (30) days prior to renewal. Either party may terminate for material breach uncured thirty (30) days after written notice.",
                 acceptable_range=[
                     FallbackBand(

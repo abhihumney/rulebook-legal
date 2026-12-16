@@ -452,25 +452,65 @@ def _verify_numeric_and_logical_invariants(
 
     # 7. Redacted or blank span replaced with invented concrete figures
     # instead of preserving the redaction marker or using a bracketed
-    # confirmation placeholder (expanded-run finding, 2026-12-12).
+    # confirmation placeholder (expanded-run finding, 2026-12-12; tightened
+    # to ignore structural deletions such as striking termination for
+    # convenience that invent no concrete figures).
+    _concrete_figure_re = re.compile(
+        r"\$\s*[\d,]+(?:\.\d+)?(?:\s*(?:million|billion|[MK])\b)?"
+        r"|\b\d+(?:\.\d+)?\s*(?:%|percent\b|x\b)"
+        r"|\b(?:\d+(?:\.\d+)?|(?:one|two|three|four|five|six|seven|eight|nine|ten|"
+        r"twelve|fifteen|twenty|thirty|forty[- ]?five|sixty|ninety|hundred|thousand|million)"
+        r"(?:\s*\(\d+\))?)\s*"
+        r"(?:business\s+|calendar\s+|consecutive\s+)?"
+        r"(?:days?|weeks?|months?|years?|hours?|minutes?|dollars?|times)\b",
+        re.IGNORECASE,
+    )
+    _t4c_target_re = re.compile(
+        r"\b(?:for\s+(?:its\s+)?convenience|without\s+cause)\b",
+        re.IGNORECASE,
+    )
+    _breach_cure_repl_re = re.compile(r"\bmaterial\s+breach\b", re.IGNORECASE)
+    _money_or_pct_re = re.compile(
+        r"\$\s*\d|\b\d+(?:\.\d+)?\s*(?:%|percent\b|x\b)",
+        re.IGNORECASE,
+    )
+
     for p_idx, ed in edit_by_idx.items():
         orig_markers = len(REDACTED_SPAN_RE.findall(ed.target_span))
         if orig_markers == 0:
             continue
         kept_markers = len(REDACTED_SPAN_RE.findall(ed.replacement_span))
         confirm_brackets = len(CONFIRMATION_BRACKET_RE.findall(ed.replacement_span))
-        if kept_markers + confirm_brackets < orig_markers:
-            violations.append(
-                {
-                    "kind": "redacted_span_replaced",
-                    "paragraph_indices": [p_idx],
-                    "detail": (
-                        f"Edit replaces a redacted or blank span in p={p_idx} without preserving "
-                        "the redaction marker or a bracketed confirmation placeholder "
-                        "(such as [to be confirmed])."
-                    ),
-                }
-            )
+        if kept_markers + confirm_brackets >= orig_markers:
+            continue
+        target_figs = {
+            " ".join(m.group(0).lower().split())
+            for m in _concrete_figure_re.finditer(ed.target_span)
+        }
+        repl_figs = {
+            " ".join(m.group(0).lower().split())
+            for m in _concrete_figure_re.finditer(ed.replacement_span)
+        }
+        new_figs = repl_figs - target_figs
+        if not new_figs:
+            continue
+        if (
+            _t4c_target_re.search(ed.target_span)
+            and _breach_cure_repl_re.search(ed.replacement_span)
+            and not _money_or_pct_re.search(ed.replacement_span)
+        ):
+            continue
+        violations.append(
+            {
+                "kind": "redacted_span_replaced",
+                "paragraph_indices": [p_idx],
+                "detail": (
+                    f"Edit replaces a redacted or blank span in p={p_idx} with invented "
+                    "concrete figures without preserving the redaction marker or a bracketed "
+                    "confirmation placeholder (such as [to be confirmed])."
+                ),
+            }
+        )
 
     return violations
 

@@ -1461,6 +1461,18 @@ def test_verify_flags_redacted_span_replaced_and_allows_preserved_or_bracketed()
         _para(3, "8.4", "8.4 Aggregate liability shall not exceed [***] for all claims."),
         _para(4, "8.5", "8.5 Provider aggregate liability is unlimited and capped at $[***]."),
         _para(5, "8.6", "8.6 Liability is unlimited. Cure period is [***] days."),
+        _para(6, "8.7", "8.7 Wind-down support period shall be [***] months."),
+        _para(
+            7,
+            "8.8",
+            "8.8 Client may, at its sole option, extend the Term for *** on the terms set forth herein.",
+        ),
+        _para(
+            8,
+            "8.9",
+            "8.9 Client may terminate without cause for its convenience at any time after *** following the Effective Date.",
+        ),
+        _para(9, "8.10", "8.10 Crime insurance that [***] with a limit of not less than [***]."),
     ]
     doc = DocumentTree(source_path="redacted.docx", paragraphs=paras)
     para_texts = {p.index: p.text_original for p in paras}
@@ -1513,6 +1525,48 @@ def test_verify_flags_redacted_span_replaced_and_allows_preserved_or_bracketed()
             target_span="Liability is unlimited.",
             replacement_span="Liability is capped at twelve months of fees.",
         ),
+        SurgicalEdit(
+            paragraph_index=6,
+            section="8.7",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="[***] months",
+            replacement_span="three (3) months",
+        ),
+        SurgicalEdit(
+            paragraph_index=7,
+            section="8.8",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span=(
+                "Client may, at its sole option, extend the Term for *** on the terms set forth herein."
+            ),
+            replacement_span="the Term will expire unless the Parties agree in writing to a Renewal Term.",
+        ),
+        SurgicalEdit(
+            paragraph_index=8,
+            section="8.9",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span=(
+                "Client may terminate without cause for its convenience at any time after *** "
+                "following the Effective Date."
+            ),
+            replacement_span=(
+                "Client may terminate only for a material breach that remains uncured thirty (30) "
+                "days after written notice."
+            ),
+        ),
+        SurgicalEdit(
+            paragraph_index=9,
+            section="8.10",
+            clause_id="insurance",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Crime insurance that [***] with a limit of not less than [***].",
+            replacement_span=(
+                "Crime insurance that [***], subject to Provider's active Certificate of Insurance limits."
+            ),
+        ),
     ]
     violations = _verify_numeric_and_logical_invariants(edits, para_texts, doc)
     flagged_idxs = {
@@ -1521,4 +1575,4 @@ def test_verify_flags_redacted_span_replaced_and_allows_preserved_or_bracketed()
         if v["kind"] == "redacted_span_replaced"
         for idx in v["paragraph_indices"]  # type: ignore[attr-defined]
     }
-    assert flagged_idxs == {0, 1, 2}
+    assert flagged_idxs == {0, 1, 2, 6}
