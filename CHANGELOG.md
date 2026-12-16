@@ -17,6 +17,10 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Atheris OOXML fuzz target (`fuzz/fuzz_ooxml.py`) targeting untrusted XML
+  and `.docx` parsing/sanitization (`parse_xml_bytes`, `parse_docx`,
+  `sanitize_docx`), backed by deterministic CI fuzz smoke tests in
+  `tests/test_fuzz_ooxml.py`.
 - Deterministic invariant checks 6 and 7 (`breach_refund_stripped` and
   `redacted_span_replaced` in `redline_invariants.py`, also enforced in
   `RULEBOOK_INVARIANT_POLICY=block`) closing the two remaining 20-MSA
@@ -46,6 +50,8 @@ version heading with the release date. See `docs/RELEASING.md`.
   split-boundary detection, repeated verbatim page-furniture detection
   lowers its length threshold from 80 to 20 characters, and
   `suspension_days_mismatch` skips prior-notice periods preceding `notice`.
+- Guarded `sanitize_docx` against `.docx` archives missing
+  `word/document.xml`, raising a clear `ValueError` instead of `KeyError`.
 
 ## [0.3.0-beta.0] - 2026-12-16
 
