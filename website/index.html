@@ -9,9 +9,12 @@
   <meta name="color-scheme" content="dark light">
   <link rel="canonical" href="%SITE_URL%/">
   <meta property="og:url" content="%SITE_URL%/">
+  <meta property="og:site_name" content="Rulebook">
+  <meta name="application-name" content="Rulebook">
+  <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
   <link rel="icon" href="./favicon.ico" sizes="48x48">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="./favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="manifest" href="./site.webmanifest">
   <meta property="og:type" content="website">
@@ -24,6 +27,33 @@
   <meta name="twitter:title" content="Rulebook · The redline that learns">
   <meta name="twitter:description" content="Open-source contract redlining in Word, with a Living Playbook that learns from every deal.">
   <meta name="twitter:image" content="%SITE_URL%/og.png">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "%SITE_URL%/#organization",
+          "name": "Rulebook",
+          "url": "%SITE_URL%/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "%SITE_URL%/icon-512.png",
+            "width": 512,
+            "height": 512
+          },
+          "sameAs": ["https://github.com/abhihumney/rulebook-legal"]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "%SITE_URL%/#website",
+          "name": "Rulebook",
+          "url": "%SITE_URL%/",
+          "publisher": { "@id": "%SITE_URL%/#organization" }
+        }
+      ]
+    }
+  </script>
 </head>
 <body class="is-loading">
   <a class="skip-link" href="#main">Skip to content</a>

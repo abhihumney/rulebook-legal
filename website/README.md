@@ -66,6 +66,17 @@ SITE_URL=https://rulebook.example pnpm build
 The existing MkDocs Pages workflow (`.github/workflows/docs.yml`) only builds `site/`
 from MkDocs and is untouched; docs remain at https://abhihumney.github.io/rulebook-legal/.
 
+## Search appearance (Google)
+
+`index.html` carries `Organization` and `WebSite` JSON-LD (name Rulebook, logo
+`icon-512.png`), a 48x48 PNG favicon link first, `og:site_name`, canonical and Open Graph
+tags. `public/robots.txt` and `public/sitemap.xml` point at `https://getrulebook.com/`.
+
+Google search results only change after Googlebot recrawls the home page. After a
+deploy, use Search Console (the domain property is verified by DNS TXT records) and run
+URL Inspection on `https://getrulebook.com/` to request indexing. Favicon and site name
+refreshes can trail the recrawl by days to a few weeks.
+
 ## Structure
 
 | Path | Purpose |
