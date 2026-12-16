@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /**
- * Hero backdrop: "Redline in the dark".
- * A lacquer-red shard cut from the Inserted R floats behind the demo player,
- * framed by drifting paper slips, dust and a warm glow. The 3D layer stays
- * ambient on purpose: the product screen carries the message, this gives it
- * depth, warmth and a little parallax as the pointer moves.
+ * Hero backdrop: subtle ink.
+ * A single full-screen shader: slow dark charcoal ink with a low ember glow
+ * gathering behind the demo player. The copy column stays almost black, the
+ * motion is barely perceptible, and the layer renders at a capped pixel ratio
+ * because soft gradients do not need full retina density.
  */
 export function initHero(canvas) {
   const hero = canvas.closest('.hero');
@@ -17,8 +16,10 @@ export function initHero(canvas) {
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
-      alpha: true,
+      antialias: false,
+      alpha: false,
+      depth: false,
+      stencil: false,
       powerPreference: 'high-performance',
     });
   } catch (err) {
@@ -26,346 +27,157 @@ export function initHero(canvas) {
     return { start() {} };
   }
 
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x0b0a09, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.NoToneMapping;
 
-  const CAM_Z = 9;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
-  camera.position.set(0, 0, CAM_Z);
+  const camera = new THREE.Camera();
 
-  // Studio environment for soft reflections on the lacquer shard.
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envScene = new RoomEnvironment();
-  const envRT = pmrem.fromScene(envScene, 0.04);
-  scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.5;
-  envScene.dispose?.();
-  pmrem.dispose();
-
-  const key = new THREE.DirectionalLight(0xfff1dd, 3.0);
-  key.position.set(4, 5, 6);
-  const rim = new THREE.DirectionalLight(0xff9d84, 2.2);
-  rim.position.set(-5, 1.5, -3);
-  const front = new THREE.DirectionalLight(0xffffff, 0.5);
-  front.position.set(-1, 0.5, 7);
-  scene.add(key, rim, front);
-
-  const stage = new THREE.Group();
-  scene.add(stage);
-
-  // ------------------------------------------------------------ red shard
-  // The Inserted R leg in the 256 master grid, centred and extruded.
-  const k = 0.0174;
-  const X = (x) => (x - 127) * k;
-  const Y = (y) => -(y - 127) * k;
-  const legShape = new THREE.Shape();
-  legShape.moveTo(X(110), Y(166));
-  legShape.lineTo(X(158), Y(166));
-  legShape.lineTo(X(218), Y(226));
-  legShape.lineTo(X(170), Y(226));
-  legShape.closePath();
-
-  const legGeo = new THREE.ExtrudeGeometry(legShape, {
-    depth: 0.36,
-    bevelEnabled: true,
-    bevelSize: 0.05,
-    bevelThickness: 0.05,
-    bevelSegments: 5,
-    curveSegments: 4,
-    steps: 1,
-  });
-  legGeo.translate(-(X(110) + X(218)) / 2, -(Y(166) + Y(226)) / 2, -0.18);
-  legGeo.computeVertexNormals();
-
-  const shardMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe8432b,
-    roughness: 0.2,
-    metalness: 0.0,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 1.2,
-    emissive: new THREE.Color(0xe8432b),
-    emissiveIntensity: 0.06,
-  });
-  const shard = new THREE.Mesh(legGeo, shardMat);
-  const shardRig = new THREE.Group();
-  shardRig.add(shard);
-  stage.add(shardRig);
-
-  const SHARD_REST = { rx: 0.34, ry: -0.5, rz: -0.24 };
-
-  // ------------------------------------------------------------ warm glow
-  const glowCanvas = document.createElement('canvas');
-  glowCanvas.width = 512;
-  glowCanvas.height = 512;
-  const gctx = glowCanvas.getContext('2d');
-  const grad = gctx.createRadialGradient(256, 256, 10, 256, 256, 256);
-  grad.addColorStop(0, 'rgba(232, 67, 43, 0.55)');
-  grad.addColorStop(0.35, 'rgba(232, 67, 43, 0.2)');
-  grad.addColorStop(0.7, 'rgba(232, 67, 43, 0.045)');
-  grad.addColorStop(1, 'rgba(232, 67, 43, 0)');
-  gctx.fillStyle = grad;
-  gctx.fillRect(0, 0, 512, 512);
-  const glowTex = new THREE.CanvasTexture(glowCanvas);
-  glowTex.colorSpace = THREE.SRGBColorSpace;
-
-  const glowBase = 0.52;
-  const glow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({
-      map: glowTex,
-      transparent: true,
-      opacity: glowBase,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    })
-  );
-  glow.position.z = -2.6;
-  stage.add(glow);
-
-  // ------------------------------------------------------------ paper slips
-  const roundedRect = (w, h, r) => {
-    const s = new THREE.Shape();
-    const x = -w / 2;
-    const y = -h / 2;
-    s.moveTo(x + r, y);
-    s.lineTo(x + w - r, y);
-    s.quadraticCurveTo(x + w, y, x + w, y + r);
-    s.lineTo(x + w, y + h - r);
-    s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    s.lineTo(x + r, y + h);
-    s.quadraticCurveTo(x, y + h, x, y + h - r);
-    s.lineTo(x, y + r);
-    s.quadraticCurveTo(x, y, x + r, y);
-    return s;
+  const uniforms = {
+    uTime: { value: 0 },
+    uIntro: { value: 0 },
+    uAspect: { value: 1.6 },
+    uPointer: { value: new THREE.Vector2() },
+    uFocusA: { value: new THREE.Vector2(0.8, 0.74) },
+    uFocusB: { value: new THREE.Vector2(0.81, 0.14) },
+    uScroll: { value: 0 },
   };
 
-  const slipConfigs = [
-    { fx: 0.035, fy: 0.22, z: -1.5, w: 0.55, h: 2.3, rz: 0.3, ry: -0.3, o: 0.055 },
-    { fx: 0.055, fy: 0.78, z: -1.9, w: 0.8, h: 2.1, rz: -0.24, ry: 0.25, o: 0.042 },
-    { fx: 0.5, fy: 0.05, z: -2.0, w: 0.6, h: 2.2, rz: -0.1, ry: 0.2, o: 0.045 },
-    { fx: 0.965, fy: 0.87, z: -1.7, w: 0.55, h: 1.9, rz: 0.26, ry: -0.25, o: 0.048 },
-    { fx: 0.72, fy: 0.95, z: -1.8, w: 0.42, h: 1.6, rz: 0.08, ry: 0.12, o: 0.04 },
-  ];
-  const slips = slipConfigs.map((cfg, i) => {
-    const shape = roundedRect(cfg.w, cfg.h, 0.05);
-    const geo = new THREE.ShapeGeometry(shape, 8);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xf5f0e6,
-      transparent: true,
-      opacity: cfg.o,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.set(0.04 * (i - 2), cfg.ry, cfg.rz);
-
-    const pts = shape.getPoints(16).map((p) => new THREE.Vector3(p.x, p.y, 0.001));
-    const outlineMat = new THREE.LineBasicMaterial({
-      color: 0xf5f0e6,
-      transparent: true,
-      opacity: cfg.o * 1.6,
-      depthWrite: false,
-    });
-    const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), outlineMat);
-    mesh.add(outline);
-
-    mesh.userData = {
-      fx: cfg.fx,
-      fy: cfg.fy,
-      z: cfg.z,
-      baseX: 0,
-      baseY: 0,
-      baseRz: cfg.rz,
-      baseOp: cfg.o,
-      outlineMat,
-      outlineOp: cfg.o * 1.6,
-      phase: i * 1.37,
-      speed: 0.2 + i * 0.035,
-    };
-    stage.add(mesh);
-    return mesh;
-  });
-
-  // ------------------------------------------------------------ dust
-  const makeDust = (count, color, size, opacity) => {
-    const positions = new Float32Array(count * 3);
-    const seeds = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 1.05;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 1.05;
-      positions[i * 3 + 2] = -0.5 - Math.random() * 2.2;
-      seeds[i] = Math.random() * Math.PI * 2;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const mat = new THREE.PointsMaterial({
-      color,
-      size,
-      transparent: true,
-      opacity,
-      depthWrite: false,
-      sizeAttenuation: true,
-    });
-    const points = new THREE.Points(geo, mat);
-    points.userData = { seeds, base: positions.slice(), baseOp: opacity };
-    stage.add(points);
-    return points;
-  };
-  const dustPaper = makeDust(64, 0xf5f0e6, 0.032, 0.34);
-  const dustRed = makeDust(20, 0xe8432b, 0.05, 0.62);
-
-  // ------------------------------------------------------------ layout
-  const shardBase = new THREE.Vector3();
-  const glowBasePos = new THREE.Vector3();
-  const slipBase = new THREE.Vector3();
-  let aspect = 1.6;
-  let visH = 5.5;
-  let visW = 8.8;
-  let slipFade = 1;
-
-  const placeFraction = (vec, fx, fy, z) => {
-    vec.set((fx - 0.5) * visW, (0.5 - fy) * visH, z);
-  };
-
-  function layout() {
-    const w = hero.clientWidth || window.innerWidth;
-    const h = hero.clientHeight || window.innerHeight;
-    aspect = w / h;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, aspect < 0.8 ? 1.5 : 2));
-    renderer.setSize(w, h, false);
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
-    visH = 2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    visW = visH * aspect;
-
-    const compact = aspect < 1;
-    const phone = aspect < 0.62;
-    slipFade = phone ? 0.55 : compact ? 0.8 : 1;
-    if (compact) {
-      if (phone) {
-        // On phones the copy holds the top of the page; the shard only
-        // grazes the lower right edge of the player card.
-        placeFraction(shardBase, 1.02, 0.8, -1.2);
-        shardRig.scale.setScalar(0.72);
-      } else {
-        placeFraction(shardBase, 0.9, 0.47, -1.2);
-        shardRig.scale.setScalar(0.98);
+  const material = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
       }
-      placeFraction(glowBasePos, 0.5, phone ? 0.68 : 0.6, -2.6);
-      glow.scale.set(visW * 1.25, visH * 0.6, 1);
-    } else {
-      // Shard peeks over the top-right shoulder of the player card, below the nav.
-      const wide = aspect >= 1.45;
-      placeFraction(shardBase, wide ? 0.84 : 0.83, wide ? 0.235 : 0.27, -1.2);
-      shardRig.scale.setScalar(wide ? 1.4 : 1.24);
-      placeFraction(glowBasePos, 0.64, 0.5, -2.6);
-      glow.scale.set(visW * 0.8, visH * 0.95, 1);
-    }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying vec2 vUv;
+      uniform float uTime;
+      uniform float uIntro;
+      uniform float uAspect;
+      uniform vec2 uPointer;
+      uniform vec2 uFocusA;
+      uniform vec2 uFocusB;
+      uniform float uScroll;
 
-    for (const slip of slips) {
-      const d = slip.userData;
-      let fx = d.fx;
-      let fy = d.fy;
-      if (compact) {
-        if (d.fx < 0.2) {
-          fx = 0.05;
-          fy = d.fy < 0.5 ? 0.13 : 0.87;
-        } else if (d.fy > 0.9) {
-          fx = 0.9;
-          fy = 0.94;
-        } else {
-          fx = 0.5;
-          fy = 0.03;
+      vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
+      // 2D simplex noise (Ian McEwan, Ashima Arts; MIT)
+      float snoise(vec2 v) {
+        const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+        vec2 i = floor(v + dot(v, C.yy));
+        vec2 x0 = v - i + dot(i, C.xx);
+        vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+        vec4 x12 = x0.xyxy + C.xxzz;
+        x12.xy -= i1;
+        i = mod289(i);
+        vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+        vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+        m = m * m; m = m * m;
+        vec3 x = 2.0 * fract(p * C.www) - 1.0;
+        vec3 h = abs(x) - 0.5;
+        vec3 ox = floor(x + 0.5);
+        vec3 a0 = x - ox;
+        m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+        vec3 g;
+        g.x = a0.x * x0.x + h.x * x0.y;
+        g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+        return 130.0 * dot(m, g);
+      }
+      float fbm(vec2 p) {
+        float a = 0.5;
+        float f = 1.0;
+        float s = 0.0;
+        for (int i = 0; i < 3; i++) {
+          s += a * snoise(p * f);
+          f *= 1.95;
+          a *= 0.46;
         }
+        return s;
       }
-      placeFraction(slipBase, fx, fy, d.z);
-      d.baseX = slipBase.x;
-      d.baseY = slipBase.y;
-    }
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
 
-    for (const dust of [dustPaper, dustRed]) {
-      dust.scale.set(visW * 1.05, visH * 1.05, 1);
-    }
+      void main() {
+        vec2 uv = vUv;
+        vec2 p = (uv - 0.5) * vec2(uAspect, 1.0) * 1.1;
+        p.y += uScroll * 0.24;
+        float t = uTime * 0.035;
+        vec2 ptr = uPointer * 0.085;
 
-    if (reduced) renderStatic();
-  }
+        // Ember light gathers behind the player; the copy column stays dark.
+        vec2 fA = uFocusA + vec2(uPointer.x * 0.02, uPointer.y * 0.015);
+        vec2 fB = uFocusB + vec2(uPointer.x * 0.014, uPointer.y * 0.01);
+        float focusA = smoothstep(0.88, 0.0, distance(uv * vec2(1.0, 1.22), fA * vec2(1.0, 1.22)));
+        float focusB = smoothstep(0.72, 0.0, distance(uv * vec2(1.0, 1.5), fB * vec2(1.0, 1.5)));
+        float copyDim = mix(0.09, 1.0, smoothstep(0.3, 0.64, uv.x + (uv.y - 0.5) * 0.07));
 
-  // ------------------------------------------------------------ interaction
+        vec2 q = vec2(
+          fbm(p * 0.85 + vec2(0.0, t) + ptr),
+          fbm(p * 0.85 + vec2(5.2, 1.3) - t * 0.7 + ptr)
+        );
+        vec2 r = vec2(
+          fbm(p * 0.92 + 1.55 * q + vec2(1.7, 9.2) + t * 0.8),
+          fbm(p * 0.92 + 1.55 * q + vec2(8.3, 2.8) - t * 0.6)
+        );
+        float f = fbm(p * 1.02 + 1.8 * r + t * 0.25);
+        float warp = smoothstep(0.3, 0.86, f * 0.5 + 0.5);
+
+        float silk = 1.0 - abs(snoise(p * 0.78 + 1.3 * r + vec2(t * 0.5, -t * 0.32)));
+        silk = smoothstep(0.45, 1.0, silk);
+
+        vec3 col = vec3(0.042, 0.038, 0.035);
+        vec3 smoke = vec3(0.108, 0.078, 0.061);
+        vec3 ember = vec3(0.58, 0.18, 0.095);
+        vec3 hot = vec3(1.0, 0.5, 0.3);
+
+        col = mix(col, smoke, warp * 0.48);
+        float emberMask = smoothstep(0.42, 0.96, warp * 0.46 + (q.x * 0.5 + 0.5) * 0.34 + focusA * 0.44);
+        col = mix(col, ember, emberMask * (0.025 + 0.46 * focusA + 0.26 * focusB));
+        col += hot * silk * (0.012 + 0.17 * focusA * emberMask + 0.09 * focusB * emberMask);
+
+        col *= copyDim * 0.94;
+        vec2 vv = uv - 0.5;
+        col *= 1.0 - dot(vv, vv) * 0.45;
+
+        float g = hash(gl_FragCoord.xy + fract(uTime * 0.3) * 171.3) - 0.5;
+        col += g * 0.011;
+        col *= 0.45 + 0.55 * uIntro;
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `,
+  });
+
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  scene.add(quad);
+
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   window.addEventListener(
     'pointermove',
     (e) => {
       pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      pointer.ty = 1 - (e.clientY / window.innerHeight) * 2;
     },
     { passive: true }
   );
 
-  const INTRO_MS = 1500;
+  const STATIC_T = 14;
+  const INTRO_MS = 1800;
   let introStart = null;
   let started = false;
   let rafId = null;
   let visible = true;
-
-  const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
   const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-  function applyState(t, intro, scrollP, px, py) {
-    const e = easeOutCubic(intro);
-
-    stage.position.set(
-      px * 0.24 + (1 - e) * 0.35,
-      -py * 0.14 + scrollP * 0.45 + (1 - e) * -0.1,
-      0
-    );
-
-    // Shard enters along its own diagonal, then breathes in place.
-    const slide = (1 - easeOutExpo(intro)) * 3.4 + Math.sin(t * 0.5 + 0.4) * 0.05;
-    shardRig.position.set(
-      shardBase.x + slide * 0.85 + Math.sin(t * 0.36) * 0.05,
-      shardBase.y + slide * 0.55 + Math.sin(t * 0.62 + 1.2) * 0.07,
-      shardBase.z
-    );
-    shardRig.rotation.set(
-      SHARD_REST.rx + py * 0.22 + (1 - e) * 0.5,
-      SHARD_REST.ry + px * 0.4 + (1 - e) * -0.8,
-      SHARD_REST.rz + Math.sin(t * 0.32) * 0.04 + (1 - e) * 0.4
-    );
-
-    glow.material.opacity = glowBase * (0.78 + 0.22 * Math.sin(t * 0.72)) * (0.35 + 0.65 * e);
-    glow.position.set(glowBasePos.x + px * 0.1, glowBasePos.y - py * 0.06, glowBasePos.z);
-
-    for (const slip of slips) {
-      const d = slip.userData;
-      slip.position.set(
-        d.baseX + Math.cos(t * d.speed * 0.8 + d.phase) * 0.045,
-        d.baseY + Math.sin(t * d.speed + d.phase) * 0.1,
-        d.z
-      );
-      slip.rotation.z = d.baseRz + Math.sin(t * d.speed * 0.9 + d.phase) * 0.04;
-      const fade = (0.25 + 0.75 * e) * slipFade;
-      slip.material.opacity = d.baseOp * fade;
-      d.outlineMat.opacity = d.outlineOp * fade;
-    }
-
-    for (const dust of [dustPaper, dustRed]) {
-      const attr = dust.geometry.getAttribute('position');
-      const arr = attr.array;
-      const { base, seeds, baseOp } = dust.userData;
-      for (let i = 0; i < seeds.length; i++) {
-        arr[i * 3] = base[i * 3] + Math.sin(t * 0.18 + seeds[i]) * 0.012;
-        arr[i * 3 + 1] = base[i * 3 + 1] + Math.sin(t * 0.14 + seeds[i] * 1.7) * 0.016;
-        arr[i * 3 + 2] = base[i * 3 + 2];
-      }
-      attr.needsUpdate = true;
-      dust.material.opacity = baseOp * (0.2 + 0.8 * e);
-      dust.rotation.z = Math.sin(t * 0.05) * 0.02;
-    }
-  }
 
   function scrollProgress() {
     const rect = hero.getBoundingClientRect();
@@ -373,24 +185,50 @@ export function initHero(canvas) {
     return THREE.MathUtils.clamp(-rect.top / h, 0, 1);
   }
 
+  function layout() {
+    const w = hero.clientWidth || window.innerWidth;
+    const h = hero.clientHeight || window.innerHeight;
+    const aspect = w / h;
+    // Soft gradients stay smooth at a capped pixel ratio and cost a fraction
+    // of full-retina shading on large displays.
+    const dpr = Math.min(window.devicePixelRatio || 1, aspect < 0.8 ? 1 : 1.5);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h, false);
+    uniforms.uAspect.value = aspect;
+    const compact = w < 900 || aspect < 1;
+    if (compact) {
+      uniforms.uFocusA.value.set(0.56, 0.43);
+      uniforms.uFocusB.value.set(0.58, 0.16);
+    } else {
+      uniforms.uFocusA.value.set(0.8, 0.74);
+      uniforms.uFocusB.value.set(0.81, 0.14);
+    }
+    if (reduced) renderStatic();
+  }
+
   function renderStatic() {
     pointer.x = pointer.tx = 0;
     pointer.y = pointer.ty = 0;
-    applyState(0, 1, 0, 0, 0);
+    uniforms.uTime.value = STATIC_T;
+    uniforms.uIntro.value = 1;
+    uniforms.uPointer.value.set(0, 0);
+    uniforms.uScroll.value = 0;
     renderer.render(scene, camera);
   }
 
   function frame(now) {
     rafId = null;
     if (!visible || !started) return;
-    if (!introStart) introStart = now;
-    const t = (now - introStart) / 1000;
-    const intro = reduced ? 1 : Math.min((now - introStart) / INTRO_MS, 1);
+    if (introStart === null) introStart = now;
+    const elapsed = (now - introStart) / 1000;
+    const intro = reduced ? 1 : easeOutCubic(Math.min((now - introStart) / INTRO_MS, 1));
 
-    pointer.x += (pointer.tx - pointer.x) * 0.05;
-    pointer.y += (pointer.ty - pointer.y) * 0.05;
-
-    applyState(t, intro, scrollProgress(), pointer.x, pointer.y);
+    pointer.x += (pointer.tx - pointer.x) * 0.045;
+    pointer.y += (pointer.ty - pointer.y) * 0.045;
+    uniforms.uTime.value = elapsed + STATIC_T;
+    uniforms.uIntro.value = intro;
+    uniforms.uPointer.value.set(pointer.x, pointer.y);
+    uniforms.uScroll.value = scrollProgress();
     renderer.render(scene, camera);
     rafId = requestAnimationFrame(frame);
   }
@@ -436,8 +274,10 @@ export function initHero(canvas) {
   layout();
   if (reduced) renderStatic();
   else {
-    // First frame sits behind the loader; the shard is ready to slide in.
-    applyState(0, 0, 0, 0, 0);
+    uniforms.uTime.value = STATIC_T;
+    uniforms.uIntro.value = 0;
+    uniforms.uPointer.value.set(0, 0);
+    uniforms.uScroll.value = 0;
     renderer.render(scene, camera);
   }
 

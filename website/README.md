@@ -9,7 +9,7 @@ Next.js app in `../web/`.
 | Piece | Choice |
 | --- | --- |
 | Build | Vite 8 (`base: './'`, static output in `dist/`) |
-| 3D hero | Three.js 0.187, an ambient redline backdrop (lacquer shard from the inserted leg, paper slips, dust, glow) behind the demo player |
+| 3D hero | Three.js 0.187, a subtle full-screen GLSL ink backdrop: slow charcoal smoke with a low ember glow behind the demo player |
 | Smooth scroll | Lenis 1.3 |
 | Type | Geist (display, UI, body) and Geist Mono (labels, code), self-hosted variable WOFF2 in `src/fonts/` |
 | Markup / behavior | Hand-written semantic HTML, vanilla JS modules, no runtime framework |
@@ -64,7 +64,7 @@ image and canonical URLs point at the planned path.
 | `index.html` | All sections (preloader, nav, hero with inline demo player, ticker, Method, Inside Word, Proof, Privacy, Start, footer), inline SVG sprite and `%SITE_URL%` meta placeholders |
 | `src/main.js` | Lenis scroll, loader, reveals, count-ups, nav theme/progress, hero video overlay/chapters/timecode and demo triggers, hero player tilt, Method scrollytelling, Word mock state cycler, 1,519-cell proof grid, provider selector, terminal tabs/copy, custom cursor, reduced-motion handling |
 | `src/style.css` | Design tokens, every section, responsive breakpoints, `prefers-reduced-motion` fallbacks |
-| `src/three/hero.js` | Three.js hero backdrop: red lacquer shard from the Inserted R, drifting paper slips, dust and warm glow behind the player, with intro, pointer and scroll parallax and layout branches for desktop/tablet/phone |
+| `src/three/hero.js` | Three.js hero backdrop: a single full-screen shader of domain-warped simplex ink with ember light focused behind the demo player. Capped pixel ratio (1.5 desktop, 1 compact), intro fade, pointer parallax, scroll drift, offscreen pause and static render under reduced motion; falls back to the CSS hero gradient when WebGL is unavailable |
 | `src/fonts/` | Self-hosted Geist and Geist Mono variable fonts |
 | `public/` | Favicons, app icons, `og.png`, `site.webmanifest`, `brand/` SVG marks and lockups |
 | `public/media/` | Self-hosted demo video (`demo.mp4`, 1080p H.264 + AAC) and its poster frame (`demo-poster.jpg`, 1280x720) |
@@ -125,8 +125,9 @@ GitHub.
   hero player covers the poster with native controls in place, and the Start trigger
   scrolls the player to 92 px below the viewport top; chapter buttons seek and move the
   active marker; the status and timecode follow play, pause and end; `Replay` restarts.
-- Hero: pointer tilt on the player card flattens during playback; 3D shard stays below
-  the nav and clear of the copy at 1440, 1024, 820 and 390 px widths.
+- Hero: the ink shader stays dark behind the copy column, its ember glow gathers behind
+  the player, pointer tilt on the player card flattens during playback, and the layout
+  holds at 1440, 1024, 820 and 390 px widths. With `no-webgl` the CSS gradient stands in.
 - Keyboard: method steps, Word tabs (arrow keys), provider chips (arrow keys), terminal
   tabs, the copy button, the poster button and the chapter buttons.
 - `prefers-reduced-motion: reduce`: no intro animation, static hero render, no ticker or
