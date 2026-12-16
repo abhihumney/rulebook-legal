@@ -4,9 +4,12 @@
 Microsoft Word Add-in.** Licensed under
 [Apache-2.0](https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE).
 
-[![Rulebook 2-minute workflow demo: Native Microsoft Word Track Changes, Exhibit A table redlines, and in-Word Playbook learning](demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4)
+<video controls playsinline preload="metadata" poster="demo-poster.jpg" style="width:100%;border-radius:10px;">
+  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4" type="video/mp4">
+  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm" type="video/webm">
+</video>
 
-**[Watch the 2-minute demo (1080p MP4)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4)** or [WebM version](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm). Hosted as a release asset; only the poster frame is kept in the repo.
+*2-minute walkthrough (audio & captions): 5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook.* Full 1080p download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm).
 
 Rulebook turns a legal team's historical negotiation folders (*Initial
 Draft, Redline Rounds, Final Executed*) into a transparent, Git-versioned
