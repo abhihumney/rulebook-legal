@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /**
- * Hero scene: "The Inserted R" as a physical sculpture.
- * A paper ceramic R floats in warm ink space while its redline leg
- * slides in along a 45 degree axis. Pointer and scroll add parallax.
+ * Hero backdrop: "Redline in the dark".
+ * A lacquer-red shard cut from the Inserted R floats behind the demo player,
+ * framed by drifting paper slips, dust and a warm glow. The 3D layer stays
+ * ambient on purpose: the product screen carries the message, this gives it
+ * depth, warmth and a little parallax as the pointer moves.
  */
 export function initHero(canvas) {
   const hero = canvas.closest('.hero');
@@ -27,75 +29,38 @@ export function initHero(canvas) {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.0;
 
+  const CAM_Z = 9;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
-  camera.position.set(0, 0, 7.6);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+  camera.position.set(0, 0, CAM_Z);
 
-  // Studio environment for soft physical reflections.
+  // Studio environment for soft reflections on the lacquer shard.
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new RoomEnvironment();
   const envRT = pmrem.fromScene(envScene, 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.62;
+  scene.environmentIntensity = 0.5;
   envScene.dispose?.();
   pmrem.dispose();
 
-  // Lighting: warm key, redline rim, cool fill.
-  const key = new THREE.DirectionalLight(0xfff1dd, 3.3);
-  key.position.set(4.2, 5.4, 6);
-  const rim = new THREE.DirectionalLight(0xff8f73, 2.4);
-  rim.position.set(-5.5, 1.5, -3.2);
-  const cool = new THREE.DirectionalLight(0xa9bdd4, 0.9);
-  cool.position.set(3, -4, 4);
-  const front = new THREE.DirectionalLight(0xffffff, 0.55);
+  const key = new THREE.DirectionalLight(0xfff1dd, 3.0);
+  key.position.set(4, 5, 6);
+  const rim = new THREE.DirectionalLight(0xff9d84, 2.2);
+  rim.position.set(-5, 1.5, -3);
+  const front = new THREE.DirectionalLight(0xffffff, 0.5);
   front.position.set(-1, 0.5, 7);
-  scene.add(key, rim, cool, front);
+  scene.add(key, rim, front);
 
   const stage = new THREE.Group();
   scene.add(stage);
 
-  const rGroup = new THREE.Group();
-  stage.add(rGroup);
-
-  // ------------------------------------------------------------------ geometry
-  // Master coordinates are the 256-unit logo grid. k maps them to world units.
+  // ------------------------------------------------------------ red shard
+  // The Inserted R leg in the 256 master grid, centred and extruded.
   const k = 0.0174;
   const X = (x) => (x - 127) * k;
   const Y = (y) => -(y - 127) * k;
-
-  const stemShape = new THREE.Shape();
-  stemShape.moveTo(X(36), Y(28));
-  stemShape.lineTo(X(134), Y(28));
-  stemShape.absarc(X(134), Y(90), 62 * k, Math.PI / 2, -Math.PI / 2, true);
-  stemShape.lineTo(X(84), Y(152));
-  stemShape.lineTo(X(84), Y(220));
-  stemShape.lineTo(X(36), Y(220));
-  stemShape.closePath();
-
-  const counter = new THREE.Path();
-  counter.moveTo(X(84), Y(68));
-  counter.lineTo(X(134), Y(68));
-  counter.absarc(X(134), Y(91), 23 * k, Math.PI / 2, -Math.PI / 2, true);
-  counter.lineTo(X(84), Y(114));
-  counter.closePath();
-  stemShape.holes.push(counter);
-
-  const DEPTH = 0.56;
-  const BEVEL = 0.05;
-  const stemGeo = new THREE.ExtrudeGeometry(stemShape, {
-    depth: DEPTH,
-    bevelEnabled: true,
-    bevelSize: BEVEL,
-    bevelThickness: BEVEL,
-    bevelSegments: 5,
-    curveSegments: 32,
-    steps: 1,
-  });
-  stemGeo.translate(0, 0, -DEPTH / 2);
-  stemGeo.computeVertexNormals();
-
   const legShape = new THREE.Shape();
   legShape.moveTo(X(110), Y(166));
   legShape.lineTo(X(158), Y(166));
@@ -104,51 +69,35 @@ export function initHero(canvas) {
   legShape.closePath();
 
   const legGeo = new THREE.ExtrudeGeometry(legShape, {
-    depth: DEPTH,
+    depth: 0.36,
     bevelEnabled: true,
-    bevelSize: BEVEL,
-    bevelThickness: BEVEL,
+    bevelSize: 0.05,
+    bevelThickness: 0.05,
     bevelSegments: 5,
-    curveSegments: 8,
+    curveSegments: 4,
     steps: 1,
   });
-  legGeo.translate(0, 0, -DEPTH / 2);
+  legGeo.translate(-(X(110) + X(218)) / 2, -(Y(166) + Y(226)) / 2, -0.18);
   legGeo.computeVertexNormals();
 
-  // Materials: matte paper ceramic for the body, lacquer for the inserted leg.
-  const stemMat = new THREE.MeshPhysicalMaterial({
-    color: 0xefe7d8,
-    roughness: 0.46,
-    metalness: 0.0,
-    clearcoat: 0.34,
-    clearcoatRoughness: 0.42,
-    sheen: 0.5,
-    sheenColor: new THREE.Color(0xfff3de),
-    sheenRoughness: 0.6,
-    envMapIntensity: 0.9,
-  });
-  const legMat = new THREE.MeshPhysicalMaterial({
+  const shardMat = new THREE.MeshPhysicalMaterial({
     color: 0xe8432b,
     roughness: 0.2,
     metalness: 0.0,
     clearcoat: 0.95,
     clearcoatRoughness: 0.12,
-    envMapIntensity: 1.25,
+    envMapIntensity: 1.2,
     emissive: new THREE.Color(0xe8432b),
-    emissiveIntensity: 0.055,
+    emissiveIntensity: 0.06,
   });
+  const shard = new THREE.Mesh(legGeo, shardMat);
+  const shardRig = new THREE.Group();
+  shardRig.add(shard);
+  stage.add(shardRig);
 
-  const stem = new THREE.Mesh(stemGeo, stemMat);
-  stem.position.z = 0.0;
-  rGroup.add(stem);
+  const SHARD_REST = { rx: 0.34, ry: -0.5, rz: -0.24 };
 
-  const legGroup = new THREE.Group();
-  const leg = new THREE.Mesh(legGeo, legMat);
-  leg.position.z = 0.045;
-  legGroup.add(leg);
-  rGroup.add(legGroup);
-
-  // ------------------------------------------------------------------ backdrop glow
+  // ------------------------------------------------------------ warm glow
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = 512;
   glowCanvas.height = 512;
@@ -162,9 +111,10 @@ export function initHero(canvas) {
   gctx.fillRect(0, 0, 512, 512);
   const glowTex = new THREE.CanvasTexture(glowCanvas);
   glowTex.colorSpace = THREE.SRGBColorSpace;
-  const glowBase = 0.6;
+
+  const glowBase = 0.52;
   const glow = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.6, 7.6),
+    new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
       map: glowTex,
       transparent: true,
@@ -173,10 +123,10 @@ export function initHero(canvas) {
       blending: THREE.AdditiveBlending,
     })
   );
-  glow.position.set(0.25, 0.05, -1.7);
+  glow.position.z = -2.6;
   stage.add(glow);
 
-  // ------------------------------------------------------------------ floating paper slips
+  // ------------------------------------------------------------ paper slips
   const roundedRect = (w, h, r) => {
     const s = new THREE.Shape();
     const x = -w / 2;
@@ -194,11 +144,11 @@ export function initHero(canvas) {
   };
 
   const slipConfigs = [
-    { x: -1.55, y: 0.55, z: -1.0, w: 0.62, h: 2.5, rz: 0.34, ry: -0.35, o: 0.08 },
-    { x: 1.58, y: 0.25, z: -1.25, w: 0.78, h: 2.9, rz: -0.22, ry: 0.4, o: 0.06 },
-    { x: -0.72, y: -0.5, z: -1.75, w: 0.9, h: 2.2, rz: -0.14, ry: 0.2, o: 0.04 },
-    { x: 0.95, y: 0.72, z: -1.55, w: 0.5, h: 2.6, rz: 0.2, ry: -0.5, o: 0.055 },
-    { x: 0.12, y: -0.1, z: -0.82, w: 0.34, h: 1.9, rz: 0.08, ry: 0.12, o: 0.075 },
+    { fx: 0.035, fy: 0.22, z: -1.5, w: 0.55, h: 2.3, rz: 0.3, ry: -0.3, o: 0.055 },
+    { fx: 0.055, fy: 0.78, z: -1.9, w: 0.8, h: 2.1, rz: -0.24, ry: 0.25, o: 0.042 },
+    { fx: 0.5, fy: 0.05, z: -2.0, w: 0.6, h: 2.2, rz: -0.1, ry: 0.2, o: 0.045 },
+    { fx: 0.965, fy: 0.87, z: -1.7, w: 0.55, h: 1.9, rz: 0.26, ry: -0.25, o: 0.048 },
+    { fx: 0.72, fy: 0.95, z: -1.8, w: 0.42, h: 1.6, rz: 0.08, ry: 0.12, o: 0.04 },
   ];
   const slips = slipConfigs.map((cfg, i) => {
     const shape = roundedRect(cfg.w, cfg.h, 0.05);
@@ -211,35 +161,43 @@ export function initHero(canvas) {
       side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(cfg.x, cfg.y, cfg.z);
     mesh.rotation.set(0.04 * (i - 2), cfg.ry, cfg.rz);
 
     const pts = shape.getPoints(16).map((p) => new THREE.Vector3(p.x, p.y, 0.001));
-    const outline = new THREE.LineLoop(
-      new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: 0xf5f0e6, transparent: true, opacity: cfg.o * 1.6, depthWrite: false })
-    );
+    const outlineMat = new THREE.LineBasicMaterial({
+      color: 0xf5f0e6,
+      transparent: true,
+      opacity: cfg.o * 1.6,
+      depthWrite: false,
+    });
+    const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), outlineMat);
     mesh.add(outline);
 
     mesh.userData = {
-      baseX: cfg.x,
-      baseY: cfg.y,
+      fx: cfg.fx,
+      fy: cfg.fy,
+      z: cfg.z,
+      baseX: 0,
+      baseY: 0,
       baseRz: cfg.rz,
+      baseOp: cfg.o,
+      outlineMat,
+      outlineOp: cfg.o * 1.6,
       phase: i * 1.37,
-      speed: 0.22 + i * 0.04,
+      speed: 0.2 + i * 0.035,
     };
     stage.add(mesh);
     return mesh;
   });
 
-  // ------------------------------------------------------------------ dust
+  // ------------------------------------------------------------ dust
   const makeDust = (count, color, size, opacity) => {
     const positions = new Float32Array(count * 3);
     const seeds = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 6.4;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 4.2;
-      positions[i * 3 + 2] = -0.4 - Math.random() * 2.6;
+      positions[i * 3] = (Math.random() - 0.5) * 1.05;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 1.05;
+      positions[i * 3 + 2] = -0.5 - Math.random() * 2.2;
       seeds[i] = Math.random() * Math.PI * 2;
     }
     const geo = new THREE.BufferGeometry();
@@ -253,60 +211,90 @@ export function initHero(canvas) {
       sizeAttenuation: true,
     });
     const points = new THREE.Points(geo, mat);
-    points.userData = { seeds, base: positions.slice() };
+    points.userData = { seeds, base: positions.slice(), baseOp: opacity };
     stage.add(points);
     return points;
   };
-  const dustPaper = makeDust(70, 0xf5f0e6, 0.028, 0.4);
-  const dustRed = makeDust(22, 0xe8432b, 0.04, 0.7);
+  const dustPaper = makeDust(64, 0xf5f0e6, 0.032, 0.34);
+  const dustRed = makeDust(20, 0xe8432b, 0.05, 0.62);
 
-  // ------------------------------------------------------------------ layout
-  const basePos = new THREE.Vector3(1.5, 0, 0);
-  let aspect = 1;
-  const REST_Y = -0.22;
-  const REST_X = 0.055;
+  // ------------------------------------------------------------ layout
+  const shardBase = new THREE.Vector3();
+  const glowBasePos = new THREE.Vector3();
+  const slipBase = new THREE.Vector3();
+  let aspect = 1.6;
+  let visH = 5.5;
+  let visW = 8.8;
+  let slipFade = 1;
+
+  const placeFraction = (vec, fx, fy, z) => {
+    vec.set((fx - 0.5) * visW, (0.5 - fy) * visH, z);
+  };
 
   function layout() {
     const w = hero.clientWidth || window.innerWidth;
     const h = hero.clientHeight || window.innerHeight;
     aspect = w / h;
-    const dprCap = aspect < 0.8 ? 1.6 : 2;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, aspect < 0.8 ? 1.5 : 2));
     renderer.setSize(w, h, false);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
+    visH = 2 * CAM_Z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    visW = visH * aspect;
 
-    if (aspect < 0.72) {
-      // Phones: sculpture sits below the copy stack like a poster mark.
-      stage.scale.setScalar(0.43);
-      basePos.set(0.22, -1.04, 0);
-      camera.position.z = 8.4;
-      glow.scale.setScalar(1.25);
-    } else if (aspect < 1.15) {
-      // Tablets and split windows: sculpture tucks into the lower right.
-      stage.scale.setScalar(0.58);
-      camera.position.z = 7.9;
-      const halfW =
-        Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * aspect;
-      basePos.set(Math.max(0.4, halfW - 1.08), -0.95, 0);
-      glow.scale.setScalar(1);
-    } else if (aspect < 1.45) {
-      stage.scale.setScalar(0.72);
-      const extra = THREE.MathUtils.clamp((aspect - 1.3) * 1.8, 0, 0.3);
-      basePos.set(1.2 + extra, 0.02, 0);
-      camera.position.z = 7.6;
-      glow.scale.setScalar(1);
+    const compact = aspect < 1;
+    const phone = aspect < 0.62;
+    slipFade = phone ? 0.55 : compact ? 0.8 : 1;
+    if (compact) {
+      if (phone) {
+        // On phones the copy holds the top of the page; the shard only
+        // grazes the lower right edge of the player card.
+        placeFraction(shardBase, 1.02, 0.8, -1.2);
+        shardRig.scale.setScalar(0.72);
+      } else {
+        placeFraction(shardBase, 0.9, 0.47, -1.2);
+        shardRig.scale.setScalar(0.98);
+      }
+      placeFraction(glowBasePos, 0.5, phone ? 0.68 : 0.6, -2.6);
+      glow.scale.set(visW * 1.25, visH * 0.6, 1);
     } else {
-      stage.scale.setScalar(0.78);
-      const extra = THREE.MathUtils.clamp((aspect - 1.3) * 1.8, 0, 1.15);
-      basePos.set(1.2 + extra, 0.02, 0);
-      camera.position.z = 7.6;
-      glow.scale.setScalar(1);
+      // Shard peeks over the top-right shoulder of the player card, below the nav.
+      const wide = aspect >= 1.45;
+      placeFraction(shardBase, wide ? 0.84 : 0.83, wide ? 0.235 : 0.27, -1.2);
+      shardRig.scale.setScalar(wide ? 1.4 : 1.24);
+      placeFraction(glowBasePos, 0.64, 0.5, -2.6);
+      glow.scale.set(visW * 0.8, visH * 0.95, 1);
     }
+
+    for (const slip of slips) {
+      const d = slip.userData;
+      let fx = d.fx;
+      let fy = d.fy;
+      if (compact) {
+        if (d.fx < 0.2) {
+          fx = 0.05;
+          fy = d.fy < 0.5 ? 0.13 : 0.87;
+        } else if (d.fy > 0.9) {
+          fx = 0.9;
+          fy = 0.94;
+        } else {
+          fx = 0.5;
+          fy = 0.03;
+        }
+      }
+      placeFraction(slipBase, fx, fy, d.z);
+      d.baseX = slipBase.x;
+      d.baseY = slipBase.y;
+    }
+
+    for (const dust of [dustPaper, dustRed]) {
+      dust.scale.set(visW * 1.05, visH * 1.05, 1);
+    }
+
     if (reduced) renderStatic();
   }
 
-  // ------------------------------------------------------------------ interaction state
+  // ------------------------------------------------------------ interaction
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   window.addEventListener(
     'pointermove',
@@ -317,56 +305,65 @@ export function initHero(canvas) {
     { passive: true }
   );
 
-  const AXIS = { x: Math.SQRT1_2, y: -Math.SQRT1_2 };
-  const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
-  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-
-  const INTRO_MS = 1650;
+  const INTRO_MS = 1500;
   let introStart = null;
   let started = false;
   let rafId = null;
   let visible = true;
 
+  const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
   function applyState(t, intro, scrollP, px, py) {
     const e = easeOutCubic(intro);
-    const restRotY = REST_Y;
-    rGroup.rotation.y = restRotY + (1 - e) * -1.15 + px * 0.38 + scrollP * 0.55;
-    rGroup.rotation.x = REST_X + (1 - e) * 0.4 + py * 0.22 - scrollP * 0.12;
-    rGroup.rotation.z = Math.sin(t * 0.32) * 0.018 * e;
-    rGroup.position.y = Math.sin(t * 0.62) * 0.045 * e;
 
     stage.position.set(
-      basePos.x + px * 0.1 + (1 - e) * 0.5,
-      basePos.y - py * 0.05,
-      basePos.z - scrollP * 1.25
+      px * 0.24 + (1 - e) * 0.35,
+      -py * 0.14 + scrollP * 0.45 + (1 - e) * -0.1,
+      0
     );
 
-    const slide = (1 - easeOutExpo(intro)) * 3.1 + scrollP * 1.65 + Math.sin(t * 0.78 + 0.6) * 0.032 * e;
-    legGroup.position.set(AXIS.x * slide, AXIS.y * slide, 0.0);
-    legGroup.rotation.z = (1 - e) * -0.42;
+    // Shard enters along its own diagonal, then breathes in place.
+    const slide = (1 - easeOutExpo(intro)) * 3.4 + Math.sin(t * 0.5 + 0.4) * 0.05;
+    shardRig.position.set(
+      shardBase.x + slide * 0.85 + Math.sin(t * 0.36) * 0.05,
+      shardBase.y + slide * 0.55 + Math.sin(t * 0.62 + 1.2) * 0.07,
+      shardBase.z
+    );
+    shardRig.rotation.set(
+      SHARD_REST.rx + py * 0.22 + (1 - e) * 0.5,
+      SHARD_REST.ry + px * 0.4 + (1 - e) * -0.8,
+      SHARD_REST.rz + Math.sin(t * 0.32) * 0.04 + (1 - e) * 0.4
+    );
 
-    glow.material.opacity = glowBase * (0.85 + 0.15 * Math.sin(t * 0.85));
-    glow.rotation.z = t * 0.04;
+    glow.material.opacity = glowBase * (0.78 + 0.22 * Math.sin(t * 0.72)) * (0.35 + 0.65 * e);
+    glow.position.set(glowBasePos.x + px * 0.1, glowBasePos.y - py * 0.06, glowBasePos.z);
 
     for (const slip of slips) {
       const d = slip.userData;
-      slip.position.y = d.baseY + Math.sin(t * d.speed + d.phase) * 0.12;
-      slip.position.x = d.baseX + Math.cos(t * d.speed * 0.8 + d.phase) * 0.05;
+      slip.position.set(
+        d.baseX + Math.cos(t * d.speed * 0.8 + d.phase) * 0.045,
+        d.baseY + Math.sin(t * d.speed + d.phase) * 0.1,
+        d.z
+      );
       slip.rotation.z = d.baseRz + Math.sin(t * d.speed * 0.9 + d.phase) * 0.04;
-      slip.rotation.y += 0.0;
+      const fade = (0.25 + 0.75 * e) * slipFade;
+      slip.material.opacity = d.baseOp * fade;
+      d.outlineMat.opacity = d.outlineOp * fade;
     }
 
     for (const dust of [dustPaper, dustRed]) {
       const attr = dust.geometry.getAttribute('position');
       const arr = attr.array;
-      const { base, seeds } = dust.userData;
+      const { base, seeds, baseOp } = dust.userData;
       for (let i = 0; i < seeds.length; i++) {
-        arr[i * 3] = base[i * 3] + Math.sin(t * 0.16 + seeds[i]) * 0.16;
-        arr[i * 3 + 1] = base[i * 3 + 1] + Math.sin(t * 0.12 + seeds[i] * 1.7) * 0.22 + ((t * 0.03 + seeds[i]) % 1) * 0.1;
+        arr[i * 3] = base[i * 3] + Math.sin(t * 0.18 + seeds[i]) * 0.012;
+        arr[i * 3 + 1] = base[i * 3 + 1] + Math.sin(t * 0.14 + seeds[i] * 1.7) * 0.016;
         arr[i * 3 + 2] = base[i * 3 + 2];
       }
       attr.needsUpdate = true;
-      dust.rotation.z = Math.sin(t * 0.05) * 0.03;
+      dust.material.opacity = baseOp * (0.2 + 0.8 * e);
+      dust.rotation.z = Math.sin(t * 0.05) * 0.02;
     }
   }
 
@@ -390,8 +387,8 @@ export function initHero(canvas) {
     const t = (now - introStart) / 1000;
     const intro = reduced ? 1 : Math.min((now - introStart) / INTRO_MS, 1);
 
-    pointer.x += (pointer.tx - pointer.x) * 0.055;
-    pointer.y += (pointer.ty - pointer.y) * 0.055;
+    pointer.x += (pointer.tx - pointer.x) * 0.05;
+    pointer.y += (pointer.ty - pointer.y) * 0.05;
 
     applyState(t, intro, scrollProgress(), pointer.x, pointer.y);
     renderer.render(scene, camera);
@@ -439,7 +436,7 @@ export function initHero(canvas) {
   layout();
   if (reduced) renderStatic();
   else {
-    // first frame hidden behind the loader, leg ready to slide in
+    // First frame sits behind the loader; the shard is ready to slide in.
     applyState(0, 0, 0, 0, 0);
     renderer.render(scene, camera);
   }

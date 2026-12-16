@@ -827,14 +827,100 @@ if (screening && demoVideo) {
   ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'durationchange'].forEach((evt) =>
     demoVideo.addEventListener(evt, syncScreen)
   );
+
+  // Hero and Start "Watch the demo" buttons: start playback in the click
+  // gesture (so sound is allowed everywhere), then bring the player on screen
+  // if it is not already fully visible.
+  const triggers = $$('[data-play-demo]');
+  const startFromTrigger = () => {
+    const nearEnd =
+      Number.isFinite(demoVideo.duration) && demoVideo.duration - demoVideo.currentTime < 0.3;
+    if (demoVideo.ended || nearEnd) {
+      try {
+        demoVideo.currentTime = 0;
+      } catch {
+        /* ignore */
+      }
+    }
+    beginPlayback();
+    const rect = screening.getBoundingClientRect();
+    const inView = rect.top >= 68 && rect.bottom <= window.innerHeight + 2;
+    if (!inView) {
+      const y = Math.max(0, window.scrollY + rect.top - 92);
+      if (lenis) lenis.scrollTo(y, { duration: 1.05 });
+      else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+    }
+  };
+  triggers.forEach((el) =>
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      startFromTrigger();
+    })
+  );
+
   demoVideo.controls = false;
   syncScreen();
 }
 
 /* --------------------------------------------------------------------------
-   custom redline cursor (fine pointers only)
+   hero player: subtle 3D tilt toward the pointer (fine pointers only)
    -------------------------------------------------------------------------- */
 const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
+const heroPlayer = $('.hero-player');
+const heroScreen = heroPlayer ? $('.screening', heroPlayer) : null;
+if (heroPlayer && heroScreen && finePointer.matches && !reduced) {
+  let tiltRaf = null;
+  let tx = 0;
+  let ty = 0;
+  let cx = 0;
+  let cy = 0;
+
+  const renderTilt = () => {
+    tiltRaf = null;
+    // Ease to flat while the video plays so the picture stays crisp.
+    const playing = heroScreen.classList.contains('is-playing');
+    const targetX = playing ? 0 : tx;
+    const targetY = playing ? 0 : ty;
+    cx += (targetX - cx) * 0.12;
+    cy += (targetY - cy) * 0.12;
+    const settle = Math.abs(targetX) < 0.002 && Math.abs(targetY) < 0.002;
+    const rx = -cy * 2.2;
+    const ry = cx * 3.0;
+    if (settle && Math.abs(rx) < 0.012 && Math.abs(ry) < 0.012) {
+      cx = 0;
+      cy = 0;
+      heroScreen.style.transform = '';
+      return;
+    }
+    heroScreen.style.transform = `rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+    tiltRaf = requestAnimationFrame(renderTilt);
+  };
+  const kickTilt = () => {
+    if (tiltRaf === null) tiltRaf = requestAnimationFrame(renderTilt);
+  };
+
+  heroPlayer.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const r = heroPlayer.getBoundingClientRect();
+    tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+    ty = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
+    kickTilt();
+  });
+  heroPlayer.addEventListener('pointerleave', () => {
+    tx = 0;
+    ty = 0;
+    kickTilt();
+  });
+  new MutationObserver(kickTilt).observe(heroScreen, {
+    attributes: true,
+    attributeFilter: ['class'],
+  });
+}
+
+/* --------------------------------------------------------------------------
+   custom redline cursor (fine pointers only)
+   -------------------------------------------------------------------------- */
 const cursor = $('.cursor');
 if (cursor && finePointer.matches && !reduced) {
   document.body.classList.add('has-cursor');

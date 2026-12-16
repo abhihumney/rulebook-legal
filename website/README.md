@@ -9,7 +9,7 @@ Next.js app in `../web/`.
 | Piece | Choice |
 | --- | --- |
 | Build | Vite 8 (`base: './'`, static output in `dist/`) |
-| 3D hero | Three.js 0.187, an extruded R sculpture with a sliding redline leg |
+| 3D hero | Three.js 0.187, an ambient redline backdrop (lacquer shard from the inserted leg, paper slips, dust, glow) behind the demo player |
 | Smooth scroll | Lenis 1.3 |
 | Type | Geist (display, UI, body) and Geist Mono (labels, code), self-hosted variable WOFF2 in `src/fonts/` |
 | Markup / behavior | Hand-written semantic HTML, vanilla JS modules, no runtime framework |
@@ -61,10 +61,10 @@ image and canonical URLs point at the planned path.
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | All sections (preloader, nav, hero, ticker, Demo, Method, Inside Word, Proof, Privacy, Start, footer), inline SVG sprite and `%SITE_URL%` meta placeholders |
-| `src/main.js` | Lenis scroll, loader, reveals, count-ups, nav theme/progress, Demo video overlay/chapters/timecode, Method scrollytelling, Word mock state cycler, 1,519-cell proof grid, provider selector, terminal tabs/copy, custom cursor, reduced-motion handling |
+| `index.html` | All sections (preloader, nav, hero with inline demo player, ticker, Method, Inside Word, Proof, Privacy, Start, footer), inline SVG sprite and `%SITE_URL%` meta placeholders |
+| `src/main.js` | Lenis scroll, loader, reveals, count-ups, nav theme/progress, hero video overlay/chapters/timecode and demo triggers, hero player tilt, Method scrollytelling, Word mock state cycler, 1,519-cell proof grid, provider selector, terminal tabs/copy, custom cursor, reduced-motion handling |
 | `src/style.css` | Design tokens, every section, responsive breakpoints, `prefers-reduced-motion` fallbacks |
-| `src/three/hero.js` | Three.js R sculpture: geometry, lighting, intro, pointer/scroll parallax, layout branches for phone/tablet/desktop |
+| `src/three/hero.js` | Three.js hero backdrop: red lacquer shard from the Inserted R, drifting paper slips, dust and warm glow behind the player, with intro, pointer and scroll parallax and layout branches for desktop/tablet/phone |
 | `src/fonts/` | Self-hosted Geist and Geist Mono variable fonts |
 | `public/` | Favicons, app icons, `og.png`, `site.webmanifest`, `brand/` SVG marks and lockups |
 | `public/media/` | Self-hosted demo video (`demo.mp4`, 1080p H.264 + AAC) and its poster frame (`demo-poster.jpg`, 1280x720) |
@@ -72,9 +72,11 @@ image and canonical URLs point at the planned path.
 
 ## Demo video
 
-The `#demo` section (first section after the hero ticker, `00 · Watch it run`) plays the
-demo inline with the browser's native video controls; it never sends visitors to GitHub.
-The Start section's "Watch the demo" button is an in-page anchor to `#demo`.
+The demo player is the hero's right-hand product screen (`figure#demo.screening`): copy
+and calls to action on the left, the poster and player on the right, stacked on tablets
+and phones with the player directly under the copy. The 3D hero backdrop sits behind it,
+so the product screen itself is the hero visual. The player never sends visitors to
+GitHub.
 
 - Source: the `v0.3.0-beta.1` release asset `demo.mp4` (the full 1080p download of the
   1m45s walkthrough linked from the root README) and the frame from
@@ -88,8 +90,15 @@ The Start section's "Watch the demo" button is an in-page anchor to `#demo`.
   with sound on. A top bar shows state (`Ready`, `Playing`, `Paused`, `Ended`) and
   elapsed/total time. Chapter buttons seek and play, highlight the current section, and
   the overlay returns with `Replay` when the clip ends.
+- Triggers: the hero secondary button "Watch the demo" and the Start section's "Watch
+  the demo" both carry `data-play-demo`. A click starts playback in the click gesture
+  (so sound is allowed on every browser) and scrolls the player into view if it is not
+  already fully visible; on desktop the hero player plays in place with no scroll.
+- Tilt: on fine pointers the player card tilts a few degrees toward the pointer, then
+  eases flat while the video plays so the frame stays crisp. Disabled under reduced
+  motion and touch.
 - No JS: the `<video controls>` element plays natively; the overlay and chapter bar are
-  hidden by the `<noscript>` style.
+  hidden by the `<noscript>` style, and the anchors fall back to a plain jump to `#demo`.
 - When a new cut ships, replace `public/media/demo.mp4` and `demo-poster.jpg`, update
   the `data-seek` values in `index.html`, and update the `1:45` label strings and
   `FALLBACK_DURATION` in `src/main.js`.
@@ -112,9 +121,12 @@ The Start section's "Watch the demo" button is an in-page anchor to `#demo`.
 - `pnpm build` and `pnpm preview`: verify fonts, icons, manifest, `og.png`, brand SVGs,
   the R sculpture and the inline demo video (`media/demo.mp4`, 1080p with audio) at
   desktop and phone widths.
-- Demo: poster button starts playback with sound and hides itself; chapter buttons seek
-  and move the active marker; the status and timecode follow play, pause and end;
-  `Replay` restarts.
+- Demo: poster button and both "Watch the demo" buttons start playback with sound; the
+  hero player covers the poster with native controls in place, and the Start trigger
+  scrolls the player to 92 px below the viewport top; chapter buttons seek and move the
+  active marker; the status and timecode follow play, pause and end; `Replay` restarts.
+- Hero: pointer tilt on the player card flattens during playback; 3D shard stays below
+  the nav and clear of the copy at 1440, 1024, 820 and 390 px widths.
 - Keyboard: method steps, Word tabs (arrow keys), provider chips (arrow keys), terminal
   tabs, the copy button, the poster button and the chapter buttons.
 - `prefers-reduced-motion: reduce`: no intro animation, static hero render, no ticker or

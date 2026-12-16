@@ -68,7 +68,6 @@
         <span class="brand-word">Rulebook</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#demo">Demo</a>
         <a href="#method">Method</a>
         <a href="#word">Inside Word</a>
         <a href="#proof">Proof</a>
@@ -87,12 +86,11 @@
   <!-- mobile menu -->
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
     <nav aria-label="Mobile">
-      <a href="#demo"><span class="mm-no mono">01</span>Demo</a>
-      <a href="#method"><span class="mm-no mono">02</span>Method</a>
-      <a href="#word"><span class="mm-no mono">03</span>Inside Word</a>
-      <a href="#proof"><span class="mm-no mono">04</span>Proof</a>
-      <a href="#privacy"><span class="mm-no mono">05</span>Privacy</a>
-      <a href="#start"><span class="mm-no mono">06</span>Get started</a>
+      <a href="#method"><span class="mm-no mono">01</span>Method</a>
+      <a href="#word"><span class="mm-no mono">02</span>Inside Word</a>
+      <a href="#proof"><span class="mm-no mono">03</span>Proof</a>
+      <a href="#privacy"><span class="mm-no mono">04</span>Privacy</a>
+      <a href="#start"><span class="mm-no mono">05</span>Get started</a>
     </nav>
     <div class="mm-foot">
       <a href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
@@ -105,20 +103,47 @@
     <!-- ============================================================ HERO -->
     <section class="hero" id="top" data-theme="ink">
       <canvas id="hero-canvas" aria-hidden="true"></canvas>
-      <div class="hero-fallback" aria-hidden="true">
-        <img src="./brand/rulebook-symbol-reversed.svg" alt="" width="520" height="520">
-      </div>
       <div class="hero-vignette" aria-hidden="true"></div>
       <div class="container hero-inner">
-        <p class="hero-eyebrow"><i class="pulse-dot" aria-hidden="true"></i>Open-source contract redlining</p>
-        <h1 class="hero-title">
-          <span class="line"><span style="--i:0">The <span class="strike-word">redline</span></span></span>
-          <span class="line"><span style="--i:1">that <em>learns.</em></span></span>
-        </h1>
-        <p class="hero-sub hero-reveal">A native Word add-in and a Living Playbook that remembers every deal. Self-hosted, Apache-2.0, your model.</p>
-        <div class="hero-cta hero-reveal">
-          <a class="btn btn-red" href="#start">Start in one command <svg class="ico"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">View on GitHub <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+        <div class="hero-copy">
+          <p class="hero-eyebrow"><i class="pulse-dot" aria-hidden="true"></i>Open-source contract redlining</p>
+          <h1 class="hero-title">
+            <span class="line"><span style="--i:0">The <span class="strike-word">redline</span></span></span>
+            <span class="line"><span style="--i:1">that <em>learns.</em></span></span>
+          </h1>
+          <p class="hero-sub hero-reveal">A native Word add-in and a Living Playbook that remembers every deal. Self-hosted, Apache-2.0, your model.</p>
+          <div class="hero-cta hero-reveal">
+            <a class="btn btn-red" href="#start">Start in one command <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-ghost" href="#demo" data-play-demo>Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
+          </div>
+        </div>
+
+        <div class="hero-player hero-reveal">
+          <figure class="screening" id="demo" data-video-shell>
+            <div class="screen-bar">
+              <span class="screen-file mono">rulebook-demo.mp4<span class="screen-res"> &middot; 1080p</span></span>
+              <span class="screen-meta">
+                <span class="screen-state mono"><i class="pulse-dot" aria-hidden="true"></i><span data-video-state>Ready</span></span>
+                <span class="screen-time mono" data-video-time aria-hidden="true">00:00 / 01:45</span>
+              </span>
+            </div>
+            <div class="screen-view">
+              <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1920" height="1080" aria-label="Rulebook 1 minute 45 second walkthrough at 1.2x speed, with sound and captions: cold-start onboarding, deal review and seven safety gates, native Microsoft Word track changes, and the Living Playbook">
+                <source src="./media/demo.mp4" type="video/mp4">
+                Your browser cannot play this video inline. <a href="./media/demo.mp4">Download the MP4</a>.
+              </video>
+              <button class="screen-play" type="button" data-video-play aria-label="Play the 1 minute 45 second Rulebook walkthrough with sound">
+                <span class="play-ring" aria-hidden="true"><svg viewBox="0 0 20 20"><use href="#i-play"/></svg></span>
+                <span class="play-label mono" data-play-label>Play &middot; 1:45 &middot; sound on</span>
+              </button>
+            </div>
+            <div class="chapters" role="group" aria-label="Jump to a chapter">
+              <button class="chapter" type="button" data-seek="0"><span class="chapter-time mono">00:00</span><span class="chapter-name">Cold-start onboarding</span></button>
+              <button class="chapter" type="button" data-seek="22"><span class="chapter-time mono">00:22</span><span class="chapter-name">Deal review &amp; safety gates</span></button>
+              <button class="chapter" type="button" data-seek="35"><span class="chapter-time mono">00:35</span><span class="chapter-name">Native Word add-in</span></button>
+              <button class="chapter" type="button" data-seek="82"><span class="chapter-time mono">01:22</span><span class="chapter-name">Living Playbook</span></button>
+            </div>
+          </figure>
         </div>
       </div>
       <div class="container hero-foot">
@@ -155,44 +180,6 @@
           <span class="tk-item"><span class="tk-clause">Fees are <del>non-refundable</del> <ins>refundable on termination for cause</ins>.</span><span class="tk-tag">Seen 4&times;</span></span>
           <svg class="tk-sep mark"><use href="#mark"/></svg>
         </div>
-      </div>
-    </section>
-
-    <!-- ============================================================ DEMO -->
-    <section class="section demo" id="demo" data-theme="ink">
-      <div class="demo-glow" aria-hidden="true"></div>
-      <div class="container">
-        <header class="section-head">
-          <p class="kicker" data-reveal>00 &middot; Watch it run</p>
-          <h2 class="display" data-split>See it run.<br><em>Then see it learn.</em></h2>
-          <p class="lede" data-reveal style="--delay:120ms">One minute forty-five, with sound and captions. Cold-start onboarding, deal review with seven safety gates, native Word track changes, then the Living Playbook.</p>
-        </header>
-
-        <figure class="screening" data-video-shell data-reveal style="--delay:160ms">
-          <div class="screen-bar">
-            <span class="screen-file mono">rulebook-demo.mp4<span class="screen-res"> &middot; 1080p</span></span>
-            <span class="screen-meta">
-              <span class="screen-state mono"><i class="pulse-dot" aria-hidden="true"></i><span data-video-state>Ready</span></span>
-              <span class="screen-time mono" data-video-time aria-hidden="true">00:00 / 01:45</span>
-            </span>
-          </div>
-          <div class="screen-view">
-            <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1920" height="1080" aria-label="Rulebook 1 minute 45 second walkthrough at 1.2x speed, with sound and captions: cold-start onboarding, deal review and seven safety gates, native Microsoft Word track changes, and the Living Playbook">
-              <source src="./media/demo.mp4" type="video/mp4">
-              Your browser cannot play this video inline. <a href="./media/demo.mp4">Download the MP4</a>.
-            </video>
-            <button class="screen-play" type="button" data-video-play aria-label="Play the 1 minute 45 second Rulebook walkthrough with sound">
-              <span class="play-ring" aria-hidden="true"><svg viewBox="0 0 20 20"><use href="#i-play"/></svg></span>
-              <span class="play-label mono" data-play-label>Play &middot; 1:45 &middot; sound on</span>
-            </button>
-          </div>
-          <div class="chapters" role="group" aria-label="Jump to a chapter">
-            <button class="chapter" type="button" data-seek="0"><span class="chapter-time mono">00:00</span><span class="chapter-name">Cold-start onboarding</span></button>
-            <button class="chapter" type="button" data-seek="22"><span class="chapter-time mono">00:22</span><span class="chapter-name">Deal review &amp; safety gates</span></button>
-            <button class="chapter" type="button" data-seek="35"><span class="chapter-time mono">00:35</span><span class="chapter-name">Native Word add-in</span></button>
-            <button class="chapter" type="button" data-seek="82"><span class="chapter-time mono">01:22</span><span class="chapter-name">Living Playbook</span></button>
-          </div>
-        </figure>
       </div>
     </section>
 
@@ -564,7 +551,7 @@
             <div class="start-links">
               <a class="btn btn-ink" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">Clone on GitHub <svg class="ico"><use href="#i-arrow"/></svg></a>
               <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Read the docs <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
-              <a class="btn btn-line" href="#demo">Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
+              <a class="btn btn-line" href="#demo" data-play-demo>Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
             </div>
           </aside>
         </div>
@@ -585,7 +572,6 @@
           <div class="footer-cols">
             <div>
               <span class="f-head mono">Explore</span>
-              <a href="#demo">Demo</a>
               <a href="#method">Method</a>
               <a href="#word">Inside Word</a>
               <a href="#proof">Proof</a>
