@@ -47,3 +47,7 @@ web/out/
 web/.env*.local
 web/test-results/
 web/playwright-report/
+
+# Marketing site (website/, standalone Vite static build)
+website/node_modules/
+website/dist/
