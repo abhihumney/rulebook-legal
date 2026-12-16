@@ -15,6 +15,7 @@ from rulebook.models import (
 )
 from rulebook.review.redline_constants import (
     _LIST_LABEL_RE,
+    _PAGE_FURNITURE_RE,
     CONFIRMATION_BRACKET_RE,
     HIGH_RISK_CONTRADICTION_RE,
     REDACTED_SPAN_RE,
@@ -45,6 +46,8 @@ def _is_mid_sentence_split(prev_p: ParagraphNode, next_p: ParagraphNode) -> bool
     prev_t = (prev_p.text_accepted or prev_p.text_original).strip()
     next_t = (next_p.text_accepted or next_p.text_original).strip()
     if not prev_t or not next_t:
+        return False
+    if _PAGE_FURNITURE_RE.match(prev_t) or _PAGE_FURNITURE_RE.match(next_t):
         return False
     if _LIST_LABEL_RE.match(next_t):
         return False
@@ -226,6 +229,14 @@ def _verify_numeric_and_logical_invariants(
             ):
                 raw_n = m.group(1) or m.group(2)
                 if raw_n:
+                    if m.group(1) is not None and m.group(2) is None:
+                        trailing = sent[m.end() : m.end() + 35]
+                        if re.match(
+                            r"^(?:'|\u2019|s)?\s*(?:prior\s+|advance\s+|written\s+)*notice\b",
+                            trailing,
+                            re.IGNORECASE,
+                        ):
+                            continue
                     days_val = int(raw_n)
                     if 5 <= days_val <= 180:
                         susp_days.append((p.index, days_val))
@@ -254,7 +265,7 @@ def _verify_numeric_and_logical_invariants(
     _furniture_counts: dict[str, int] = {}
     for _fp in doc.paragraphs:
         _ft = " ".join((_fp.text_accepted or _fp.text_original).split())
-        if len(_ft) >= 80:
+        if len(_ft) >= 20:
             _furniture_counts[_ft] = _furniture_counts.get(_ft, 0) + 1
     furniture_texts = {t for t, n in _furniture_counts.items() if n >= 3}
     for p in doc.paragraphs:

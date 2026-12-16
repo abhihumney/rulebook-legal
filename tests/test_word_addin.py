@@ -1332,6 +1332,139 @@ def test_invariants_do_not_flag_list_items_or_repeated_page_furniture() -> None:
     assert [v for v in violations if v["kind"] == "split_boundary_orphan"] == []
 
 
+def test_invariants_ignore_paren_lists_short_banners_folio_and_prior_notice_days() -> None:
+    """Right-paren/pipe list labels, short repeated banners, folio lines, and notice days are not false positives."""
+    from rulebook.models import DocumentTree, ParagraphNode, SurgicalEdit
+    from rulebook.review.redline_agent import _verify_numeric_and_logical_invariants
+
+    short_banner = "ACME AND VENDOR CONFIDENTIAL INFORMATION"
+
+    def para(index: int, section: str, text: str) -> ParagraphNode:
+        return ParagraphNode(
+            index=index,
+            path=f"body/p[{index}]",
+            section_number=section,
+            text_accepted=text,
+            text_original=text,
+            text_hash=f"fp{index}",
+        )
+
+    paras = [
+        para(0, "4.1", "a) | Incident Management: Vendor will resolve incidents promptly."),
+        para(1, "4.1", "b) | SLA Improvement: Client and Vendor expect SLAs to improve."),
+        para(2, "5.9", "Subject to Section 4.1(c), for each Service Level Failure."),
+        para(3, "5.9", "a) Service Level Credits"),
+        para(4, "5.9", "iii) | No Earn Back obligation applies to Client."),
+        para(
+            5, "5.9", "iv) | The Parties agree that Service Level Credits are liquidated remedies."
+        ),
+        para(
+            6,
+            "18.6",
+            "Within 9 months prior to expiration, Vendor shall provide termination assistance.",
+        ),
+        para(7, "18.6", short_banner),
+        para(8, "19.1", short_banner),
+        para(9, "20.4", short_banner),
+        para(10, "12.5", "Client consent shall be required for subcontracting with any person."),
+        para(11, "12.5", "Folio 32 /Folio"),
+        para(12, "12.5", "PAGEBREAK"),
+        para(13, "12.5", "Page 12 of 45"),
+        para(
+            14,
+            "6.4",
+            "6.4 Suspension of Service. If any charge owing by Customer is 30 days or more overdue, "
+            "Vendor may suspend Services until paid in full, provided Vendor has given Customer at "
+            "least 10 days' prior notice that its account is overdue.",
+        ),
+    ]
+    doc = DocumentTree(source_path="retest-false-positives.docx", paragraphs=paras)
+    para_texts = {p.index: p.text_original for p in paras}
+    edits = [
+        SurgicalEdit(
+            paragraph_index=0,
+            section="4.1",
+            clause_id="sla_support",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="promptly",
+            replacement_span="within committed SLA timeframes",
+        ),
+        SurgicalEdit(
+            paragraph_index=2,
+            section="5.9",
+            clause_id="sla_support",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Service Level Failure.",
+            replacement_span="Service Level Failure, credits apply.",
+        ),
+        SurgicalEdit(
+            paragraph_index=4,
+            section="5.9",
+            clause_id="sla_support",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="Client.",
+            replacement_span="Customer.",
+        ),
+        SurgicalEdit(
+            paragraph_index=6,
+            section="18.6",
+            clause_id="term_and_termination",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="termination assistance.",
+            replacement_span="termination assistance for up to 12 months.",
+        ),
+        SurgicalEdit(
+            paragraph_index=10,
+            section="12.5",
+            clause_id="subcontracting",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="any person.",
+            replacement_span="any material third-party subcontractor.",
+        ),
+        SurgicalEdit(
+            paragraph_index=14,
+            section="6.4",
+            clause_id="payment_terms",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="at least 10 days' prior notice that its account is overdue",
+            replacement_span="at least 10 days' prior notice (running concurrently with the 30-day overdue period)",
+        ),
+    ]
+    violations = _verify_numeric_and_logical_invariants(edits, para_texts, doc)
+    assert [
+        v for v in violations if v["kind"] in {"split_boundary_orphan", "suspension_days_mismatch"}
+    ] == []
+
+    # True-positive conflicting overdue thresholds across clauses must still trigger.
+    paras_conflict = [
+        para(
+            0,
+            "6.4",
+            "6.4 Vendor may suspend Services if charges are more than 30 days past due.",
+        ),
+        para(
+            1,
+            "19.1",
+            "19.1 Nothing prohibits suspending Services for amounts outstanding more than ninety (90) days.",
+        ),
+    ]
+    doc_conflict = DocumentTree(source_path="suspension-conflict.docx", paragraphs=paras_conflict)
+    edits_conflict = [
+        SurgicalEdit(
+            paragraph_index=0,
+            section="6.4",
+            clause_id="payment_terms",
+            disposition=ClauseDisposition.PUSHBACK_REQUIRED,
+            target_span="30 days past due",
+            replacement_span="30 days overdue",
+        ),
+    ]
+    conflict_violations = _verify_numeric_and_logical_invariants(
+        edits_conflict, {p.index: p.text_original for p in paras_conflict}, doc_conflict
+    )
+    assert [v for v in conflict_violations if v["kind"] == "suspension_days_mismatch"]
+
+
 def test_verify_flags_breach_refund_stripped_and_allows_convenience_or_carveout() -> None:
     from rulebook.models import DocumentTree, ParagraphNode, SurgicalEdit
     from rulebook.review.redline_agent import _verify_numeric_and_logical_invariants

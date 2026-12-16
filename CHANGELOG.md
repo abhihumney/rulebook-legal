@@ -38,6 +38,14 @@ version heading with the release date. See `docs/RELEASING.md`.
   clarified in `baseline.py` and `redline_constants.py` that
   vendor-favorable non-refundable payment clauses without breach-refund
   carve-outs should be accepted rather than volunteered a refund carve-out.
+- Eliminated the remaining 11 false-positive invariant alerts observed in
+  the 7-MSA spot retest (`split_boundary_orphan` and
+  `suspension_days_mismatch`): `_LIST_LABEL_RE` now recognizes right-paren
+  and table-pipe enumeration items (`a)`, `b) | ...`, `iv) | ...`),
+  `_PAGE_FURNITURE_RE` excludes `Folio ...` and `PAGEBREAK` markers from
+  split-boundary detection, repeated verbatim page-furniture detection
+  lowers its length threshold from 80 to 20 characters, and
+  `suspension_days_mismatch` skips prior-notice periods preceding `notice`.
 
 ## [0.3.0-beta.0] - 2026-12-16
 

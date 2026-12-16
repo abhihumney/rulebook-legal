@@ -6,9 +6,13 @@ import re
 
 SECTION_REF_CHECK_RE = re.compile(r"\bSections?\s+(\d+(?:\.\d+)*)\b", re.IGNORECASE)
 TOC_LINE_RE = re.compile(r"(?:\.{4,}|\t)\s*\d+\s*$")
-# Enumeration items ("a. ...", "ii. ...") start lowercase but are list
-# items, not mid-sentence continuations (WC-49).
-_LIST_LABEL_RE = re.compile(r"^(?:[a-z]{1,2}|[ivx]{1,5})\.\s*(?:\|\s*)?[A-Z\u201c\"'\u2018]")
+# Enumeration items ("a. ...", "a) ...", "b) | ...", "ii. ...") start lowercase
+# but are list items, not mid-sentence continuations (WC-49).
+_LIST_LABEL_RE = re.compile(r"^\(?(?:[a-z]{1,2}|[ivx]{1,5})[.)]\s*(?:\|\s*)?[A-Z\u201c\"'\u2018]")
+_PAGE_FURNITURE_RE = re.compile(
+    r"^(?:(?:page|folio)\s+\d+(?:\s*(?:of|/)\s*(?:\d+|folio))?|pagebreak|-\s*\d+\s*-)$",
+    re.IGNORECASE,
+)
 HIGH_RISK_CONTRADICTION_RE = re.compile(
     r"non-infringement|will not violate|harmful code|computer virus|backup media|"
     r"destroy within|attorneys['\u2019] fees|prevailing party|service credits|"
