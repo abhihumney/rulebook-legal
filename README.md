@@ -5,9 +5,9 @@ Licensed under **Apache-2.0**. Documentation: https://abhihumney.github.io/ruleb
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/abhihumney/rulebook-legal/badge)](https://scorecard.dev/viewer/?uri=github.com/abhihumney/rulebook-legal)
 
-https://github.com/user-attachments/assets/789fc622-0045-46f2-b8e5-67c9c0379771
+https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
 
-*2-minute walkthrough (audio & captions): 5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook.*  
+*1m45s walkthrough (1.2x, 4K-sourced, audio & captions): 5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook.*  
 Full 1080p download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm)
 
 Rulebook turns a legal team's historical negotiation folders (*Initial Draft -> Redline Rounds -> Final Executed*) into a transparent, Git-versioned **Living Playbook**, performs **surgical native `.docx` Track Changes** inside Microsoft Word or the Web Dashboard, and closes the learning loop directly from your lawyers' real edits.
