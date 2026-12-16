@@ -35,27 +35,36 @@ Run from `website/` (Node 22+, pnpm):
 ## Deployment
 
 `pnpm build` produces a fully static `dist/` folder with relative asset URLs
-(`./assets/...`, `./brand/...`), so it can be hosted at a domain root or any sub-path.
+(`./assets/...`, `./brand/...`, `./media/...`).
+
+Production lives at **https://getrulebook.com** on Cloudflare, served by the
+`getrulebook-site` Worker defined in the sibling project
+`~/Antigravity/getrulebook-web` (`wrangler.jsonc` + `src/worker.ts`). The Worker adds
+security headers, 301s `www.getrulebook.com` to the apex, keeps the legacy
+`/api/waitlist` D1 endpoint alive, and streams `/media/*` with byte-range support.
+Static assets come from that project's `dist/` directory.
+
+To publish this site:
+
+1. From `website/`, run `pnpm build`.
+2. Replace the contents of `~/Antigravity/getrulebook-web/dist/` with this build:
+   `rsync -a --delete dist/ ~/Antigravity/getrulebook-web/dist/`. The build carries
+   `_headers` from `public/_headers` (immutable caching for `/assets/*`, long cache
+   for `/media/*`, security headers site-wide).
+3. From `~/Antigravity/getrulebook-web/`, run `./node_modules/.bin/wrangler deploy`.
+   If the OAuth session has expired, run `wrangler login --browser=false`, open the
+   printed link in a browser logged into Cloudflare and approve it.
 
 Absolute social meta tags (`<link rel="canonical">`, `og:url`, `og:image`,
 `twitter:image`) are injected at build time by `vite.config.js`. The default origin is
-the planned GitHub Pages sub-path:
-
-```
-https://abhihumney.github.io/rulebook-legal/website
-```
-
-Override it for any other origin, without editing source:
+`https://getrulebook.com`. Override it for any other origin, without editing source:
 
 ```bash
 SITE_URL=https://rulebook.example pnpm build
 ```
 
 The existing MkDocs Pages workflow (`.github/workflows/docs.yml`) only builds `site/`
-from MkDocs and is untouched. Publishing this site requires adding a deploy job (for
-example, uploading `website/dist` with `actions/upload-pages-artifact` or copying it into
-a published sub-path) and setting `SITE_URL` to the real URL. Until then the social
-image and canonical URLs point at the planned path.
+from MkDocs and is untouched; docs remain at https://abhihumney.github.io/rulebook-legal/.
 
 ## Structure
 
@@ -66,7 +75,7 @@ image and canonical URLs point at the planned path.
 | `src/style.css` | Design tokens, every section, responsive breakpoints, `prefers-reduced-motion` fallbacks |
 | `src/three/hero.js` | Three.js hero backdrop: a single full-screen shader of domain-warped simplex ink with ember light focused behind the demo player. Capped pixel ratio (1.5 desktop, 1 compact), intro fade, pointer parallax, scroll drift, offscreen pause and static render under reduced motion; falls back to the CSS hero gradient when WebGL is unavailable |
 | `src/fonts/` | Self-hosted Geist and Geist Mono variable fonts |
-| `public/` | Favicons, app icons, `og.png`, `site.webmanifest`, `brand/` SVG marks and lockups |
+| `public/` | Favicons, app icons, `og.png`, `site.webmanifest`, `brand/` SVG marks and lockups, Cloudflare `_headers` |
 | `public/media/` | Self-hosted demo video (`demo.mp4`, 1080p H.264 + AAC) and its poster frame (`demo-poster.jpg`, 1280x720) |
 | `vite.config.js` | Relative base, site metadata plugin (`SITE_URL`), chunk limit for the Three.js bundle |
 

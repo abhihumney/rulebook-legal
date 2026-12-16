@@ -3,9 +3,7 @@ import { defineConfig } from 'vite';
 // Public origin baked into absolute social meta tags (canonical, og:url,
 // og:image, twitter:image). Override at build time when deploying elsewhere:
 //   SITE_URL=https://rulebook.example pnpm build
-const SITE_URL = (
-  process.env.SITE_URL || 'https://abhihumney.github.io/rulebook-legal/website'
-).replace(/\/+$/, '');
+const SITE_URL = (process.env.SITE_URL || 'https://getrulebook.com').replace(/\/+$/, '');
 
 const siteMeta = () => ({
   name: 'rulebook-site-meta',
