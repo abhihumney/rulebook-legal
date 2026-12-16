@@ -32,6 +32,12 @@ version heading with the release date. See `docs/RELEASING.md`.
   `redline_agent.py` under the size limit) to preserve vendor-breach
   refund carve-outs and prohibit inventing figures over redacted spans.
   Updated `docs/EVALUATION_RESULTS.md` defect status accordingly.
+- Tightened `redacted_span_replaced` in `redline_invariants.py` to require
+  a newly invented concrete figure so structural deletions (such as
+  striking Termination for Convenience) are not falsely blocked, and
+  clarified in `baseline.py` and `redline_constants.py` that
+  vendor-favorable non-refundable payment clauses without breach-refund
+  carve-outs should be accepted rather than volunteered a refund carve-out.
 
 ## [0.3.0-beta.0] - 2026-12-16
 
