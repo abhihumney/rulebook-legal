@@ -36,6 +36,7 @@
         <path fill="#E8432B" d="M110 166 H158 L218 226 H170 Z"/>
       </symbol>
       <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.8 4.2v11.6l9.4-5.8-9.4-5.8Z" fill="currentColor"/></symbol>
       <symbol id="i-ext" viewBox="0 0 16 16"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.2" y="5.2" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.8 5.2V4.4a1.6 1.6 0 0 0-1.6-1.6H4.4a1.6 1.6 0 0 0-1.6 1.6v4.8a1.6 1.6 0 0 0 1.6 1.6h.8" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
       <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.4l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -67,6 +68,7 @@
         <span class="brand-word">Rulebook</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
+        <a href="#demo">Demo</a>
         <a href="#method">Method</a>
         <a href="#word">Inside Word</a>
         <a href="#proof">Proof</a>
@@ -85,11 +87,12 @@
   <!-- mobile menu -->
   <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
     <nav aria-label="Mobile">
-      <a href="#method"><span class="mm-no mono">01</span>Method</a>
-      <a href="#word"><span class="mm-no mono">02</span>Inside Word</a>
-      <a href="#proof"><span class="mm-no mono">03</span>Proof</a>
-      <a href="#privacy"><span class="mm-no mono">04</span>Privacy</a>
-      <a href="#start"><span class="mm-no mono">05</span>Get started</a>
+      <a href="#demo"><span class="mm-no mono">01</span>Demo</a>
+      <a href="#method"><span class="mm-no mono">02</span>Method</a>
+      <a href="#word"><span class="mm-no mono">03</span>Inside Word</a>
+      <a href="#proof"><span class="mm-no mono">04</span>Proof</a>
+      <a href="#privacy"><span class="mm-no mono">05</span>Privacy</a>
+      <a href="#start"><span class="mm-no mono">06</span>Get started</a>
     </nav>
     <div class="mm-foot">
       <a href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
@@ -152,6 +155,45 @@
           <span class="tk-item"><span class="tk-clause">Fees are <del>non-refundable</del> <ins>refundable on termination for cause</ins>.</span><span class="tk-tag">Seen 4&times;</span></span>
           <svg class="tk-sep mark"><use href="#mark"/></svg>
         </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ DEMO -->
+    <section class="section demo" id="demo" data-theme="ink">
+      <div class="demo-glow" aria-hidden="true"></div>
+      <div class="container">
+        <header class="section-head">
+          <p class="kicker" data-reveal>00 &middot; Watch it run</p>
+          <h2 class="display" data-split>See it run.<br><em>Then see it learn.</em></h2>
+          <p class="lede" data-reveal style="--delay:120ms">An unedited screen recording: 86 seconds, no audio. Tracked edits in Word, the playbook updates they suggest, then the Living Playbook they feed.</p>
+        </header>
+
+        <figure class="screening" data-video-shell data-reveal style="--delay:160ms">
+          <div class="screen-bar">
+            <span class="screen-file mono">rulebook-demo.webm<span class="screen-res"> &middot; 720p</span></span>
+            <span class="screen-meta">
+              <span class="screen-state mono"><i class="pulse-dot" aria-hidden="true"></i><span data-video-state>Ready</span></span>
+              <span class="screen-time mono" data-video-time aria-hidden="true">00:00 / 01:26</span>
+            </span>
+          </div>
+          <div class="screen-view">
+            <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1280" height="720" aria-label="Rulebook 86 second screen recording, no audio: tracked edits in Word, suggested playbook updates from those edits, Living Playbook, and playbook setup">
+              <source src="./media/demo.webm" type="video/webm">
+              <source src="./media/demo.mp4" type="video/mp4">
+              Your browser cannot play this video inline. <a href="./media/demo.mp4">Download the MP4</a>.
+            </video>
+            <button class="screen-play" type="button" data-video-play aria-label="Play the 86 second Rulebook demo">
+              <span class="play-ring" aria-hidden="true"><svg viewBox="0 0 20 20"><use href="#i-play"/></svg></span>
+              <span class="play-label mono" data-play-label>Play &middot; 1:26 &middot; no audio</span>
+            </button>
+          </div>
+          <div class="chapters" role="group" aria-label="Jump to a chapter">
+            <button class="chapter" type="button" data-seek="0"><span class="chapter-time mono">00:00</span><span class="chapter-name">Tracked edits in Word</span></button>
+            <button class="chapter" type="button" data-seek="55"><span class="chapter-time mono">00:55</span><span class="chapter-name">Suggested playbook updates</span></button>
+            <button class="chapter" type="button" data-seek="66"><span class="chapter-time mono">01:06</span><span class="chapter-name">Living Playbook</span></button>
+            <button class="chapter" type="button" data-seek="71"><span class="chapter-time mono">01:11</span><span class="chapter-name">Playbook setup</span></button>
+          </div>
+        </figure>
       </div>
     </section>
 
@@ -523,7 +565,7 @@
             <div class="start-links">
               <a class="btn btn-ink" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">Clone on GitHub <svg class="ico"><use href="#i-arrow"/></svg></a>
               <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Read the docs <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
-              <a class="btn btn-line" href="https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4" target="_blank" rel="noopener">Watch the demo <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+              <a class="btn btn-line" href="#demo">Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
             </div>
           </aside>
         </div>
@@ -544,6 +586,7 @@
           <div class="footer-cols">
             <div>
               <span class="f-head mono">Explore</span>
+              <a href="#demo">Demo</a>
               <a href="#method">Method</a>
               <a href="#word">Inside Word</a>
               <a href="#proof">Proof</a>
@@ -575,7 +618,7 @@
   </main>
 
   <div class="toast mono" id="toast" role="status" aria-live="polite">Copied to clipboard</div>
-  <noscript><style>.loader{display:none!important}body.is-loading{overflow:auto!important}.hero-eyebrow,.hero-reveal,.hero-title .line>span,[data-reveal],.split .wi{opacity:1!important;transform:none!important}</style></noscript>
+  <noscript><style>.loader{display:none!important}body.is-loading{overflow:auto!important}.hero-eyebrow,.hero-reveal,.hero-title .line>span,[data-reveal],.split .wi{opacity:1!important;transform:none!important}.screen-play,.chapters{display:none!important}</style></noscript>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

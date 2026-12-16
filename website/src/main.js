@@ -721,6 +721,115 @@ if (terminal) {
 }
 
 /* --------------------------------------------------------------------------
+   demo: inline screening room (play overlay, chapters, live timecode)
+   -------------------------------------------------------------------------- */
+const screening = $('.screening');
+const demoVideo = $('#demo-video');
+if (screening && demoVideo) {
+  const playBtn = $('[data-video-play]', screening);
+  const playLabel = $('[data-play-label]', screening);
+  const stateEl = $('[data-video-state]', screening);
+  const timeEl = $('[data-video-time]', screening);
+  const chapters = $$('[data-seek]', screening);
+  const chapterStarts = chapters.map((btn) => parseFloat(btn.dataset.seek) || 0);
+  const FALLBACK_DURATION = 86;
+  const PLAY_LABEL = 'Play \u00b7 1:26 \u00b7 no audio';
+  const REPLAY_LABEL = 'Replay \u00b7 1:26 \u00b7 no audio';
+
+  const fmtTime = (value) => {
+    const total = Math.max(0, Math.floor(value || 0));
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+  const setVideoState = (label) => {
+    if (stateEl) stateEl.textContent = label;
+  };
+  const syncScreen = () => {
+    const duration = Number.isFinite(demoVideo.duration) ? demoVideo.duration : FALLBACK_DURATION;
+    const elapsed = demoVideo.ended ? duration : demoVideo.currentTime;
+    if (timeEl) timeEl.textContent = `${fmtTime(elapsed)} / ${fmtTime(Math.ceil(duration))}`;
+    let active = 0;
+    chapterStarts.forEach((start, idx) => {
+      if (demoVideo.currentTime + 0.3 >= start) active = idx;
+    });
+    chapters.forEach((btn, idx) => {
+      const on = idx === active;
+      btn.classList.toggle('is-active', on);
+      if (on) btn.setAttribute('aria-current', 'true');
+      else btn.removeAttribute('aria-current');
+    });
+  };
+  const beginPlayback = () => {
+    // Native controls stay hidden under the poster button until the first play,
+    // so the overlay is clean. The controls attribute stays in markup for no-JS.
+    demoVideo.controls = true;
+    screening.classList.add('is-playing');
+    const promise = demoVideo.play();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch(() => {
+        screening.classList.remove('is-playing');
+        setVideoState('Paused');
+      });
+    }
+  };
+
+  if (playBtn) {
+    playBtn.addEventListener('click', () => {
+      const nearEnd =
+        Number.isFinite(demoVideo.duration) && demoVideo.duration - demoVideo.currentTime < 0.3;
+      if (demoVideo.ended || nearEnd) {
+        try {
+          demoVideo.currentTime = 0;
+        } catch {
+          /* ignore */
+        }
+      }
+      beginPlayback();
+      try {
+        demoVideo.focus({ preventScroll: true });
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
+  chapters.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const start = parseFloat(btn.dataset.seek) || 0;
+      try {
+        demoVideo.currentTime = start;
+      } catch {
+        /* ignore */
+      }
+      syncScreen();
+      beginPlayback();
+    });
+  });
+
+  demoVideo.addEventListener('play', () => {
+    screening.classList.add('is-playing');
+    if (playLabel) playLabel.textContent = PLAY_LABEL;
+    setVideoState('Playing');
+  });
+  demoVideo.addEventListener('playing', () => setVideoState('Playing'));
+  demoVideo.addEventListener('waiting', () => setVideoState('Buffering'));
+  demoVideo.addEventListener('pause', () => {
+    if (!demoVideo.ended) setVideoState(demoVideo.currentTime > 0.05 ? 'Paused' : 'Ready');
+  });
+  demoVideo.addEventListener('ended', () => {
+    screening.classList.remove('is-playing');
+    demoVideo.controls = false;
+    if (playLabel) playLabel.textContent = REPLAY_LABEL;
+    setVideoState('Ended');
+    syncScreen();
+  });
+  ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'durationchange'].forEach((evt) =>
+    demoVideo.addEventListener(evt, syncScreen)
+  );
+  demoVideo.controls = false;
+  syncScreen();
+}
+
+/* --------------------------------------------------------------------------
    custom redline cursor (fine pointers only)
    -------------------------------------------------------------------------- */
 const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
@@ -764,6 +873,7 @@ if (cursor && finePointer.matches && !reduced) {
       }
       cursor.classList.toggle('is-light', navOnInk);
       const target = e.target instanceof Element ? e.target : null;
+      cursor.classList.toggle('is-native', Boolean(target && target.closest('.demo-video')));
       const hover = target ? target.closest('a, button, [role="tab"], .feature-card, .doc-paper, .pr-card, .provider-chips button') : null;
       cursor.classList.toggle('is-hover', Boolean(hover));
       kickCursor();
