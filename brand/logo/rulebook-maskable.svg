@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Rulebook</title>
+<rect width="256" height="256" fill="#111110"/>
+<g transform="translate(14.48 7.36) scale(0.88)">
+<path fill="#F5F0E6" fill-rule="evenodd" d="M62 44 H130 A50 50 0 0 1 130 144 H100 V196 H62 Z M100 76 H130 A19 19 0 0 1 130 114 H100 Z"/>
+<path fill="#E8432B" d="M106 160 H144 L196 212 H158 Z"/></g></svg>

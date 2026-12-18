@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rulebook · The redline that learns</title>
+  <meta name="description" content="Open-source contract redlining in Microsoft Word, powered by a Living Playbook that learns from every deal. Self-hosted, Apache-2.0, bring your own model.">
+  <meta name="theme-color" content="#111110">
+  <meta name="color-scheme" content="dark light">
+  <link rel="canonical" href="%SITE_URL%/">
+  <meta property="og:url" content="%SITE_URL%/">
+  <meta property="og:site_name" content="Rulebook">
+  <meta name="application-name" content="Rulebook">
+  <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <link rel="icon" href="./favicon.ico" sizes="48x48">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Rulebook · The redline that learns">
+  <meta property="og:description" content="An open-source Word add-in and a Living Playbook that learns from every deal. Self-hosted, Apache-2.0, your model.">
+  <meta property="og:image" content="%SITE_URL%/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Rulebook: The redline that learns">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Rulebook · The redline that learns">
+  <meta name="twitter:description" content="Open-source contract redlining in Word, with a Living Playbook that learns from every deal.">
+  <meta name="twitter:image" content="%SITE_URL%/og.png">
+  <meta name="twitter:image:alt" content="Rulebook: The redline that learns">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "%SITE_URL%/#organization",
+          "name": "Rulebook",
+          "url": "%SITE_URL%/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "%SITE_URL%/icon-512.png",
+            "width": 512,
+            "height": 512
+          },
+          "sameAs": ["https://github.com/abhihumney/rulebook-legal"]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "%SITE_URL%/#website",
+          "name": "Rulebook",
+          "url": "%SITE_URL%/",
+          "publisher": { "@id": "%SITE_URL%/#organization" }
+        }
+      ]
+    }
+  </script>
+</head>
+<body class="is-loading">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- icon sprite and logo mark -->
+  <svg class="sr-only" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="mark" viewBox="0 0 256 256">
+        <path fill="currentColor" fill-rule="evenodd" d="M36 28 H134 A62 62 0 0 1 134 152 H84 V220 H36 Z M84 68 H134 A23 23 0 0 1 134 114 H84 Z"/>
+        <path fill="#E8432B" d="M110 166 H158 L218 226 H170 Z"/>
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.8 4.2v11.6l9.4-5.8-9.4-5.8Z" fill="currentColor"/></symbol>
+      <symbol id="i-ext" viewBox="0 0 16 16"><path d="M4.5 11.5l7-7M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.2" y="5.2" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.8 5.2V4.4a1.6 1.6 0 0 0-1.6-1.6H4.4a1.6 1.6 0 0 0-1.6 1.6v4.8a1.6 1.6 0 0 0 1.6 1.6h.8" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.4l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 32 32"><path d="M6 23.5V26h2.5l12.7-12.7-2.5-2.5L6 23.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M19.8 9.7l2.5 2.5M8.5 16.5l7 7M22 20l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.5 26H26" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="2 3"/></symbol>
+      <symbol id="i-split" viewBox="0 0 32 32"><rect x="5" y="6" width="9" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="18" y="6" width="9" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 11h1.5M9 15h4M9 19h2.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M21.5 18l2.2 2.2 3-3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-stamp" viewBox="0 0 32 32"><path d="M16 5.5l8.5 3.2v6.6c0 5.2-3.4 8.7-8.5 10.8-5.1-2.1-8.5-5.6-8.5-10.8V8.7L16 5.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M11.6 15.6l3 3 5.6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- loader -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <svg class="loader-mark" viewBox="0 0 256 256">
+        <path fill="#F5F0E6" fill-rule="evenodd" d="M36 28 H134 A62 62 0 0 1 134 152 H84 V220 H36 Z M84 68 H134 A23 23 0 0 1 134 114 H84 Z"/>
+        <path class="loader-leg" fill="#E8432B" d="M110 166 H158 L218 226 H170 Z"/>
+      </svg>
+      <span class="loader-word">Rulebook</span>
+    </div>
+  </div>
+
+  <div class="scroll-progress" aria-hidden="true"><i></i></div>
+  <div class="cursor" aria-hidden="true"><span class="cursor-ring"></span><span class="cursor-dot"></span></div>
+
+  <!-- navigation -->
+  <header class="nav" id="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Rulebook, back to top">
+        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <span class="brand-word">Rulebook</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#method">Method</a>
+        <a href="#word">Inside Word</a>
+        <a href="#proof">Proof</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="nav-gh" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+        <a class="btn btn-red btn-small nav-cta" href="#start">Get started</a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu">
+          <span>Menu</span><i aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- mobile menu -->
+  <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <nav aria-label="Mobile">
+      <a href="#method"><span class="mm-no mono">01</span>Method</a>
+      <a href="#word"><span class="mm-no mono">02</span>Inside Word</a>
+      <a href="#proof"><span class="mm-no mono">03</span>Proof</a>
+      <a href="#privacy"><span class="mm-no mono">04</span>Privacy</a>
+      <a href="#start"><span class="mm-no mono">05</span>Get started</a>
+    </nav>
+    <div class="mm-foot">
+      <a href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+      <a href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Docs <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+      <span class="mono">Apache-2.0</span>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- ============================================================ HERO -->
+    <section class="hero" id="top" data-theme="ink">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-vignette" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="hero-eyebrow"><i class="pulse-dot" aria-hidden="true"></i>Open-source contract redlining</p>
+          <h1 class="hero-title">
+            <span class="line"><span style="--i:0">The <span class="strike-word">redline</span></span></span>
+            <span class="line"><span style="--i:1">that <em>learns.</em></span></span>
+          </h1>
+          <p class="hero-sub hero-reveal">A native Word add-in and a Living Playbook that remembers every deal. Self-hosted, Apache-2.0, your model.</p>
+          <div class="hero-cta hero-reveal">
+            <a class="btn btn-red" href="#start">Start in one command <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-ghost" href="#demo" data-play-demo>Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
+          </div>
+        </div>
+
+        <div class="hero-player hero-reveal">
+          <figure class="screening" id="demo" data-video-shell>
+            <div class="screen-bar">
+              <span class="screen-file mono">rulebook-demo.mp4<span class="screen-res"> &middot; 1080p</span></span>
+              <span class="screen-meta">
+                <span class="screen-state mono"><i class="pulse-dot" aria-hidden="true"></i><span data-video-state>Ready</span></span>
+                <span class="screen-time mono" data-video-time aria-hidden="true">00:00 / 01:45</span>
+              </span>
+            </div>
+            <div class="screen-view">
+              <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1920" height="1080" aria-label="Rulebook 1 minute 45 second walkthrough at 1.2x speed, with sound and captions: cold-start onboarding, deal review and seven safety gates, native Microsoft Word track changes, and the Living Playbook">
+                <source src="./media/demo.mp4" type="video/mp4">
+                Your browser cannot play this video inline. <a href="./media/demo.mp4">Download the MP4</a>.
+              </video>
+              <button class="screen-play" type="button" data-video-play aria-label="Play the 1 minute 45 second Rulebook walkthrough with sound">
+                <span class="play-ring" aria-hidden="true"><svg viewBox="0 0 20 20"><use href="#i-play"/></svg></span>
+                <span class="play-label mono" data-play-label>Play &middot; 1:45 &middot; sound on</span>
+              </button>
+            </div>
+            <div class="chapters" role="group" aria-label="Jump to a chapter">
+              <button class="chapter" type="button" data-seek="0"><span class="chapter-time mono">00:00</span><span class="chapter-name">Cold-start onboarding</span></button>
+              <button class="chapter" type="button" data-seek="22"><span class="chapter-time mono">00:22</span><span class="chapter-name">Deal review &amp; safety gates</span></button>
+              <button class="chapter" type="button" data-seek="35"><span class="chapter-time mono">00:35</span><span class="chapter-name">Word add-in</span></button>
+              <button class="chapter" type="button" data-seek="82"><span class="chapter-time mono">01:22</span><span class="chapter-name">Living Playbook</span></button>
+            </div>
+          </figure>
+        </div>
+      </div>
+      <div class="container hero-foot">
+        <div class="hero-specs">
+          <span>Apache-2.0</span>
+          <span>$0.18 / agreement</span>
+          <span>Runs on 127.0.0.1</span>
+        </div>
+        <a class="scroll-cue" href="#method"><span>Scroll</span><i aria-hidden="true"></i></a>
+      </div>
+    </section>
+
+    <!-- ============================================================ TICKER -->
+    <section class="ticker" aria-label="Sample redlines" data-theme="paper">
+      <p class="sr-only">Examples of tracked changes Rulebook applies: the term renews only with written consent, liability is capped at 24 months of fees, suspension requires 30 days notice, and fees are refundable on termination for cause.</p>
+      <div class="ticker-track" aria-hidden="true">
+        <div class="ticker-group">
+          <span class="tk-item"><span class="tk-clause">The term shall <del>renew automatically</del> <ins>renew only with written consent</ins>.</span><span class="tk-tag">Seen 3&times;</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+          <span class="tk-item"><span class="tk-clause">Liability is capped at <del>12 months</del> <ins>24 months</ins> of fees paid.</span><span class="tk-tag tk-tag-soft">Standard cleanup</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+          <span class="tk-item"><span class="tk-clause">Suspension requires <del>five (5) days</del> <ins>thirty (30) days</ins> written notice.</span><span class="tk-tag tk-tag-red">Needs decision</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+          <span class="tk-item"><span class="tk-clause">Fees are <del>non-refundable</del> <ins>refundable on termination for cause</ins>.</span><span class="tk-tag">Seen 4&times;</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+        </div>
+        <div class="ticker-group">
+          <span class="tk-item"><span class="tk-clause">The term shall <del>renew automatically</del> <ins>renew only with written consent</ins>.</span><span class="tk-tag">Seen 3&times;</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+          <span class="tk-item"><span class="tk-clause">Liability is capped at <del>12 months</del> <ins>24 months</ins> of fees paid.</span><span class="tk-tag tk-tag-soft">Standard cleanup</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+          <span class="tk-item"><span class="tk-clause">Suspension requires <del>five (5) days</del> <ins>thirty (30) days</ins> written notice.</span><span class="tk-tag tk-tag-red">Needs decision</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+          <span class="tk-item"><span class="tk-clause">Fees are <del>non-refundable</del> <ins>refundable on termination for cause</ins>.</span><span class="tk-tag">Seen 4&times;</span></span>
+          <svg class="tk-sep mark"><use href="#mark"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ METHOD -->
+    <section class="section method" id="method" data-theme="paper">
+      <div class="container">
+        <header class="section-head">
+          <p class="kicker" data-reveal>01 &middot; The method</p>
+          <h2 class="display" data-split>Three moves.<br>Then it <em>remembers.</em></h2>
+          <p class="lede" data-reveal style="--delay:120ms">Your past deals become the standard. Your edits keep it current.</p>
+        </header>
+
+        <div class="method-grid">
+          <div class="method-steps">
+            <article class="method-step is-active" data-step="0">
+              <span class="step-no mono">01</span>
+              <h3>Mine</h3>
+              <p>Point Rulebook at your deal folders. It reads every initial draft, redline round and executed agreement, and drafts a Git-versioned playbook.</p>
+              <ul class="chips">
+                <li>Initial draft &rarr; Executed</li>
+                <li>Start from 0, 1 or 10+ deals</li>
+                <li>Five-minute onboarding</li>
+              </ul>
+            </article>
+            <article class="method-step" data-step="1">
+              <span class="step-no mono">02</span>
+              <h3>Redline</h3>
+              <p>Every clause is checked against the playbook and four deterministic invariant gates. Surgical Word track changes land exactly where they should.</p>
+              <ul class="chips">
+                <li>Two-bucket queue</li>
+                <li>Table Cards for schedules</li>
+                <li>Native track changes</li>
+              </ul>
+            </article>
+            <article class="method-step" data-step="2">
+              <span class="step-no mono">03</span>
+              <h3>Learn</h3>
+              <p>Your lawyers' edits become plain-English Playbook PRs. Seen across three distinct deals, a pattern applies itself. Locked rules stay locked.</p>
+              <ul class="chips">
+                <li>Seen 3&times; auto-accept</li>
+                <li>One-click undo</li>
+                <li>Learn from final docs</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="method-stage">
+            <div class="stage" id="method-stage">
+              <div class="stage-bar">
+                <div class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                <span class="stage-file mono" data-stage-file>deal-folders/ &middot; 4 versions</span>
+                <span class="stage-state mono"><i class="pulse-dot" aria-hidden="true"></i><span data-stage-state>Mining history</span></span>
+              </div>
+              <div class="stage-body">
+                <!-- panel 1: mine -->
+                <div class="panel is-active" data-panel="0">
+                  <div class="mine-flow">
+                    <div class="doc-chip"><i class="mono">01</i><span class="mono">Initial_Draft.docx</span></div>
+                    <span class="mine-arrow" aria-hidden="true"></span>
+                    <div class="doc-chip"><i class="mono">02</i><span class="mono">Redline_R1.docx</span></div>
+                    <span class="mine-arrow" aria-hidden="true"></span>
+                    <div class="doc-chip"><i class="mono">03</i><span class="mono">Redline_R2.docx</span></div>
+                    <span class="mine-arrow" aria-hidden="true"></span>
+                    <div class="doc-chip is-final"><i class="mono">04</i><span class="mono">Executed.docx</span></div>
+                  </div>
+                  <div class="mine-scan" aria-hidden="true"><i></i></div>
+                  <div class="playbook-preview">
+                    <div class="pb-head"><span class="mono">playbook.yaml</span><span class="mono pb-count">20 clauses</span></div>
+                    <div class="pb-row" style="--i:0"><span class="pb-id">liability.cap</span><span class="pb-val">24 months of fees</span><span class="pb-src">from 3 deals</span></div>
+                    <div class="pb-row" style="--i:1"><span class="pb-id">indemnity.scope</span><span class="pb-val">IP, data breach, negligence</span><span class="pb-src">from 4 deals</span></div>
+                    <div class="pb-row" style="--i:2"><span class="pb-id">termination.notice</span><span class="pb-val">30 days written notice</span><span class="pb-src">from 2 deals</span></div>
+                    <div class="pb-row" style="--i:3"><span class="pb-id">payment.terms</span><span class="pb-val">Net 30 from invoice</span><span class="pb-src">from 5 deals</span></div>
+                  </div>
+                </div>
+                <!-- panel 2: redline -->
+                <div class="panel" data-panel="1">
+                  <div class="redline-demo">
+                    <div class="doc-paper">
+                      <div class="doc-meta mono"><span>8. Limitation of liability</span><span>Page 12</span></div>
+                      <p class="clause">Each party's aggregate liability shall not exceed <del>the fees paid in the twelve (12) months</del> <ins>two times the fees paid or payable in the twenty-four (24) months</ins> preceding the claim.</p>
+                      <p class="clause clause-2">Customer shall not suspend the Services <del>without five (5) business days' notice</del> <ins>before thirty (30) days' written notice</ins>.</p>
+                      <p class="doc-note mono">Gate check: protected claims stay uncapped</p>
+                    </div>
+                    <div class="bucket-stack">
+                      <div class="bucket-card is-red">
+                        <span class="mono bucket-label">Needs lawyer decision</span>
+                        <strong>Liability cap above standard</strong>
+                        <span class="bucket-meta">Critical &middot; clause 8 &middot; cap change</span>
+                      </div>
+                      <div class="bucket-card">
+                        <span class="mono bucket-label">Standard playbook cleanup</span>
+                        <strong>30-day suspension notice</strong>
+                        <span class="bucket-meta">Seen 3&times; &middot; auto-apply candidate</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <!-- panel 3: learn -->
+                <div class="panel" data-panel="2">
+                  <div class="learn-demo">
+                    <div class="pr-card">
+                      <div class="pr-head"><span class="mono">Playbook PR #142</span><span class="pr-badge mono">Auto-accepted</span></div>
+                      <strong class="pr-title">Cap suspension notice at 30 days</strong>
+                      <div class="pr-diff mono">
+                        <span class="diff-line is-del"><i>-</i>suspension_notice_days: 45</span>
+                        <span class="diff-line is-add"><i>+</i>suspension_notice_days: 30</span>
+                      </div>
+                      <div class="pr-seen"><span class="mono">Seen across distinct deals</span><span class="seen-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+                    </div>
+                    <ul class="learn-points">
+                      <li><span class="mono">01</span>You edit in Word the way you always do.</li>
+                      <li><span class="mono">02</span>Rulebook clusters the change into a plain-English PR.</li>
+                      <li><span class="mono">03</span>Seen 3&times;: it applies itself, with one-click undo.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ INSIDE WORD -->
+    <section class="section word" id="word" data-theme="ink">
+      <div class="container">
+        <header class="section-head split-head">
+          <div>
+            <p class="kicker" data-reveal>02 &middot; Inside Word</p>
+            <h2 class="display" data-split>Surgical edits,<br><em>in Word.</em></h2>
+          </div>
+          <p class="lede" data-reveal style="--delay:120ms">No new editor to learn. Rulebook works where your contracts already live, with real tracked changes and a queue that respects your time.</p>
+        </header>
+
+        <div class="word-grid">
+          <div class="word-main">
+            <div class="word-tabs" role="tablist" aria-label="Word add-in workflow steps">
+              <button type="button" role="tab" id="wtab-cleanup" aria-selected="true" aria-controls="word-mock" data-word-tab="cleanup"><span class="mono">01</span>Cleanup</button>
+              <button type="button" role="tab" id="wtab-decision" aria-selected="false" aria-controls="word-mock" data-word-tab="decision" tabindex="-1"><span class="mono">02</span>Decide</button>
+              <button type="button" role="tab" id="wtab-ready" aria-selected="false" aria-controls="word-mock" data-word-tab="ready" tabindex="-1"><span class="mono">03</span>Ready</button>
+            </div>
+
+            <div class="word-mock" id="word-mock" data-word-mock data-state="cleanup" role="tabpanel" aria-labelledby="wtab-cleanup">
+              <div class="word-chrome">
+                <div class="word-title"><span class="w-dot" aria-hidden="true"></span>MSA_Counterparty_v4.docx <em>&middot; Microsoft Word</em></div>
+                <div class="word-ribbon" aria-hidden="true"><span>File</span><span>Home</span><span>Insert</span><span>Review</span><span class="is-on">Rulebook</span></div>
+              </div>
+              <div class="word-body">
+                <div class="word-page">
+                  <div class="wp-head mono"><span>Mutual enterprise agreement</span><span>Page 6 / 14</span></div>
+                  <div class="doc-heading">8. Limitation of Liability</div>
+                  <p>Each party's aggregate liability shall not exceed <del>the fees paid in the twelve (12) months</del> <ins>two times the fees paid or payable in the twenty-four (24) months</ins> preceding the claim.</p>
+                  <p class="wp-note" data-internal><span class="note-flag mono">[INTERNAL]</span> Do not accept a cap above 24 months. Escalate to GC before release.</p>
+                  <div class="wp-table" aria-hidden="true">
+                    <div class="wp-row wp-row-head"><span>Service level</span><span>Uptime</span><span>Service credit</span></div>
+                    <div class="wp-row"><span>Core platform</span><span>99.9%</span><span class="cell-edit">5% &rarr; 10%</span></div>
+                    <div class="wp-row"><span>API gateway</span><span>99.95%</span><span class="cell-edit">5% &rarr; 10%</span></div>
+                  </div>
+                  <div class="ready-stamp" aria-hidden="true"><span class="mono">Clean copy</span><strong>Ready for Customer</strong><span class="mono">0 tracked changes lost</span></div>
+                </div>
+                <aside class="word-pane" aria-hidden="true">
+                  <div class="pane-head">
+                    <span class="pane-logo"><svg class="mark"><use href="#mark"/></svg>Rulebook</span>
+                    <span class="pane-status mono" data-pane-status>Cleanup</span>
+                  </div>
+                  <div class="pane-tabs">
+                    <span class="is-active" data-pane-tab="cleanup">Cleanup <b>3</b></span>
+                    <span data-pane-tab="decision">Decision <b>2</b></span>
+                  </div>
+                  <div class="pane-cleanup">
+                    <p class="pane-hint mono">Standard Playbook Cleanup</p>
+                    <div class="pane-card" style="--ci:0"><div><strong>Suspension notice</strong><span>45 &rarr; 30 days</span></div><i class="check"></i></div>
+                    <div class="pane-card" style="--ci:1"><div><strong>Service credit</strong><span>5% &rarr; 10%</span></div><i class="check"></i></div>
+                    <div class="pane-card" style="--ci:2"><div><strong>Invoice delivery</strong><span>Email + portal</span></div><i class="check"></i></div>
+                    <span class="pane-apply">Apply all 3</span>
+                  </div>
+                  <div class="pane-decision">
+                    <p class="pane-hint mono">Needs Lawyer Decision</p>
+                    <div class="pane-card is-red"><div><strong>Liability cap</strong><span>Uncapped for data breach</span></div><span class="tag-red mono">Critical</span></div>
+                    <div class="pane-card is-red"><div><strong>Audit rights</strong><span>Unlimited annual audits</span></div><span class="tag-red mono">High</span></div>
+                    <div class="pane-actions"><span class="mini-btn is-ink">Accept</span><span class="mini-btn">Counter</span><span class="mini-btn">Skip</span></div>
+                  </div>
+                  <div class="pane-ready">
+                    <div class="ready-ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path d="M15 24.5l6 6 12-13"/></svg></div>
+                    <strong>Ready for Customer</strong>
+                    <p>2 internal notes removed. Page numbers, styles and tracked changes intact.</p>
+                    <span class="pane-file mono">MSA_Counterparty_v4_CLEAN.docx</span>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+
+          <div class="word-features">
+            <article class="feature-card" data-reveal>
+              <svg class="f-icon" aria-hidden="true"><use href="#i-edit"/></svg>
+              <h3>Native track changes</h3>
+              <p>Real <code>&lt;w:ins&gt;</code> and <code>&lt;w:del&gt;</code> in the <code>.docx</code>. Paragraph-scoped, punctuation-clean, with zero corruptions across every benchmark run.</p>
+            </article>
+            <article class="feature-card" data-reveal style="--delay:90ms">
+              <svg class="f-icon" aria-hidden="true"><use href="#i-split"/></svg>
+              <h3>Two buckets, one queue</h3>
+              <p>Critical pushback goes to a lawyer. Standard cleanup applies in a click, with Table Cards for SLA, security and insurance schedules.</p>
+            </article>
+            <article class="feature-card" data-reveal style="--delay:180ms">
+              <svg class="f-icon" aria-hidden="true"><use href="#i-stamp"/></svg>
+              <h3>Ready for Customer</h3>
+              <p>One click strips every <code>[INTERNAL]</code> note and hands back a clean copy without losing a single tracked change.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ PROOF -->
+    <section class="section proof" id="proof" data-theme="paper">
+      <div class="container">
+        <header class="section-head split-head">
+          <div>
+            <p class="kicker" data-reveal>03 &middot; Public proof</p>
+            <h2 class="display" data-split>Twenty public MSAs.<br><em>Nothing hidden.</em></h2>
+          </div>
+          <p class="lede" data-reveal style="--delay:120ms">Every edit, batch and cost from the 2026-12-12 run is in the repo. Grades are simulated checks against the playbook, not lawyer verdicts.</p>
+        </header>
+
+        <div class="proof-panel" data-reveal>
+          <div class="dot-field" id="dot-field" aria-hidden="true"></div>
+          <div class="dot-meta mono"><span>1,519 edits &middot; one square each</span><span>476,953 words &middot; 20 agreements</span></div>
+          <ul class="legend" aria-label="Simulated grade shares">
+            <li><i style="--c:#111110"></i>Good <b>1,052</b> <span>69.3%</span></li>
+            <li><i style="--c:#B9AF9D"></i>Okay <b>349</b> <span>23.0%</span></li>
+            <li><i style="--c:#E8432B"></i>Bad <b>117</b> <span>7.7%</span></li>
+            <li><i style="--c:#7A1A10"></i>Harmful <b>1</b> <span>0.1%</span></li>
+          </ul>
+        </div>
+
+        <div class="stats">
+          <div class="stat" data-reveal>
+            <span class="stat-num"><span data-count="0.18" data-prefix="$" data-decimals="2">$0.18</span></span>
+            <span class="stat-label">per agreement at list price</span>
+            <span class="stat-sub">$3.55 for all twenty</span>
+          </div>
+          <div class="stat" data-reveal style="--delay:80ms">
+            <span class="stat-num"><b data-count="929">929</b><i>/ 930</i></span>
+            <span class="stat-label">API batches completed</span>
+            <span class="stat-sub">one capacity timeout, skipped</span>
+          </div>
+          <div class="stat" data-reveal style="--delay:160ms">
+            <span class="stat-num"><b data-count="14">14</b><i>/ 20</i></span>
+            <span class="stat-label">passed all four invariant gates</span>
+            <span class="stat-sub">checked before every save</span>
+          </div>
+          <div class="stat" data-reveal style="--delay:240ms">
+            <span class="stat-num"><b data-count="2787">2,787</b></span>
+            <span class="stat-label">favourable clauses untouched</span>
+            <span class="stat-sub">no collateral edits</span>
+          </div>
+        </div>
+
+        <p class="footnote" data-reveal>Run of 2026-12-12 on Meta muse-ember-1.1 with the pinned cold-start playbook. One inserted paragraph break in the largest agreement; the other nineteen files opened with intact track changes. Earlier three-agreement SEC run: $0.101 to $0.147 per agreement, zero corruptions. <a href="https://github.com/abhihumney/rulebook-legal/blob/main/docs/EVALUATION_RESULTS.md" target="_blank" rel="noopener">Read the full results <svg class="ico ico-sm"><use href="#i-ext"/></svg></a></p>
+      </div>
+    </section>
+
+    <!-- ============================================================ PRIVACY -->
+    <section class="section privacy" id="privacy" data-theme="ink">
+      <div class="container">
+        <header class="section-head split-head">
+          <div>
+            <p class="kicker" data-reveal>04 &middot; Privacy by architecture</p>
+            <h2 class="display" data-split>Your documents<br><em>stay yours.</em></h2>
+          </div>
+          <p class="lede" data-reveal style="--delay:120ms">Rulebook runs on your machine. Files, playbook and feedback stay in local storage; only the clauses you review reach the model provider you choose.</p>
+        </header>
+
+        <div class="privacy-grid">
+          <div class="flow-card" id="flow-card" data-reveal>
+            <div class="flow-head mono"><span>Data path</span><span class="flow-live"><i aria-hidden="true"></i>Your choice</span></div>
+            <div class="flow" role="img" aria-label="Contract in Word to Rulebook on localhost, then optionally to the model provider you choose">
+              <div class="flow-node node-doc">
+                <span class="node-kicker mono">01 &middot; Your machine</span>
+                <strong>Contract.docx</strong>
+                <span class="node-sub">Opened in the native Word add-in</span>
+              </div>
+              <div class="flow-link" aria-hidden="true">
+                <svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M0 20 H120"/></svg>
+                <span class="flow-packet"></span>
+              </div>
+              <div class="flow-node node-local is-core">
+                <span class="node-kicker mono">02 &middot; Localhost</span>
+                <strong>127.0.0.1</strong>
+                <span class="node-sub">SQLite &middot; uploads &middot; git playbook</span>
+                <i class="node-pulse" aria-hidden="true"></i>
+              </div>
+              <div class="flow-link flow-link-out" aria-hidden="true">
+                <svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M0 20 H120"/></svg>
+                <span class="flow-packet"></span>
+              </div>
+              <div class="flow-node node-llm">
+                <span class="node-kicker mono" data-llm-kicker>03 &middot; Only if you send it</span>
+                <strong data-llm-name>OpenRouter</strong>
+                <span class="node-sub" data-llm-sub>Zero-data-retention routing requested</span>
+              </div>
+            </div>
+            <p class="flow-note" data-flow-note>Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. Confirm the model and provider terms in your own OpenRouter account.</p>
+            <div class="provider-chips" role="tablist" aria-label="Choose a model provider">
+              <button type="button" role="tab" aria-selected="true" data-provider="openrouter">OpenRouter ZDR</button>
+              <button type="button" role="tab" aria-selected="false" data-provider="anthropic" tabindex="-1">Anthropic</button>
+              <button type="button" role="tab" aria-selected="false" data-provider="openai" tabindex="-1">OpenAI</button>
+              <button type="button" role="tab" aria-selected="false" data-provider="gemini" tabindex="-1">Gemini</button>
+              <button type="button" role="tab" aria-selected="false" data-provider="meta" tabindex="-1">Meta</button>
+              <button type="button" role="tab" aria-selected="false" data-provider="ollama" tabindex="-1" class="chip-local">Ollama &middot; local</button>
+            </div>
+          </div>
+
+          <ul class="principles">
+            <li data-reveal>
+              <span class="pr-no mono">01</span>
+              <div><h3>Local first</h3><p>Uploads, SQLite and <code>playbook.yaml</code> sit on disk or in your Docker volume. Delete them whenever you like.</p></div>
+            </li>
+            <li data-reveal style="--delay:80ms">
+              <span class="pr-no mono">02</span>
+              <div><h3>Bring your own model</h3><p>OpenRouter with zero-data-retention routing by default, or your own Anthropic, OpenAI, Gemini or Meta key. Ollama for fully local runs.</p></div>
+            </li>
+            <li data-reveal style="--delay:160ms">
+              <span class="pr-no mono">03</span>
+              <div><h3>Deterministic gates</h3><p>Inverted caps, assignment contradictions, suspension mismatches and protected-exception capping are checked in code before any redline ships.</p></div>
+            </li>
+            <li data-reveal style="--delay:240ms">
+              <span class="pr-no mono">04</span>
+              <div><h3>Open source, Apache-2.0</h3><p>Read every line, audit the prompts or fork it. Pre-1.0, keep it on localhost or behind your VPN or SSO proxy.</p></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ START -->
+    <section class="section start" id="start" data-theme="paper">
+      <div class="start-bg" aria-hidden="true">
+        <svg viewBox="0 0 256 256"><path fill="#111110" fill-rule="evenodd" d="M36 28 H134 A62 62 0 0 1 134 152 H84 V220 H36 Z M84 68 H134 A23 23 0 0 1 134 114 H84 Z"/><path fill="#E8432B" d="M110 166 H158 L218 226 H170 Z"/></svg>
+      </div>
+      <div class="container">
+        <header class="section-head center">
+          <p class="kicker" data-reveal>05 &middot; Get started</p>
+          <h2 class="display" data-split>One command.<br><em>Then it is yours.</em></h2>
+          <p class="lede" data-reveal style="--delay:120ms">Docker, or Python 3.12+ with Node 22+. Bring a model key or point at Ollama. About five minutes.</p>
+        </header>
+
+        <div class="start-grid">
+          <div class="terminal" data-reveal>
+            <div class="terminal-bar">
+              <div class="terminal-tabs" role="tablist" aria-label="Install method">
+                <button type="button" role="tab" aria-selected="true" data-term-tab="docker">Docker</button>
+                <button type="button" role="tab" aria-selected="false" data-term-tab="local" tabindex="-1">Local dev</button>
+                <button type="button" role="tab" aria-selected="false" data-term-tab="cli" tabindex="-1">CLI</button>
+              </div>
+              <button type="button" class="copy-btn" data-copy aria-label="Copy commands to clipboard"><svg class="ico ico-sm"><use href="#i-copy"/></svg><span data-copy-label>Copy</span></button>
+            </div>
+            <pre class="terminal-body" data-term-body tabindex="0" aria-live="polite"><code></code></pre>
+            <div class="terminal-foot mono"><span data-term-note>Ports bind to 127.0.0.1 &middot; dashboard :3000 &middot; API :8000</span><span>Self-hosted</span></div>
+          </div>
+
+          <aside class="start-side" data-reveal style="--delay:120ms">
+            <ol class="start-steps">
+              <li><span class="mono">01</span><div><strong>Clone and configure</strong><p>Copy <code>.env.example</code> and add a key, or point at Ollama.</p></div></li>
+              <li><span class="mono">02</span><div><strong>Open localhost:3000</strong><p>Onboarding seeds a 20-clause SaaS playbook in minutes.</p></div></li>
+              <li><span class="mono">03</span><div><strong>Sideload the Word add-in</strong><p>Review a sample MSA and watch the learning loop close.</p></div></li>
+            </ol>
+            <div class="start-links">
+              <a class="btn btn-ink" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">Clone on GitHub <svg class="ico"><use href="#i-arrow"/></svg></a>
+              <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Read the docs <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+              <a class="btn btn-line" href="#demo" data-play-demo>Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ FOOTER -->
+    <footer class="footer" data-theme="ink">
+      <div class="container">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <a class="brand" href="#top" aria-label="Rulebook, back to top">
+              <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+              <span class="brand-word">Rulebook</span>
+            </a>
+            <p>The redline that learns.</p>
+          </div>
+          <div class="footer-cols">
+            <div>
+              <span class="f-head mono">Explore</span>
+              <a href="#method">Method</a>
+              <a href="#word">Inside Word</a>
+              <a href="#proof">Proof</a>
+              <a href="#privacy">Privacy</a>
+            </div>
+            <div>
+              <span class="f-head mono">Project</span>
+              <a href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+              <a href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Documentation <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+              <a href="https://github.com/abhihumney/rulebook-legal/releases" target="_blank" rel="noopener">Releases <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+              <a href="https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0 licence <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+            </div>
+            <div>
+              <span class="f-head mono">Brand</span>
+              <a href="./brand/rulebook-horizontal-reversed.svg" target="_blank" rel="noopener">Logo, dark <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+              <a href="./brand/rulebook-horizontal.svg" target="_blank" rel="noopener">Logo, light <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+              <a href="https://github.com/abhihumney/rulebook-legal/tree/main/brand" target="_blank" rel="noopener">Brand kit <svg class="ico ico-sm"><use href="#i-ext"/></svg></a>
+            </div>
+          </div>
+        </div>
+        <p class="footer-legal">Rulebook is open-source software, not a law firm. Its output is draft assistance and not legal advice. A qualified lawyer must review every redline, comment and playbook change before anything is sent or signed. Simulated benchmark grades are not lawyer verdicts.</p>
+        <div class="footer-bottom mono">
+          <span>&copy; 2026 Rulebook contributors</span>
+          <span>Built in the open</span>
+        </div>
+      </div>
+      <div class="footer-giant" aria-hidden="true">Rulebook</div>
+    </footer>
+  </main>
+
+  <div class="toast mono" id="toast" role="status" aria-live="polite">Copied to clipboard</div>
+  <noscript><style>.loader{display:none!important}body.is-loading{overflow:auto!important}.hero-eyebrow,.hero-reveal,.hero-title .line>span,[data-reveal],.split .wi{opacity:1!important;transform:none!important}.screen-play,.chapters{display:none!important}</style></noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
