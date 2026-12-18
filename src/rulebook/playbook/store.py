@@ -316,6 +316,12 @@ class RulebookDB:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.row_factory = sqlite3.Row
+        # WAL allows readers to proceed during a write, and busy_timeout waits
+        # up to 5s for a competing writer instead of failing immediately. On
+        # ':memory:' databases the journal_mode pragma harmlessly returns
+        # 'memory'.
+        self.conn.execute("PRAGMA busy_timeout = 5000")
+        self.conn.execute("PRAGMA journal_mode = WAL").fetchone()
         self._init_schema()
 
     def close(self) -> None:

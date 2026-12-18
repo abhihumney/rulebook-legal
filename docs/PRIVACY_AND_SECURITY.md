@@ -17,7 +17,7 @@ and comment before a document is sent or signed.
 | :--- | :--- |
 | Contracts in `.docx` form: uploads, generated redlines, lawyer feedback files, templates, onboarding documents, Drive sync downloads | Uploads folder (default `runs/web_uploads`, Docker `/data/web_uploads`) and your own output paths |
 | Living Playbook: rules, standard language, precedent quotes, company profile | Playbook YAML (default `playbook.yaml`, Docker `/data/playbook.yaml`) and the SQLite company profile record |
-| Review history: precedent quotes and summaries, review manifests and file paths, lawyer feedback including final text spans, Playbook PRs | SQLite database (default `runs/rulebook.db`, Docker `/data/rulebook.db`) |
+| Review history: precedent quotes and summaries, review manifests and file paths, lawyer feedback including final text spans, Playbook PRs | SQLite database in WAL mode (default `runs/rulebook.db` plus `-wal`/`-shm` sidecars, Docker `/data/rulebook.db`) |
 | API keys and tokens: provider keys, the optional `RULEBOOK_API_KEY` shared API key, Google Drive OAuth token or service account file | Your environment or local `.env`, and the Drive token file (default `runs/drive_token.json`) |
 | Backups you make of the paths above | Whichever storage you choose; Rulebook does not encrypt them for you |
 
@@ -94,6 +94,26 @@ controls that machine, its `.env` file, or its backups.
   `X-API-Key` or `Authorization: Bearer` header (constant-time
   comparison, HTTP 401 otherwise, the key is never logged or echoed).
   Unset or blank disables the check, preserving the local default.
+- **Cross-site mutation guard (P1-5).** State-changing requests (`POST`,
+  `PUT`, `PATCH`, `DELETE`) under `/api/` are rejected with HTTP 403 when
+  `Sec-Fetch-Site: cross-site` is present or when an `Origin` header is
+  outside the allowed dashboard and Word taskpane origins (localhost and
+  `127.0.0.1` on ports 3000 and 3443, `RULEBOOK_WEB_ORIGINS`, or the
+  API's own origin). `GET`, `HEAD`, `OPTIONS`, and non-browser clients
+  such as curl or the CLI that send neither header pass unchanged. This
+  blocks drive-by browser requests and does not replace the optional API
+  key on a non-local deployment.
+- **Non-loopback startup warning (P1-5).** `rulebook serve` prints a
+  prominent yellow warning when binding to a non-loopback host without
+  `RULEBOOK_API_KEY`, because the API then has no shared key and must
+  stay on localhost, a private network, or behind an authenticated
+  reverse proxy. The server still starts; Docker binds `0.0.0.0` inside
+  the container while Compose limits host ports to `127.0.0.1`.
+- **SQLite WAL durability (P1-6).** SQLite opens in WAL mode with a 5
+  second `busy_timeout`, so brief concurrent read and write contention
+  waits instead of failing immediately. Recent writes may sit in
+  `rulebook.db-wal` until checkpointed; stop the backend before copying
+  the database file or its `-wal`/`-shm` sidecars.
 - **Local-only defaults.** The CLI server binds `127.0.0.1`, and Docker
   Compose binds all ports to `127.0.0.1`. Loopback binding remains the
   default control; when a key is set, the shipped Compose stack

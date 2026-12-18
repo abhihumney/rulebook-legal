@@ -36,6 +36,15 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- Cross-site state-changing browser requests (`POST`, `PUT`, `PATCH`, `DELETE`)
+  under `/api/` now return HTTP 403 when `Sec-Fetch-Site` is `cross-site` or
+  the `Origin` is outside the allowed dashboard/Word origins and the API's own
+  origin; `GET`, `HEAD`, `OPTIONS`, and non-browser clients that send neither
+  header pass unchanged. `rulebook serve` also prints a yellow warning when
+  binding to a non-loopback host without `RULEBOOK_API_KEY`.
+- SQLite now opens in WAL mode with a 5 second `busy_timeout` so brief
+  concurrent reads and writes wait instead of failing immediately; recent
+  writes may remain in `rulebook.db-wal` until checkpointed.
 - `GET /api/prs` is now read-only (legacy backlog consolidation runs once at
   server startup) and `GET /api/overview` no longer exposes the server
   filesystem path `playbook_path`. The Gemini provider sends its API key in
