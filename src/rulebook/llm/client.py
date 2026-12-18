@@ -380,6 +380,25 @@ class HTTPXLLMClient:
             )
         return key
 
+    def ensure_configured(self) -> None:
+        """Fail fast with ``_require_key``'s error when a provider key is missing.
+
+        Lets the API return a friendly 400 configuration error before starting
+        optional work that would fail mid-way on the first provider call. The
+        local Ollama provider needs no key.
+        """
+        provider = self.settings.provider
+        key_specs = {
+            "openrouter": (self.settings.openrouter_api_key, "OPENROUTER_API_KEY"),
+            "openai": (self.settings.openai_api_key, "OPENAI_API_KEY"),
+            "meta": (self.settings.meta_api_key, "META_API_KEY"),
+            "anthropic": (self.settings.anthropic_api_key, "ANTHROPIC_API_KEY"),
+            "gemini": (self.settings.gemini_api_key, "GEMINI_API_KEY"),
+        }
+        spec = key_specs.get(provider)
+        if spec is not None:
+            self._require_key(spec[0], spec[1])
+
     def complete_text(
         self,
         system_prompt: str,

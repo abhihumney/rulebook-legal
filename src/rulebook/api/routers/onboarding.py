@@ -22,6 +22,7 @@ from fastapi import (
 from starlette.concurrency import run_in_threadpool
 
 from rulebook.api.context import ApiContext
+from rulebook.api.errors import detail_with_code, friendly_error
 from rulebook.api.helpers import (
     ProfileUpdateRequest,
     _client_id,
@@ -273,8 +274,24 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
             try:
                 llm = ctx.make_llm()
             except Exception as exc:
+                message, code = friendly_error(
+                    exc,
+                    fallback=(
+                        "Could not configure the model provider. Check the server LLM settings, "
+                        "then try again."
+                    ),
+                    fallback_code="llm_config_error",
+                )
+                logger.warning(
+                    "onboarding LLM configuration failed",
+                    extra={
+                        "event": "onboarding_llm_config_failed",
+                        "error_type": type(exc).__name__,
+                        "error_code": code,
+                    },
+                )
                 raise HTTPException(
-                    status_code=400, detail=f"LLM client configuration error: {exc}"
+                    status_code=400, detail=detail_with_code(message, code)
                 ) from exc
 
         return cast(
@@ -306,8 +323,24 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
             try:
                 llm = ctx.make_llm()
             except Exception as exc:
+                message, code = friendly_error(
+                    exc,
+                    fallback=(
+                        "Could not configure the model provider. Check the server LLM settings, "
+                        "then try again."
+                    ),
+                    fallback_code="llm_config_error",
+                )
+                logger.warning(
+                    "onboarding LLM configuration failed",
+                    extra={
+                        "event": "onboarding_llm_config_failed",
+                        "error_type": type(exc).__name__,
+                        "error_code": code,
+                    },
+                )
                 raise HTTPException(
-                    status_code=400, detail=f"LLM client configuration error: {exc}"
+                    status_code=400, detail=detail_with_code(message, code)
                 ) from exc
 
         job_id = f"ob-{uuid.uuid4().hex[:10]}"
@@ -323,6 +356,7 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                 "completed_at": "",
                 "result": None,
                 "error": "",
+                "error_code": "",
             }
 
         logger.info(
@@ -361,18 +395,30 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                     extra={"job_id": job_id, "event": "onboarding_job_completed"},
                 )
             except Exception as exc:  # noqa: BLE001 - job thread must record the failure in job state instead of propagating
+                message, code = friendly_error(
+                    exc,
+                    fallback=(
+                        "Playbook setup failed. Check the server logs for the error code, "
+                        "then try again."
+                    ),
+                    fallback_code="onboarding_failed",
+                )
                 with ctx.jobs_lock:
                     ctx.jobs[job_id]["status"] = "failed"
                     ctx.jobs[job_id]["stage"] = "Failed"
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
-                    ctx.jobs[job_id]["error"] = str(exc)
+                    ctx.jobs[job_id]["error"] = detail_with_code(message, code)
+                    ctx.jobs[job_id]["error_code"] = code
                     ctx.prune_jobs_locked()
+                # Error type and code only (WC-34): exception text can embed
+                # provider or prompt fragments and stays out of logs.
                 logger.warning(
                     "onboarding job failed",
                     extra={
                         "job_id": job_id,
                         "event": "onboarding_job_failed",
                         "error_type": type(exc).__name__,
+                        "error_code": code,
                     },
                 )
 

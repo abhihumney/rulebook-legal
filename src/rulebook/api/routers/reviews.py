@@ -7,7 +7,6 @@ import shutil
 import tempfile
 import threading
 import uuid
-import zipfile
 from contextlib import suppress
 from pathlib import Path
 from typing import Any, Literal
@@ -21,10 +20,14 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import FileResponse
-from lxml import etree
 from starlette.concurrency import run_in_threadpool
 
 from rulebook.api.context import ApiContext
+from rulebook.api.errors import (
+    DOCX_PARSE_MESSAGE,
+    detail_with_code,
+    friendly_error,
+)
 from rulebook.api.helpers import (
     WordInlineFeedbackRequest,
     _build_review_steps,
@@ -70,15 +73,6 @@ from rulebook.review.redline_agent import (
 # Log records keep the pre-split logger name: log tooling and the
 # WC-35 rate-limit guard key off it (see test_rate_limiting.py).
 logger = logging.getLogger("rulebook.api.server")
-
-_DOCX_PARSE_ERROR_DETAIL = (
-    "This file could not be opened as a valid .docx. Re-save it from Microsoft Word and try again."
-)
-
-
-def _is_docx_parse_error(exc: Exception) -> bool:
-    """True for parser, zip, or XML failures from reading an uploaded .docx."""
-    return isinstance(exc, (zipfile.BadZipFile, ValueError, etree.XMLSyntaxError))
 
 
 def _cleanup_failed_run_folder(ctx: ApiContext, folder: Path) -> bool:
@@ -200,7 +194,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 )
                 raise HTTPException(
                     status_code=400,
-                    detail=_DOCX_PARSE_ERROR_DETAIL,
+                    detail=detail_with_code(DOCX_PARSE_MESSAGE, "invalid_document"),
                 ) from exc
 
         with ctx.open_db() as db:
@@ -427,9 +421,23 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
             _cleanup_failed_run_folder(ctx, in_path.parent)
-            raise HTTPException(
-                status_code=400, detail=f"LLM client configuration error: {exc}"
-            ) from exc
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Could not configure the model provider. Check the server LLM settings, "
+                    "then try again."
+                ),
+                fallback_code="llm_config_error",
+            )
+            logger.warning(
+                "review LLM configuration failed",
+                extra={
+                    "event": "review_llm_config_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            raise HTTPException(status_code=400, detail=detail_with_code(message, code)) from exc
 
         try:
             return await run_in_threadpool(
@@ -446,16 +454,27 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             )
         except Exception as exc:
             _cleanup_failed_run_folder(ctx, in_path.parent)
-            if _is_docx_parse_error(exc):
-                logger.warning(
-                    "review parse failed",
-                    extra={
-                        "event": "review_parse_failed",
-                        "error_type": type(exc).__name__,
-                    },
-                )
-                raise HTTPException(status_code=400, detail=_DOCX_PARSE_ERROR_DETAIL) from exc
-            raise HTTPException(status_code=500, detail=f"Contract review failed: {exc}") from exc
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Contract review failed. Check the server logs for the error code, "
+                    "then try again."
+                ),
+                fallback_code="review_failed",
+            )
+            is_parse_error = code == "invalid_document"
+            logger.warning(
+                "review parse failed" if is_parse_error else "review failed",
+                extra={
+                    "event": "review_parse_failed" if is_parse_error else "review_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            status_code = 400 if code in {"invalid_document", "llm_not_configured"} else 500
+            raise HTTPException(
+                status_code=status_code, detail=detail_with_code(message, code)
+            ) from exc
 
     @router.post("/api/reviews/start", status_code=202)
     async def start_review_job(
@@ -473,9 +492,23 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
             _cleanup_failed_run_folder(ctx, in_path.parent)
-            raise HTTPException(
-                status_code=400, detail=f"LLM client configuration error: {exc}"
-            ) from exc
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Could not configure the model provider. Check the server LLM settings, "
+                    "then try again."
+                ),
+                fallback_code="llm_config_error",
+            )
+            logger.warning(
+                "review LLM configuration failed",
+                extra={
+                    "event": "review_llm_config_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            raise HTTPException(status_code=400, detail=detail_with_code(message, code)) from exc
 
         job_id = f"job-{uuid.uuid4().hex[:10]}"
         started_at = _utc_now()
@@ -496,6 +529,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 "run_id": "",
                 "detail": None,
                 "error": "",
+                "error_code": "",
             }
 
         # Counts and IDs only (WC-34): the uploaded filename can carry
@@ -611,20 +645,29 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                     },
                 )
             except Exception as exc:  # noqa: BLE001 - job thread must record the failure in job state instead of propagating
+                message, code = friendly_error(
+                    exc,
+                    fallback=(
+                        "Contract review failed. Check the server logs for the error code, "
+                        "then try again."
+                    ),
+                    fallback_code="review_failed",
+                )
                 with ctx.jobs_lock:
                     cur_pct = int(ctx.jobs[job_id].get("progress_pct", 0))
                     ctx.jobs[job_id]["status"] = "failed"
                     ctx.jobs[job_id]["stage"] = "Failed"
                     ctx.jobs[job_id]["steps"] = _build_review_steps(
                         cur_pct,
-                        str(exc)[:120] or "Review failed",
+                        message[:120] or "Review failed",
                         failed=True,
                         live_edit_count=int(ctx.jobs[job_id].get("live_edit_count", 0)),
                     )
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
-                    ctx.jobs[job_id]["error"] = str(exc)
+                    ctx.jobs[job_id]["error"] = detail_with_code(message, code)
+                    ctx.jobs[job_id]["error_code"] = code
                     ctx.prune_jobs_locked()
-                # Error type only (WC-34): exception text can embed
+                # Error type and code only (WC-34): exception text can embed
                 # provider or prompt fragments and stays out of logs.
                 logger.warning(
                     "review job failed",
@@ -632,6 +675,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                         "job_id": job_id,
                         "event": "review_job_failed",
                         "error_type": type(exc).__name__,
+                        "error_code": code,
                     },
                 )
                 _cleanup_failed_run_folder(ctx, in_path.parent)
