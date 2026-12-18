@@ -12,6 +12,7 @@ from fastapi import (
 )
 
 from rulebook.api.context import ApiContext
+from rulebook.api.errors import detail_with_code, friendly_error
 from rulebook.api.helpers import (
     ApprovePRRequest,
     ConsolidatePRsRequest,
@@ -20,6 +21,7 @@ from rulebook.api.helpers import (
     RevertPRRequest,
     _load_or_default_playbook,
 )
+from rulebook.llm.client import HTTPXLLMClient
 from rulebook.playbook.pr_engine import (
     LockedRuleError,
     apply_playbook_pr,
@@ -68,18 +70,61 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
     @router.post("/api/prs/consolidate")
     def post_consolidate_prs(payload: ConsolidatePRsRequest | None = None) -> dict[str, Any]:
         use_llm = bool(payload and payload.use_llm)
-        llm = ctx.make_llm() if use_llm else None
-        with ctx.open_db() as db:
-            with ctx.playbook_write():
-                playbook = _load_or_default_playbook(ctx.pb_path)
-                res = consolidate_prs(
-                    db,
-                    playbook,
-                    playbook_path=ctx.pb_path if ctx.pb_path.exists() else None,
-                    auto_accept_threshold=ctx.cfg.pr_auto_accept_threshold,
-                    llm_client=llm,
-                )
-            db.set_sync_meta("prs_semantic_migrated_v1", "1")
+        try:
+            llm = ctx.make_llm() if use_llm else None
+            if isinstance(llm, HTTPXLLMClient):
+                llm.ensure_configured()
+        except Exception as exc:
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Could not configure the model provider. Check the server LLM settings, "
+                    "then try again."
+                ),
+                fallback_code="llm_config_error",
+            )
+            logger.warning(
+                "PR consolidation LLM configuration failed",
+                extra={
+                    "event": "pr_consolidation_llm_config_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            raise HTTPException(status_code=400, detail=detail_with_code(message, code)) from exc
+        try:
+            with ctx.open_db() as db:
+                with ctx.playbook_write():
+                    playbook = _load_or_default_playbook(ctx.pb_path)
+                    res = consolidate_prs(
+                        db,
+                        playbook,
+                        playbook_path=ctx.pb_path if ctx.pb_path.exists() else None,
+                        auto_accept_threshold=ctx.cfg.pr_auto_accept_threshold,
+                        llm_client=llm,
+                    )
+                db.set_sync_meta("prs_semantic_migrated_v1", "1")
+        except Exception as exc:
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Could not consolidate Playbook updates. Check the server logs for the "
+                    "error code, then try again."
+                ),
+                fallback_code="pr_consolidation_failed",
+            )
+            status_code = 400 if code == "llm_not_configured" else 500
+            logger.warning(
+                "PR consolidation failed",
+                extra={
+                    "event": "pr_consolidation_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            raise HTTPException(
+                status_code=status_code, detail=detail_with_code(message, code)
+            ) from exc
         return res
 
     @router.post("/api/prs/{pr_id}/approve")
@@ -94,8 +139,11 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
             try:
                 updated_pb = apply_playbook_pr(playbook, pr, force=payload.force)
             except LockedRuleError as exc:
+                # Controlled domain message (rule and PR ids only, no raw
+                # provider or exception text), safe to show as a 409.
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
             except KeyError as exc:
+                # Controlled lookup message naming the missing rule id only.
                 raise HTTPException(status_code=404, detail=str(exc)) from exc
 
             save_playbook(updated_pb, ctx.pb_path)
@@ -118,8 +166,11 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
             try:
                 updated_pb = revert_playbook_pr(playbook, pr, force=force)
             except LockedRuleError as exc:
+                # Controlled domain message (rule and PR ids only, no raw
+                # provider or exception text), safe to show as a 409.
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
             except ValueError as exc:
+                # Controlled revert-state message naming the PR id only.
                 raise HTTPException(status_code=409, detail=str(exc)) from exc
 
             save_playbook(updated_pb, ctx.pb_path)

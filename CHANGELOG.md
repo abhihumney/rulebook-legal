@@ -36,6 +36,12 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- Client-facing API errors and background job failures now return plain-English
+  messages with a stable error code (such as `llm_timeout`,
+  `llm_provider_error`, `llm_not_configured`, `invalid_document`, or
+  `review_failed`) instead of raw exception text, while server logs record
+  `error_type` and `error_code` only. Missing provider keys fail fast with
+  HTTP 400, including `POST /api/prs/consolidate` with `use_llm: true`.
 - Finished in-memory API jobs are now evicted after 30 minutes or when the
   registry exceeds 200 entries (oldest terminal jobs first; running jobs are
   never removed), and the dashboard and onboarding pollers stop with a clear
