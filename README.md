@@ -28,6 +28,10 @@ Verified on Fortune 500 MSAs filed with the SEC:
 
 Historical maintainer runs; reproduce with [`scripts/eval_sec_msas.py`](scripts/eval_sec_msas.py). On 20 more public SEC MSAs (2026-12-12): 1,519 edits, $3.55 total ($0.18 per agreement), 19 of 20 with zero corruptions. Grades were simulated, not lawyer verdicts. Full results: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
 
+![Expanded 20-agreement benchmark: left edit-quality dot field with one mark per edit by simulated grade; right per-agreement ledger sorted by edits per 10,000 words showing grade mix, edits, density, list cost and verdict; simulated single-agent grading, not lawyer verdicts](docs/assets/expanded-benchmarks.png)
+
+*Left: edit-quality dot field with one mark per edit across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1) and document verdict counts. Right: per-agreement ledger sorted by edits per 10,000 words, showing each agreement's grade mix, edits, density, list cost and simulated verdict (NSB/Boot Barn marked † for one skipped batch). Costs are at Meta list pricing; simulated single-agent grading, not lawyer verdicts.*
+
 Sample contract: [`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx)
 
 ## How it compares
