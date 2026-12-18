@@ -17,6 +17,7 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Added a static `/legal/` legal and trust page with Privacy Notice, Terms of Use, Cookies and Analytics Notice, Security and Contact sections, plus a machine-readable `/.well-known/security.txt`. The page discloses cookieless Cloudflare Web Analytics/RUM, publishes only the verified `abhishek@getrulebook.com` contact, routes vulnerability reports to GitHub private vulnerability reporting or that email, and states India governing law with venue in Bengaluru, Karnataka. Footer Legal links and the mobile menu Legal links point to each anchor, the home page JSON-LD Organization `contactPoint` carries the verified email, and the sitemap includes `/legal/`.
 - Python 3.14 is now a CI-verified runtime alongside 3.12 and 3.13: the
   Python matrix runs the full test suite and coverage floor on 3.14, and the
   package classifiers and compatibility page list it. The Docker image,
@@ -47,6 +48,7 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Changed
 
+- Added the hero disclaimer "Draft assistance, not legal advice. A qualified lawyer reviews every redline." at 13px in `--on-ink-soft`, linked Known limits to `/legal/#security` alongside the threat model, added a fourth footer Legal column at desktop (two columns at mobile) with the mobile menu Legal row, and increased `.footer-legal` to 14px, `.footer-bottom` to 12px and `.f-head` to 11px.
 - Updated `docs/EVALUATION_RESULTS.md` to list all six agreements failing a benchmark gate with each failed gate name matching `charts/data/expanded-20msa-2026-12-12.json` (adding EveMeta and CoreWeave), added the NACR Harmful grade note (the counts-only dataset has no edit text or grader rationale), and added a "Counts used on this page" footnote with 8 invariant check kinds in code, 5 blocking kinds in block mode, 4 published benchmark gates, and the v0.3.0-beta.1 demo's "7 Blocking Invariants" overlay explained as historical.
 - Aligned the getrulebook.com marketing site claims with the verified 2026-12-12 dataset and code: the hero CTA and Start heading say four commands, the hero spec says "$0.18 model cost / agreement", Method 02 and the deterministic gates bullet state eight invariant check kinds in code with five blocking kinds in block mode (default warn mode flags them on the manifest), the Proof section lists all six failing agreements and the single Harmful edit in NACR against four published benchmark gates, Local first describes in-app review deletion plus manual full purge, a Known limits disclosure covers accounts, encryption at rest, Drive sync, sideloading and simulated grading, Start links to the Word add-in sideload guide and manifest.xml, and the provider notes qualify Ollama's local or private-network requirement and say ZDR is requested from OpenRouter, not guaranteed by Rulebook. The video aria-label and docs home caption explain that the v0.3.0-beta.1 demo's "7 Blocking Invariants" overlay is historical and state the current counts.
 - Rewrote `README.md` for legal readers: the demo video stays at the top,

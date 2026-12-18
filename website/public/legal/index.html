@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#111110">
+  <meta name="description" content="Rulebook legal and trust page: privacy notice, terms of use, cookies and analytics notice, security reporting and contact details for getrulebook.com.">
+  <title>Legal and trust | Rulebook</title>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --ink: #111110;
+      --paper: #f5f0e6;
+      --paper-2: #ece5d6;
+      --red: #e8432b;
+      --red-ink: #a52a17;
+      --text: #1b1a17;
+      --muted: #57534b;
+      --on-ink-soft: #a8a296;
+      --on-ink-dim: #938d81;
+      --rule: rgba(17, 17, 16, 0.14);
+      --rule-ink: rgba(245, 240, 230, 0.16);
+      --font-sans: "Geist", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+    }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 17px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a {
+      color: var(--red-ink);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.16em;
+    }
+    a:hover {
+      color: var(--ink);
+    }
+    a:focus-visible {
+      outline: 3px solid var(--red);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -80px;
+      z-index: 20;
+      padding: 10px 14px;
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      top: 16px;
+    }
+    .top {
+      background: var(--ink);
+      color: var(--paper);
+      border-bottom: 1px solid var(--rule-ink);
+    }
+    .wrap {
+      width: min(100% - 40px, 900px);
+      margin-inline: auto;
+    }
+    .top-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px 32px;
+      padding: 22px 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--paper);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .brand:hover {
+      color: var(--paper);
+    }
+    .brand svg {
+      width: 28px;
+      height: 28px;
+      flex: none;
+    }
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 14px;
+    }
+    .top-nav a {
+      color: var(--on-ink-soft);
+      text-decoration: none;
+    }
+    .top-nav a:hover {
+      color: var(--paper);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    main {
+      padding: 56px 0 72px;
+    }
+    .intro {
+      padding-bottom: 34px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--red-ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    h1,
+    h2,
+    h3 {
+      color: var(--ink);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.25rem, 6.5vw, 3.75rem);
+      font-weight: 600;
+    }
+    .lede {
+      max-width: 62ch;
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+    .updated {
+      display: inline-block;
+      margin: 22px 0 0;
+      padding: 6px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+    section {
+      padding-top: 46px;
+      scroll-margin-top: 24px;
+    }
+    h2 {
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--red);
+      font-size: clamp(1.65rem, 4vw, 2.25rem);
+      font-weight: 600;
+    }
+    h3 {
+      margin: 28px 0 8px;
+      font-size: 1.12rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    p {
+      margin: 0 0 14px;
+    }
+    ul {
+      margin: 0 0 16px;
+      padding-left: 1.35em;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    li::marker {
+      color: var(--red-ink);
+    }
+    strong {
+      color: var(--ink);
+      font-weight: 650;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+    }
+    .bottom {
+      background: var(--ink);
+      color: var(--on-ink-soft);
+      padding: 30px 0 38px;
+      font-size: 14px;
+    }
+    .bottom-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 28px;
+    }
+    .bottom nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+    }
+    .bottom a {
+      color: var(--paper);
+      text-decoration: none;
+    }
+    .bottom a:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    .bottom .small {
+      color: var(--on-ink-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    @media (max-width: 640px) {
+      body {
+        font-size: 16px;
+      }
+      .wrap {
+        width: min(100% - 32px, 900px);
+      }
+      .top-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px 0;
+      }
+      main {
+        padding: 40px 0 56px;
+      }
+      section {
+        padding-top: 36px;
+      }
+      .bottom-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="/legal/#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="/" aria-label="Rulebook home">
+        <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+          <path fill="currentColor" fill-rule="evenodd" d="M36 28 H134 A62 62 0 0 1 134 152 H84 V220 H36 Z M84 68 H134 A23 23 0 0 1 134 114 H84 Z"/>
+          <path fill="#e8432b" d="M110 166 H158 L218 226 H170 Z"/>
+        </svg>
+        <span>Rulebook</span>
+      </a>
+      <nav class="top-nav" aria-label="Legal sections">
+        <a href="/legal/#about">About</a>
+        <a href="/legal/#privacy">Privacy</a>
+        <a href="/legal/#terms">Terms</a>
+        <a href="/legal/#cookies">Cookies</a>
+        <a href="/legal/#security">Security</a>
+        <a href="/legal/#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <div class="intro">
+      <p class="eyebrow">Legal and trust</p>
+      <h1>Privacy, terms and trust</h1>
+      <p class="lede">How getrulebook.com is operated, what data it handles, and how to reach the project.</p>
+      <p class="updated">Last updated: 2026-12-18</p>
+    </div>
+
+    <section id="about" aria-labelledby="about-title">
+      <h2 id="about-title">About this site</h2>
+      <p>getrulebook.com is the public marketing site for Rulebook, an open-source contract-redlining Word add-in and Living Playbook. The site describes the project and links to its source code, documentation and contact routes.</p>
+      <p>The site is operated by Abhishek Humney, maintainer of the Rulebook open-source project, based in Bengaluru, India. Rulebook is an open-source project, not a law firm, and nothing on this site is legal advice.</p>
+      <p>This page brings together the <a href="/legal/#privacy">Privacy Notice</a>, <a href="/legal/#terms">Terms of Use</a>, <a href="/legal/#cookies">Cookies and Analytics Notice</a>, <a href="/legal/#security">Security</a> and <a href="/legal/#contact">Contact</a> information. It applies to getrulebook.com only. The self-hosted Rulebook software runs on your own infrastructure and is covered by its own documentation, including the <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/">privacy and security threat model</a>.</p>
+    </section>
+
+    <section id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Privacy Notice</h2>
+      <p>This notice explains how personal data is handled when you visit getrulebook.com. It does not cover the self-hosted Rulebook software, which you run on your own systems, or third-party sites you reach through links.</p>
+
+      <h3>Who operates the site and scope</h3>
+      <p>The site is operated by Abhishek Humney, maintainer of the Rulebook open-source project, based in Bengaluru, India. This notice applies to this marketing site only. It does not cover the Rulebook software that you install and run on your own infrastructure, or third-party websites and services linked from this site.</p>
+      <p>Do not submit client contracts, confidential documents or sensitive personal data through this site, any form on this site or the contact email. The site is not a document-submission service.</p>
+
+      <h3>Data we collect</h3>
+      <ul>
+        <li><strong>Cloudflare edge and Worker logs.</strong> The site is served through Cloudflare. Cloudflare may process technical data such as your IP address, user agent, requested URL, request time and security events to deliver the site and protect it from abuse.</li>
+        <li><strong>Cloudflare Web Analytics and Real User Monitoring (RUM).</strong> The site keeps Cloudflare's cookieless Web Analytics and RUM enabled. It is used for aggregate performance and security information. It does not set first-party cookies or use local storage to identify you. Cloudflare may process technical data such as IP address, user agent, request URL and timing at its edge.</li>
+        <li><strong>Waitlist or pilot request form, if added later.</strong> The site does not currently include a waitlist or pilot request form. If one is added, it will collect the email address you submit, an optional firm or company name, your consent and a timestamp, and store them in Cloudflare D1. The form will link to this notice and include a consent checkbox.</li>
+        <li><strong>Emails you send to us.</strong> If you email abhishek@getrulebook.com, we receive your email address, the contents of your message and associated metadata. Please do not include client or confidential documents or sensitive personal data in an email.</li>
+      </ul>
+      <p>The site does not use first-party cookies, browser local storage or session storage. See the <a href="/legal/#cookies">Cookies and Analytics Notice</a>.</p>
+
+      <h3>Purposes and lawful bases</h3>
+      <p>We use the data described above to operate, secure and troubleshoot the site; understand aggregate performance; respond to your questions, privacy requests and security reports; manage a waitlist or pilot request if that form is added; and comply with applicable law.</p>
+      <p>Where data protection law requires a lawful basis, we rely on: our legitimate interests in operating, securing and improving the site and responding to messages; steps you ask us to take before entering into a contract, such as a pilot inquiry; your consent where we ask for it, including a waitlist or pilot consent checkbox and any optional communications; and compliance with legal obligations. You can withdraw consent at any time where processing is based on consent. Withdrawal does not affect processing carried out before withdrawal.</p>
+
+      <h3>Sharing and subprocessors</h3>
+      <p>We do not sell personal data and do not share it for advertising. We use service providers that process data on our behalf or as independent controllers under their own terms:</p>
+      <ul>
+        <li><strong>Cloudflare</strong> for hosting, content delivery, edge and Worker logs, D1 if a waitlist or pilot form is added, and cookieless Web Analytics and RUM.</li>
+        <li><strong>GitHub</strong> for source code, issues, documentation hosted on GitHub Pages, and private vulnerability reporting.</li>
+        <li><strong>Google Workspace</strong> for email at getrulebook.com.</li>
+      </ul>
+      <p>We may also disclose information if required by law, if necessary to protect the site or the rights and safety of others, or as part of a project transfer. The project is maintained as an open-source project and does not offer separate data-processing agreements for this site.</p>
+
+      <h3>International transfers</h3>
+      <p>Cloudflare, GitHub and Google operate globally, so your data may be processed outside your country, including in the United States, under those providers' terms and safeguards. We do not make additional contractual commitments about international transfers beyond the providers' own terms and the safeguards they offer where required by law.</p>
+
+      <h3>Retention</h3>
+      <p>We keep personal data only as long as needed for the purposes described in this notice or as required by law. If a waitlist or pilot form is added, we keep entries until the launch or pilot process ends or you ask us to delete them. Cloudflare logs and emails are kept only as long as needed for security, troubleshooting, responding to you or legal obligations. We do not maintain a separate marketing database. Cloudflare and other providers may retain data under their own terms.</p>
+
+      <h3>Your rights and how to contact us</h3>
+      <p>Depending on where you live, you may have the right to request access to, correction of or deletion of your personal data; to object to or restrict certain processing; to withdraw consent; to request portability; and to complain to your local data protection authority. To exercise these rights, email <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a> with "Privacy request" in the subject line. We may need to verify your identity before acting. We respond on a best-effort basis and do not offer a service-level agreement.</p>
+
+      <h3>Security</h3>
+      <p>We take reasonable steps to protect the site, but no method of transmission or storage is completely secure. This is an open-source project with no security SLA. See <a href="/legal/#security">Security</a> for reporting and the separate <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/">threat model</a> for the self-hosted software.</p>
+
+      <h3>Children</h3>
+      <p>This site is not directed to children under 16, or the minimum age in your jurisdiction, and we do not knowingly collect personal data from children. If you believe a child has sent us personal data, contact us at abhishek@getrulebook.com and we will take appropriate steps to delete it.</p>
+
+      <h3>Changes to this notice</h3>
+      <p>We may update this notice from time to time. The "Last updated" date on this page shows when it changed. If we add a waitlist or pilot form, change analytics or add another data practice, we will update this notice before or when the change goes live. Continued use of the site after an update means you should review the current notice.</p>
+
+      <h3>Contact</h3>
+      <p>Operator: Abhishek Humney, maintainer of the Rulebook open-source project, Bengaluru, India. Email: <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a>. Other contact routes are listed in <a href="/legal/#contact">Contact</a>.</p>
+    </section>
+
+    <section id="terms" aria-labelledby="terms-title">
+      <h2 id="terms-title">Terms of Use</h2>
+      <p>Effective date: 2026-12-18. Last updated: 2026-12-18.</p>
+      <p>These Terms of Use govern your access to and use of getrulebook.com (the "site"), operated by Abhishek Humney, maintainer of the Rulebook open-source project, based in Bengaluru, India ("we", "us" or "the project"). By accessing or using the site, you agree to these Terms. If you do not agree, do not use the site.</p>
+
+      <h3>Informational site only; no legal advice</h3>
+      <p>The site is informational. It describes open-source software and does not provide legal advice, legal opinions or contract-review services. No attorney-client relationship, fiduciary relationship or professional relationship is created by using the site, reading its content or contacting the maintainer. Rulebook's output is draft assistance, not legal advice. A qualified lawyer must review every redline, comment and playbook change before anything is sent or signed.</p>
+
+      <h3>Open-source software licence</h3>
+      <p>Rulebook software is licensed under the Apache License, Version 2.0. The software is provided "AS IS", without warranties or conditions of any kind, express or implied. Your use of the software is governed by that licence, including its disclaimers and limitation of liability. See the <a href="https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE">Apache-2.0 licence text</a> in the repository.</p>
+
+      <h3>Acceptable use</h3>
+      <p>You agree not to: use the site in violation of any applicable law or regulation; attempt to gain unauthorised access to the site, servers or networks; interfere with or disrupt the site or its security features; introduce malware or malicious code; scrape or send automated requests in a way that burdens the site; impersonate another person or misrepresent an affiliation with the project; or submit client, confidential or sensitive personal data through the site or its contact routes. We may restrict or block access that we reasonably believe violates these Terms or harms the site or others.</p>
+
+      <h3>Third-party links and services</h3>
+      <p>The site links to third-party sites and services, including GitHub, GitHub Pages, PyPI and model providers. Those services are not controlled by us and have their own terms and privacy policies. Links are provided for convenience and do not imply endorsement, sponsorship or affiliation. You access third-party sites at your own risk.</p>
+
+      <h3>Intellectual property and brand use</h3>
+      <p>The Rulebook name, logo and brand assets are part of the project. Brand files are in the <a href="https://github.com/abhihumney/rulebook-legal/tree/main/brand">brand directory</a>. Open-source code is licensed under the Apache License, Version 2.0, and documentation or other content may carry its own licence notices. Nothing in these Terms grants you a right to use the Rulebook name or logos in a way that suggests endorsement, partnership, sponsorship or affiliation without our prior written permission. Nominative and descriptive references that accurately describe the project are permitted. Do not remove licence or attribution notices.</p>
+
+      <h3>Disclaimers</h3>
+      <p>To the fullest extent permitted by law, the site and its content are provided "as is" and "as available", without warranties of any kind, express or implied, including implied warranties of accuracy, completeness, merchantability, fitness for a particular purpose, title and non-infringement. We do not warrant that the site will be uninterrupted, secure, error-free or free of harmful components, or that information on the site is current or complete. Information may change without notice. Some jurisdictions do not allow certain disclaimers, so parts of this section may not apply to you.</p>
+
+      <h3>Limitation of liability</h3>
+      <p>To the fullest extent permitted by law, Abhishek Humney and the Rulebook contributors will not be liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for any loss of profits, revenue, data, goodwill, contracts or business opportunities, arising out of or relating to your use of or inability to use the site or these Terms, even if advised of the possibility of such damages. The site is provided free of charge by an open-source project, and our total aggregate liability for all claims relating to the site or these Terms will not exceed the amount you paid us, if any, for use of the site. Nothing in these Terms excludes or limits liability that cannot be excluded or limited under applicable law, including liability for fraud, fraudulent misrepresentation, or death or personal injury caused by negligence where such law applies.</p>
+
+      <h3>Governing law and venue</h3>
+      <p>These Terms and any dispute or claim arising out of or in connection with them or the site are governed by the laws of India, without regard to conflict-of-laws rules. Subject to any mandatory law that applies, the courts at Bengaluru, Karnataka, India have exclusive jurisdiction over disputes arising out of or relating to these Terms or the site, and you consent to that venue.</p>
+
+      <h3>Changes to these Terms</h3>
+      <p>We may update these Terms from time to time. The "Last updated" date on this page shows when they changed. Changes take effect when posted unless stated otherwise. Your continued use of the site after changes means you accept the updated Terms.</p>
+
+      <h3>Severability and contact</h3>
+      <p>If any provision of these Terms is found unenforceable, the remaining provisions stay in effect. Questions about these Terms can be sent to <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a>. See also <a href="/legal/#contact">Contact</a>.</p>
+    </section>
+
+    <section id="cookies" aria-labelledby="cookies-title">
+      <h2 id="cookies-title">Cookies and Analytics Notice</h2>
+      <p>This notice explains cookies, local storage and analytics on getrulebook.com. It is part of the <a href="/legal/#privacy">Privacy Notice</a>.</p>
+
+      <h3>No first-party cookies or local storage</h3>
+      <p>The site does not set first-party cookies and does not use browser local storage or session storage for analytics, advertising or site functionality. This legal page has no JavaScript.</p>
+
+      <h3>Cloudflare Web Analytics and RUM</h3>
+      <p>The site keeps Cloudflare Web Analytics and Real User Monitoring (RUM) enabled in cookieless mode. It is used for aggregate page performance and security information and does not set first-party cookies or use local storage to identify you. Cloudflare may process technical data such as IP address, user agent, request URL and timing at its edge, as described in the <a href="/legal/#privacy">Privacy Notice</a>.</p>
+
+      <h3>No advertising trackers</h3>
+      <p>We do not use advertising trackers, cross-site behavioural advertising, social media pixels or analytics that build a profile of you across sites. If we add any non-essential tracking, we will update this notice and add a consent mechanism where required before it goes live.</p>
+
+      <h3>Your browser controls</h3>
+      <p>You can block scripts, use browser privacy settings, or send Do Not Track or Global Privacy Control signals. Because the site sets no first-party cookies and no local storage, there is no site cookie preference to change. Blocking scripts may affect the home page, but this legal page has no JavaScript and remains readable. Third-party sites linked from this site have their own cookie and privacy practices.</p>
+
+      <h3>Contact</h3>
+      <p>Questions about cookies or analytics can be sent to <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a> with "Privacy question" in the subject line. See the <a href="/legal/#privacy">Privacy Notice</a> for rights and contact details.</p>
+    </section>
+
+    <section id="security" aria-labelledby="security-title">
+      <h2 id="security-title">Security</h2>
+      <p>Rulebook handles contracts, so security reports are taken seriously. This is an open-source project with no bug bounty and no service-level agreement; support and responses are best effort.</p>
+
+      <h3>How to report a vulnerability</h3>
+      <p>The preferred route is GitHub private vulnerability reporting for this repository: <a href="https://github.com/abhihumney/rulebook-legal/security/advisories/new">open a private vulnerability report</a>. You can also email <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a>.</p>
+      <p><strong>Do not open a public issue, pull request or discussion for a suspected vulnerability.</strong> Do not attach real client documents, real names, contract text or other confidential data. Use a synthetic or minimal reproduction and remove secrets, API keys, tokens and contract text before sharing.</p>
+
+      <h3>Scope and limitations</h3>
+      <p>This section covers this marketing site and the Rulebook project. The full security policy, supported versions, reporting guidance and response aims are in <a href="https://github.com/abhihumney/rulebook-legal/blob/main/SECURITY.md">SECURITY.md</a>. Those timelines are aims, not guarantees. There is no bug bounty and no SLA. The self-hosted software's privacy and security threat model is documented separately: <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/">privacy and security threat model</a>.</p>
+      <p>Machine-readable security contacts are published at <a href="/.well-known/security.txt">/.well-known/security.txt</a>.</p>
+    </section>
+
+    <section id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Contact</h2>
+      <p>The site is operated by Abhishek Humney, maintainer of the Rulebook open-source project, based in Bengaluru, India. Rulebook is an open-source project, not a law firm.</p>
+      <ul>
+        <li><strong>Email:</strong> <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a> for general questions, privacy requests and security reports. This is the only email address published for the site.</li>
+        <li><strong>GitHub:</strong> <a href="https://github.com/abhihumney/rulebook-legal">github.com/abhihumney/rulebook-legal</a> for source code and documentation.</li>
+        <li><strong>Bugs and feature requests:</strong> <a href="https://github.com/abhihumney/rulebook-legal/issues">GitHub issues</a>. Do not use public issues for suspected security vulnerabilities; use private vulnerability reporting instead.</li>
+        <li><strong>Security:</strong> <a href="/legal/#security">Security</a> for private reporting instructions.</li>
+      </ul>
+      <p>Support is community-only and best effort. There is no hosted service, paid support, service-level agreement or guaranteed response time. Rulebook is self-hosted software that you run on your own infrastructure. We aim to respond when we can.</p>
+      <p>See the <a href="/legal/#privacy">Privacy Notice</a> for how contact data is handled.</p>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <div class="wrap bottom-inner">
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/legal/#privacy">Privacy</a>
+        <a href="/legal/#terms">Terms</a>
+        <a href="/legal/#cookies">Cookies</a>
+        <a href="/legal/#security">Security</a>
+        <a href="/legal/#contact">Contact</a>
+      </nav>
+      <span class="small">Last updated: 2026-12-18 &middot; Apache-2.0</span>
+    </div>
+  </footer>
+</body>
+</html>
