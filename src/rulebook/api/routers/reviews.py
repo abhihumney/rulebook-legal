@@ -481,6 +481,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         started_at = _utc_now()
         initial_steps = _build_review_steps(2, "Starting review…")
         with ctx.jobs_lock:
+            ctx.prune_jobs_locked()
             ctx.jobs[job_id] = {
                 "job_id": job_id,
                 "status": "running",
@@ -597,6 +598,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
                     ctx.jobs[job_id]["run_id"] = str(detail.get("run_id", ""))
                     ctx.jobs[job_id]["detail"] = detail
+                    ctx.prune_jobs_locked()
                 logger.info(
                     "review job incomplete" if is_incomplete else "review job completed",
                     extra={
@@ -621,6 +623,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                     )
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
                     ctx.jobs[job_id]["error"] = str(exc)
+                    ctx.prune_jobs_locked()
                 # Error type only (WC-34): exception text can embed
                 # provider or prompt fragments and stays out of logs.
                 logger.warning(

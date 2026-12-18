@@ -36,6 +36,10 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- Finished in-memory API jobs are now evicted after 30 minutes or when the
+  registry exceeds 200 entries (oldest terminal jobs first; running jobs are
+  never removed), and the dashboard and onboarding pollers stop with a clear
+  message when a job returns 404 instead of retrying forever.
 - Malformed `.docx` uploads to `/api/reviews/estimate` and `/api/reviews/upload`
   and unreadable `.docx` or `.pdf` template uploads now return plain-English
   HTTP 400 errors instead of HTTP 500, and failed template uploads (parse

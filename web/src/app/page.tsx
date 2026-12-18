@@ -12,6 +12,7 @@ import {
   fetchReviewDetail,
   fetchReviewJob,
   fetchReviews,
+  isNotFoundError,
   reviewDownloadUrl,
   startReviewJob,
   uploadLawyerFeedback,
@@ -299,7 +300,15 @@ export default function ContractsWorkspacePage() {
         } else {
           setActiveJob(latest);
         }
-      } catch {
+      } catch (err) {
+        if (cancelled) return;
+        if (isNotFoundError(err)) {
+          setActiveJob(null);
+          setErrorMsg(
+            "This review job is no longer available (it may have expired or the server restarted). Your finished reviews are in the list on the left.",
+          );
+          return;
+        }
         // Transient network hiccup during polling; keep trying on next tick.
       }
     }, 1500);

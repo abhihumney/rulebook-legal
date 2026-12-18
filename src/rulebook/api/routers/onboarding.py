@@ -313,6 +313,7 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
         job_id = f"ob-{uuid.uuid4().hex[:10]}"
         started_at = _utc_now()
         with ctx.jobs_lock:
+            ctx.prune_jobs_locked()
             ctx.jobs[job_id] = {
                 "job_id": job_id,
                 "status": "running",
@@ -354,6 +355,7 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                     ctx.jobs[job_id]["progress_pct"] = 100
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
                     ctx.jobs[job_id]["result"] = res
+                    ctx.prune_jobs_locked()
                 logger.info(
                     "onboarding job completed",
                     extra={"job_id": job_id, "event": "onboarding_job_completed"},
@@ -364,6 +366,7 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                     ctx.jobs[job_id]["stage"] = "Failed"
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
                     ctx.jobs[job_id]["error"] = str(exc)
+                    ctx.prune_jobs_locked()
                 logger.warning(
                     "onboarding job failed",
                     extra={

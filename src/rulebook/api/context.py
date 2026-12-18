@@ -15,6 +15,7 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -29,10 +30,82 @@ from rulebook.playbook.store import RulebookDB, playbook_write_lock
 # rate-limit guard key off it (see test_rate_limiting.py).
 logger = logging.getLogger("rulebook.api.server")
 
+# Finished jobs stay in memory for 30 minutes and the registry is capped at
+# 200 entries. Fixed constants (not env settings) keep the single-instance
+# design bounded without adding configuration surface.
+FINISHED_JOB_RETENTION_SECONDS = 1800
+MAX_RETAINED_JOBS = 200
+
+_JOB_COMPLETED_AT_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def _parse_completed_at(value: Any) -> datetime | None:
+    """Parse a job ``completed_at`` timestamp as UTC, or None when unusable."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.strptime(value, _JOB_COMPLETED_AT_FORMAT)
+    except ValueError:
+        return None
+    return parsed.replace(tzinfo=UTC)
+
+
+def prune_jobs(
+    jobs: dict[str, dict[str, Any]],
+    now: datetime,
+    retention_seconds: int = FINISHED_JOB_RETENTION_SECONDS,
+    max_jobs: int = MAX_RETAINED_JOBS,
+) -> int:
+    """Prune expired and excess terminal jobs from a job registry in place.
+
+    Terminal statuses are ``completed``, ``incomplete``, and ``failed``;
+    a job whose status is anything else (notably ``running``) is never
+    removed. Terminal jobs whose ``completed_at`` is older than
+    ``retention_seconds`` are removed first. When the registry still holds
+    more than ``max_jobs`` entries, the oldest terminal jobs by
+    ``completed_at`` are removed until the cap is met. Returns the number of
+    jobs removed. The helper is pure apart from mutating ``jobs`` so it can
+    be unit-tested without threads.
+    """
+    if not jobs:
+        return 0
+    now_utc = now.astimezone(UTC) if now.tzinfo is not None else now.replace(tzinfo=UTC)
+    removed = 0
+    terminal: dict[str, datetime | None] = {}
+    for job_id, job in list(jobs.items()):
+        if job.get("status") == "running":
+            continue
+        completed_at = _parse_completed_at(job.get("completed_at"))
+        age_seconds = (now_utc - completed_at).total_seconds() if completed_at else None
+        if age_seconds is not None and age_seconds > retention_seconds:
+            del jobs[job_id]
+            removed += 1
+            continue
+        terminal[job_id] = completed_at
+    if len(jobs) > max_jobs:
+        oldest_first = sorted(
+            terminal.items(),
+            key=lambda item: item[1] or datetime.min.replace(tzinfo=UTC),
+        )
+        for job_id, _ in oldest_first:
+            if len(jobs) <= max_jobs:
+                break
+            del jobs[job_id]
+            removed += 1
+    return removed
+
 
 @dataclass
 class ApiContext:
-    """All mutable per-app state the route groups share."""
+    """All mutable per-app state the route groups share.
+
+    The in-memory ``jobs`` registry is bounded: terminal jobs (``completed``,
+    ``incomplete``, ``failed``) are evicted after
+    ``FINISHED_JOB_RETENTION_SECONDS`` (30 minutes) and the map is capped at
+    ``MAX_RETAINED_JOBS`` (200) entries, oldest terminal jobs first. Running
+    jobs are never evicted. Callers prune with ``prune_jobs_locked`` while
+    holding ``jobs_lock``.
+    """
 
     pb_path: Path
     sqlite_path: Path
@@ -45,6 +118,10 @@ class ApiContext:
     jobs_lock: threading.Lock = field(default_factory=threading.Lock)
     playbook_lock: threading.Lock = field(default_factory=threading.Lock)
     jobs: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+    def prune_jobs_locked(self, now: datetime | None = None) -> int:
+        """Evict expired and excess terminal jobs; caller holds ``jobs_lock``."""
+        return prune_jobs(self.jobs, now or datetime.now(UTC))
 
     @contextmanager
     def open_db(self) -> Iterator[RulebookDB]:
