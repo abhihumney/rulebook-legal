@@ -40,7 +40,7 @@ jobs:
         run: uv sync --frozen --extra docs
       - name: Configure Pages
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Build site (strict)
         run: uv run mkdocs build --strict
       - name: Upload artifact
