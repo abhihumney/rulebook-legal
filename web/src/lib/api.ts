@@ -1,5 +1,4 @@
 import type {
-  BudgetSnapshot,
   CompanyProfile,
   OnboardingCompleteResponse,
   OnboardingJobStatus,
@@ -26,6 +25,10 @@ export class ApiError extends Error {
   }
 }
 
+function revisionHeaders(revision?: string): Record<string, string> {
+  return revision ? { "If-Match": `"${revision}"` } : {};
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -49,16 +52,6 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function fetchOverview(): Promise<OverviewResponse> {
   return requestJson<OverviewResponse>("/api/overview");
-}
-
-export function addDailyBudget(
-  addUsd: number,
-): Promise<{ added_usd: number; budget: BudgetSnapshot }> {
-  return requestJson("/api/budget/add", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ add_usd: addUsd }),
-  });
 }
 
 export function fetchReviews(): Promise<ReviewSummary[]> {
@@ -149,10 +142,10 @@ export function fetchPlaybook(): Promise<Playbook> {
   return requestJson<Playbook>("/api/playbook");
 }
 
-export function createPlaybookRule(rule: PlaybookRule): Promise<Playbook> {
+export function createPlaybookRule(rule: PlaybookRule, revision?: string): Promise<Playbook> {
   return requestJson<Playbook>("/api/playbook/rules", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...revisionHeaders(revision) },
     body: JSON.stringify(rule),
   });
 }
@@ -160,10 +153,11 @@ export function createPlaybookRule(rule: PlaybookRule): Promise<Playbook> {
 export function updatePlaybookRule(
   clauseId: string,
   rule: Partial<PlaybookRule> & { force?: boolean },
+  revision?: string,
 ): Promise<PlaybookRule> {
   return requestJson<PlaybookRule>(`/api/playbook/rules/${encodeURIComponent(clauseId)}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...revisionHeaders(revision) },
     body: JSON.stringify(rule),
   });
 }
@@ -171,18 +165,23 @@ export function updatePlaybookRule(
 export function setRuleLockState(
   clauseId: string,
   lockState: "draft" | "approved" | "locked",
+  revision?: string,
 ): Promise<PlaybookRule> {
   return requestJson<PlaybookRule>(`/api/playbook/rules/${encodeURIComponent(clauseId)}/lock`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...revisionHeaders(revision) },
     body: JSON.stringify({ lock_state: lockState }),
   });
 }
 
-export function deletePlaybookRule(clauseId: string, force = false): Promise<{ deleted: string }> {
+export function deletePlaybookRule(
+  clauseId: string,
+  force = false,
+  revision?: string,
+): Promise<{ deleted: string; playbook_revision?: string }> {
   return requestJson(
     `/api/playbook/rules/${encodeURIComponent(clauseId)}?force=${force ? "true" : "false"}`,
-    { method: "DELETE" },
+    { method: "DELETE", headers: revisionHeaders(revision) },
   );
 }
 
@@ -190,9 +189,10 @@ export function fetchTemplates(): Promise<TemplateSummary[]> {
   return requestJson<TemplateSummary[]>("/api/templates");
 }
 
-export function uploadTemplate(formData: FormData): Promise<TemplateSummary> {
+export function uploadTemplate(formData: FormData, revision?: string): Promise<TemplateSummary> {
   return requestJson<TemplateSummary>("/api/templates/upload", {
     method: "POST",
+    headers: revisionHeaders(revision),
     body: formData,
   });
 }

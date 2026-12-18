@@ -26,11 +26,12 @@ configured model, and they were not counted as UI strings below.
 
 ## Inventory (2026-12-12)
 
-Scope: every non-test `.ts` and `.tsx` file under `web/src` (18 files,
-9,698 lines). Test files (`*.test.ts`, `web/e2e/`) are excluded because
-they are not shipped UI. The probe in
-`tests/test_i18n_readiness.py` recomputes these counts, so a change that
-adds or removes UI copy must update this table in the same pull request.
+Scope: every non-test `.ts` and `.tsx` file under `web/src` (19 files,
+9,667 lines at the 2026-12-12 baseline). Test files (`*.test.ts`,
+`web/e2e/`) are excluded because they are not shipped UI. The table below
+is a dated baseline snapshot rather than a per-commit exact count;
+`tests/test_i18n_readiness.py` guards surface coverage and the
+English-only boundary.
 
 The three count columns are a sizing probe, not a translation catalog:
 
@@ -54,14 +55,14 @@ The three count columns are a sizing probe, not a translation catalog:
 
 | Surface | Files | Lines | JSX text runs | Multi-word copy literals | Accessible-name attributes |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Dashboard (`web/src/app/page.tsx`) | 1 | 1,133 | 50 | 52 | 8 |
+| Dashboard (`web/src/app/page.tsx`) | 1 | 1,078 | 48 | 50 | 8 |
 | Onboarding (`web/src/app/onboarding/page.tsx`) | 1 | 1,310 | 54 | 58 | 5 |
-| Playbook (`web/src/app/playbook/page.tsx`) | 1 | 938 | 38 | 36 | 8 |
+| Playbook (`web/src/app/playbook/page.tsx`) | 1 | 944 | 38 | 36 | 8 |
 | Updates (`web/src/app/prs/page.tsx`) | 1 | 1,098 | 40 | 52 | 3 |
-| Word taskpane (`web/src/app/word/`, `web/src/components/word/`, `web/src/lib/wordBridge.ts`, `wordDiff.ts`, `wordWorkbench.ts`) | 7 | 3,965 | 51 | 94 | 14 |
-| Shared shell and lib (`web/src/app/layout.tsx`, `web/src/components/AppShell.tsx`, `web/src/lib/api.ts`, `apiProxy.ts`, `format.ts`, `types.ts`) | 6 | 1,224 | 9 | 53 | 1 |
+| Word taskpane (`web/src/app/word/`, `web/src/components/word/`, `web/src/lib/wordBridge.ts`, `wordDiff.ts`, `wordWorkbench.ts`) | 7 | 3,947 | 51 | 94 | 14 |
+| Shared shell and lib (`web/src/app/layout.tsx`, `web/src/components/AppShell.tsx`, `web/src/components/DroppedEditsWarning.tsx`, `web/src/lib/api.ts`, `apiProxy.ts`, `format.ts`, `types.ts`) | 7 | 1,260 | 16 | 52 | 1 |
 | API proxy route (`web/src/app/api/[...path]/route.ts`, server-side, no UI copy) | 1 | 30 | 0 | 0 | 0 |
-| Total | 18 | 9,698 | 242 | 345 | 39 |
+| Total | 19 | 9,667 | 247 | 342 | 39 |
 
 Where copy concentrates:
 

@@ -11,7 +11,7 @@ Rulebook is pre-1.0 and currently ships as betas.
 | Version | Supported |
 | :--- | :--- |
 | `main` (development branch) | Yes. Fixes land here first. |
-| Latest beta release (currently package `0.2.0b1`, tag `v0.2.0-beta.1`) | Yes. Security fixes are included in the next beta release. |
+| Latest beta release (currently package `0.3.0b1`, tag `v0.3.0-beta.1`) | Yes. Security fixes are included in the next beta release. |
 | Older beta releases | No. Upgrade to the latest beta or run `main` to receive fixes. |
 
 ## Reporting a vulnerability
@@ -113,18 +113,22 @@ Known limitations that are not, by themselves, vulnerabilities:
   Expensive review and onboarding starts are limited per client
   address as seen by the API (`RULEBOOK_RATE_LIMIT_*`, HTTP 429 with
   `Retry-After` over the limit; 0 disables a category).
-  `X-Forwarded-For` is not trusted, so clients behind a proxy share
-  one bucket, and buckets reset on restart. This bounds bursts; it is
-  not authentication and not a spend control (the daily spend budget
-  and your provider key cap cover spend). Reports that a caller can
-  bypass these limits to run unbounded paid jobs are in scope.
+  Uvicorn proxy-header trust is disabled by the CLI server and the Next
+  proxy strips client forwarding headers, so clients behind a proxy
+  share one bucket, and buckets reset on restart. This bounds bursts;
+  it is not authentication and not a spend control. There is no in-app
+  daily spend cap; set a spend limit on your provider key. Reports that
+  a caller can bypass these limits to run unbounded paid jobs are in
+  scope.
 - **Invariant violations warn by default (WC-52).** Deterministic
   post-redline checks (inverted caps, protected-exception capping or
-  removal, assignment contradictions, suspension mismatches,
+  removal, breach-refund stripping, replaced redaction markers,
+  assignment contradictions, suspension mismatches,
   split-boundary orphans) surface remaining violations on the manifest,
   API, and dashboard banner, and append them to affected Word comments.
   `RULEBOOK_INVARIANT_POLICY=block` additionally drops edits that
-  participate in inverted-super-cap or protected-exception violations
+  participate in inverted-super-cap, protected-exception,
+  breach-refund-stripped, or redacted-span-replaced violations
   (recorded as `dropped_edits`); other kinds stay warn-and-surface in
   both modes because their precision on converted documents is not at
   blocking grade. A violation that ships under the default warn policy

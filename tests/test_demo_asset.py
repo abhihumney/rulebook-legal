@@ -12,8 +12,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-HOSTED_MP4 = "https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4"
-HOSTED_WEBM = "https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.webm"
+INLINE_VIDEO = "https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249"
+HOSTED_MP4 = "https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4"
+HOSTED_WEBM = (
+    "https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm"
+)
 
 
 def test_demo_gif_not_in_repo_tree() -> None:
@@ -29,7 +32,9 @@ def test_demo_poster_is_small_jpeg() -> None:
 
 def test_readme_links_hosted_demo_and_poster() -> None:
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    docs_index = (REPO_ROOT / "docs" / "index.md").read_text(encoding="utf-8")
     assert "docs/demo.gif" not in readme
-    assert "docs/demo-poster.jpg" in readme
+    assert INLINE_VIDEO in readme
     assert HOSTED_MP4 in readme
     assert HOSTED_WEBM in readme
+    assert "demo-poster.jpg" in docs_index

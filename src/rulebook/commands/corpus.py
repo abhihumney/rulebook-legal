@@ -16,7 +16,7 @@ from rulebook.corpus.trajectory import auto_detect_internal_authors, mine_playbo
 from rulebook.llm.client import create_llm_client
 from rulebook.models import DealTriplet, ReviewManifest
 from rulebook.ooxml.parser import parse_docx
-from rulebook.playbook.store import RulebookDB, save_playbook
+from rulebook.playbook.store import RulebookDB, playbook_write_lock, save_playbook
 from rulebook.review.benchmark import benchmark_against_ground_truth
 from rulebook.review.graph import build_contract_graph
 
@@ -120,7 +120,8 @@ def register_corpus_commands(app: typer.Typer) -> None:
             our_authors=author_set,
             exclude_deals=exclude_set,
         )
-        save_playbook(playbook, out)
+        with playbook_write_lock(out).hold():
+            save_playbook(playbook, out)
         console.print(f"[green]Mined {len(playbook.rules)} playbook rules -> {out}[/green]")
 
         if db_path is not None:

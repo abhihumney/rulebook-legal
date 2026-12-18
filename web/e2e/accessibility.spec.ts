@@ -6,16 +6,6 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 // stays $0 and LLM-free exactly like the smoke spec. Office.js cannot run
 // headless, so /word is audited in its outside-Word browser state; the Word
 // bridge logic itself stays covered by the Vitest unit tests.
-const BUDGET = {
-  today_spend_usd: 0,
-  base_daily_budget_usd: 5,
-  bonus_usd: 0,
-  daily_budget_usd: 5,
-  remaining_usd: 5,
-  exceeded: false,
-  unlimited: false,
-};
-
 function overview(pending = 0) {
   return {
     playbook: {
@@ -37,7 +27,6 @@ function overview(pending = 0) {
     templates_count: 0,
     reviews_count: 1,
     prs: { total: pending, pending, auto_accepted: 0, approved: 0, dismissed: 0 },
-    budget: BUDGET,
     drive: { last_sync_at: "", inbox_items: 0 },
     llm: { provider: "mock", model: "mock-model", triage_model: "" },
   };
@@ -123,7 +112,6 @@ const REVIEW_DETAIL = {
       reason: "Synthetic favorable cap already matches the Playbook.",
     },
   ],
-  budget: BUDGET,
 };
 
 const PLAYBOOK_RULE = {

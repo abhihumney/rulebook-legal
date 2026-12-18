@@ -3,26 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React, { useCallback, useEffect, useState } from "react";
-import { addDailyBudget, fetchOverview } from "@/lib/api";
-import type { BudgetSnapshot, OverviewResponse } from "@/lib/types";
+import { fetchOverview } from "@/lib/api";
+import type { OverviewResponse } from "@/lib/types";
 
 interface AppShellProps {
   children: React.ReactNode;
   refreshTrigger?: number;
   narrow?: boolean;
-  onBudgetChanged?: (budget: BudgetSnapshot) => void;
 }
 
-export default function AppShell({
-  children,
-  refreshTrigger = 0,
-  narrow = false,
-  onBudgetChanged,
-}: AppShellProps) {
+export default function AppShell({ children, refreshTrigger = 0, narrow = false }: AppShellProps) {
   const pathname = usePathname();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
-  const [busyBudget, setBusyBudget] = useState(false);
-  const [statusMsg, setStatusMsg] = useState("");
   const [dismissedSetupBanner, setDismissedSetupBanner] = useState(false);
 
   const loadOverview = useCallback(async () => {
@@ -38,23 +30,7 @@ export default function AppShell({
     void loadOverview();
   }, [loadOverview, refreshTrigger]);
 
-  const handleAddBudget = async (amount: number) => {
-    setBusyBudget(true);
-    setStatusMsg("");
-    try {
-      const res = await addDailyBudget(amount);
-      setOverview((prev) => (prev ? { ...prev, budget: res.budget } : prev));
-      setStatusMsg(`Added $${amount.toFixed(0)} to today's review budget.`);
-      onBudgetChanged?.(res.budget);
-    } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : "Could not update daily budget.");
-    } finally {
-      setBusyBudget(false);
-    }
-  };
-
   const pendingCount = overview?.prs.pending ?? 0;
-  const budget = overview?.budget ?? null;
 
   return (
     <>
@@ -126,32 +102,6 @@ export default function AppShell({
               </div>
             </div>
           )}
-
-        {budget?.exceeded && (
-          <div className="banner banner-warning" role="status" aria-live="polite">
-            <div>
-              <strong>Daily review budget reached</strong> (${budget.today_spend_usd.toFixed(2)} of
-              ${budget.daily_budget_usd.toFixed(2)} used today).
-            </div>
-            <button
-              type="button"
-              className="btn btn-warning btn-sm"
-              disabled={busyBudget}
-              onClick={() => void handleAddBudget(10)}
-            >
-              {busyBudget ? "Adding…" : "+ Add $10 for Today"}
-            </button>
-          </div>
-        )}
-
-        {statusMsg && (
-          <div className="banner banner-info" role="status" aria-live="polite">
-            <span>{statusMsg}</span>
-            <button type="button" className="btn btn-sm" onClick={() => setStatusMsg("")}>
-              Dismiss
-            </button>
-          </div>
-        )}
 
         {children}
       </main>

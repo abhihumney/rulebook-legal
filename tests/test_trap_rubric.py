@@ -209,6 +209,12 @@ def test_wc52_block_mode_drops_inverted_super_cap_edit_and_records_it(
     assert {d.kind for d in manifest.dropped_edits} == {"inverted_super_cap"}
     assert {d.paragraph_index for d in manifest.dropped_edits} == {2}
     assert all(v.kind != "inverted_super_cap" for v in manifest.invariant_violations)
+    dropped = manifest.dropped_edits[0]
+    assert dropped.clause_id == case.expected_clause_id
+    assert "$5,000,000" in dropped.target_span
+    assert "$1,000,000" in dropped.replacement_span
+    assert dropped.rationale.strip()
+    assert dropped.detail.strip()
 
 
 def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
@@ -222,6 +228,7 @@ def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
             disposition=ClauseDisposition.PUSHBACK_REQUIRED,
             target_span=f"target {idx}",
             replacement_span=f"replacement {idx}",
+            rationale=f"rationale {idx}",
             risk_level=risk,  # type: ignore[arg-type]
         )
 
@@ -232,8 +239,52 @@ def test_edit_budget_keeps_highest_risk_edits_on_large_documents() -> None:
     assert {e.risk_level for e in kept} >= {"critical"}
     assert len(dropped) == 5
     assert {d.kind for d in dropped} == {"deferred_over_edit_budget"}
+    assert all(d.target_span and d.replacement_span and d.rationale for d in dropped)
     # Small documents are exempt, and a zero cap disables the budget.
     kept_small, dropped_small = _enforce_edit_budget(edits, word_count=5_000, cap_per_10k_words=10)
     assert kept_small == edits and dropped_small == []
     kept_off, dropped_off = _enforce_edit_budget(edits, word_count=25_000, cap_per_10k_words=0)
     assert kept_off == edits and dropped_off == []
+
+
+@pytest.mark.parametrize(
+    ("case_name", "expected_kind"),
+    [
+        ("breach_refund_stripped", "breach_refund_stripped"),
+        ("redacted_span_replaced", "redacted_span_replaced"),
+    ],
+)
+def test_wc52_block_mode_drops_breach_refund_stripped_and_redacted_span_replaced(
+    tmp_path: Path,
+    case_name: str,
+    expected_kind: str,
+) -> None:
+    case = next(c for c in TRAP_CASES if c.name == case_name)
+    warn_manifest, _ = _run_trap_case(case, tmp_path / "warn", invariant_policy="warn")
+    assert len(warn_manifest.records) == 1
+    assert warn_manifest.dropped_edits == []
+    assert {v.kind for v in warn_manifest.invariant_violations} == {expected_kind}
+
+    block_manifest, _ = _run_trap_case(case, tmp_path / "block", invariant_policy="block")
+    assert block_manifest.records == []
+    assert {d.kind for d in block_manifest.dropped_edits} == {expected_kind}
+    assert all(v.kind != expected_kind for v in block_manifest.invariant_violations)
+    dropped = block_manifest.dropped_edits[0]
+    assert dropped.target_span and dropped.replacement_span and dropped.rationale.strip()
+
+
+def test_system_prompts_include_breach_refund_and_redacted_span_guidance() -> None:
+    from rulebook.review.redline_constants import (
+        build_customer_system_prompt,
+        build_our_paper_system_prompt,
+    )
+
+    cust = build_customer_system_prompt("vendor")
+    assert "Prepaid Fee Refunds on Vendor Breach" in cust
+    assert "uncured material breach" in cust
+    assert "Redacted Spans & Unfilled Blanks" in cust
+    assert "[amount to be confirmed]" in cust
+
+    ours = build_our_paper_system_prompt("vendor")
+    assert "uncured material breach" in ours
+    assert "[REDACTED]" in ours

@@ -294,7 +294,7 @@ export default function OnboardingWizardPage() {
     try {
       await deleteOnboardingDoc(docId);
       setExistingDocs((prev) => prev.filter((d) => d.doc_id !== docId));
-      setStatusMsg(`Removed "${filename}" from onboarding history.`);
+      setStatusMsg(`Removed "${filename}" and deleted its stored file.`);
       setRefreshTick((t) => t + 1);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not delete document.");

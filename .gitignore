@@ -24,12 +24,15 @@ service_account*.json
 
 # Private contract data, runs & local databases
 data/
+!charts/data/
+!charts/data/**
 runs/
 private/
 *.db
 *.db-wal
 *.db-shm
 *.local.yaml
+*.yaml.lock
 
 # OS
 .DS_Store
@@ -39,6 +42,9 @@ word-addin/manifest.production.xml
 
 # MkDocs site build output (mkdocs.yml, WC-32)
 site/
+
+# Charts package build dependencies
+charts/node_modules/
 
 # Next.js Web UI
 web/node_modules/

@@ -59,16 +59,16 @@ uv run rulebook drive sync --root-folder-id <DRIVE_ROOT_FOLDER_ID> \
 # Continuous watch with guardrails
 uv run rulebook drive watch --root-folder-id <DRIVE_ROOT_FOLDER_ID> \
   --playbook playbook.yaml --db runs/rulebook.db \
-  --interval 60 --max-files-per-cycle 5 --max-spend-usd 5.0
+  --interval 60 --max-files-per-cycle 5
 ```
 
 | Guardrail | Variable / flag | Default | Meaning |
 | :--- | :--- | :--- | :--- |
 | Poll interval (seconds) | `RULEBOOK_DRIVE_POLL_INTERVAL` / `--interval` | `60` | Time between watch cycles |
 | Files per cycle | `RULEBOOK_DRIVE_MAX_FILES_PER_CYCLE` / `--max-files-per-cycle` | `5` | Bounds one cycle's downloads and reviews |
-| Daily spend cap (USD) | `RULEBOOK_DRIVE_MAX_SPEND_USD` / `--max-spend-usd` | `5.0` | Persisted in SQLite; watch cycles stop spending past the cap |
 
-Reviews triggered by sync are live LLM runs. The caps above are the
-brake, not permission to skip an estimate: size the first cycle, check
-the estimate, then widen. See
+Reviews triggered by sync are live LLM runs. The guardrails above are
+not permission to skip an estimate: size the first cycle, check the
+estimate, then widen. There is no in-app daily spend cap; set a spend
+limit on your provider key. See
 [Troubleshooting](troubleshooting.md#cost-overruns).

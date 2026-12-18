@@ -1,4 +1,4 @@
-"""Overview, health, and budget routes."""
+"""Overview and health routes."""
 
 from __future__ import annotations
 
@@ -11,14 +11,7 @@ from fastapi import (
 
 from rulebook import __version__
 from rulebook.api.context import ApiContext
-from rulebook.api.helpers import (
-    AddBudgetRequest,
-    _budget_snapshot,
-    _load_or_default_playbook,
-)
-from rulebook.drive.sync import (
-    add_today_budget_bonus,
-)
+from rulebook.api.helpers import _load_or_default_playbook
 
 # Log records keep the pre-split logger name: log tooling and the
 # WC-35 rate-limit guard key off it (see test_rate_limiting.py).
@@ -45,7 +38,6 @@ def build_overview_router(ctx: ApiContext) -> APIRouter:
             templates = db.list_templates()
             manifests = db.list_manifests()
             all_prs = db.list_prs()
-            budget = _budget_snapshot(db, ctx.cfg)
             last_sync = db.get_sync_meta("last_sync_at", "")
             drive_inbox = db.list_drive_items(folder_role="inbox")
             profile = db.get_company_profile()
@@ -76,7 +68,6 @@ def build_overview_router(ctx: ApiContext) -> APIRouter:
                 "approved": sum(1 for p in all_prs if p.status == "approved"),
                 "dismissed": sum(1 for p in all_prs if p.status == "dismissed"),
             },
-            "budget": budget,
             "drive": {
                 "last_sync_at": last_sync,
                 "inbox_items": len(drive_inbox),
@@ -87,12 +78,5 @@ def build_overview_router(ctx: ApiContext) -> APIRouter:
                 "triage_model": ctx.cfg.triage_model,
             },
         }
-
-    @router.post("/api/budget/add")
-    def post_add_budget(payload: AddBudgetRequest) -> dict[str, Any]:
-        with ctx.open_db() as db:
-            add_today_budget_bonus(db, payload.add_usd)
-            budget = _budget_snapshot(db, ctx.cfg)
-        return {"added_usd": payload.add_usd, "budget": budget}
 
     return router

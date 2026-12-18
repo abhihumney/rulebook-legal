@@ -62,6 +62,18 @@ performed while the API is not writing the same Playbook.
   machinery than the traffic profile justifies; the lock is simple,
   observable, and tested through the router flows.
 
+## Amendment (2026-12-14 final-review fixes)
+
+The single-instance shape still holds, but a Drive-watch process and the
+API process can now run together. `ApiContext.playbook_write()` therefore
+takes the existing `threading.Lock` and also holds an adjacent
+`<playbook>.yaml.lock` file with `flock` for the whole load -> modify ->
+save -> index sequence (rule CRUD, template enrichment, onboarding,
+profile updates, PR actions, and Drive sync). Rule mutations additionally
+check a content-derived Playbook revision (`If-Match` / `revision`) and
+return HTTP 409 for stale browser edits. The file lock coordinates
+processes on one host; other hosts still need one writer.
+
 ## Revisit trigger
 
 Revisit when a second long-lived writer process against one Playbook

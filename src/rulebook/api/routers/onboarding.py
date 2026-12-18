@@ -29,6 +29,7 @@ from rulebook.api.helpers import (
     _parse_bool,
     _read_upload_capped,
     _safe_filename,
+    _unlink_contained_upload,
     _utc_now,
 )
 from rulebook.corpus.onboarding import (
@@ -154,46 +155,47 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
         llm: LLMClient | None,
         progress_callback: Callable[[int, str], None] | None = None,
     ) -> dict[str, Any]:
-        existing_pb = _load_or_default_playbook(ctx.pb_path)
-        base_pb, apply_stats = apply_profile_to_playbook(
-            existing_pb if existing_pb.rules else None,
-            profile,
-            mode=playbook_mode,
-        )
-        with ctx.open_db() as db:
-            final_pb, ingest_stats = ingest_onboarding_documents(
-                staged_files,
-                base_pb,
+        with ctx.playbook_write():
+            existing_pb = _load_or_default_playbook(ctx.pb_path)
+            base_pb, apply_stats = apply_profile_to_playbook(
+                existing_pb if existing_pb.rules else None,
                 profile,
-                db,
-                use_ai_mining=use_ai_mining,
-                llm_client=llm,
-                progress_callback=progress_callback,
+                mode=playbook_mode,
             )
-            save_playbook(final_pb, ctx.pb_path)
-            saved_profile = db.get_company_profile() or profile
-            all_docs = db.list_onboarding_docs()
-        return {
-            "profile": saved_profile.model_dump(mode="json"),
-            "tier": saved_profile.onboarding_tier,
-            "playbook_name": final_pb.name,
-            "playbook_rule_count": len(final_pb.rules),
-            "stats": {**apply_stats, **ingest_stats},
-            "docs": [d.model_dump(mode="json") for d in all_docs],
-            "preview_rules": [
-                {
-                    "clause_id": r.clause_id,
-                    "title": r.title,
-                    "lock_state": r.lock_state,
-                    "preferred_position": r.preferred_position,
-                    "standard_language": r.standard_language,
-                    "precedents_count": len(r.precedents),
-                    "exemplars_count": len(r.surgical_exemplars),
-                    "fallbacks_count": len(r.acceptable_range),
-                }
-                for r in final_pb.rules
-            ],
-        }
+            with ctx.open_db() as db:
+                final_pb, ingest_stats = ingest_onboarding_documents(
+                    staged_files,
+                    base_pb,
+                    profile,
+                    db,
+                    use_ai_mining=use_ai_mining,
+                    llm_client=llm,
+                    progress_callback=progress_callback,
+                )
+                save_playbook(final_pb, ctx.pb_path)
+                saved_profile = db.get_company_profile() or profile
+                all_docs = db.list_onboarding_docs()
+            return {
+                "profile": saved_profile.model_dump(mode="json"),
+                "tier": saved_profile.onboarding_tier,
+                "playbook_name": final_pb.name,
+                "playbook_rule_count": len(final_pb.rules),
+                "stats": {**apply_stats, **ingest_stats},
+                "docs": [d.model_dump(mode="json") for d in all_docs],
+                "preview_rules": [
+                    {
+                        "clause_id": r.clause_id,
+                        "title": r.title,
+                        "lock_state": r.lock_state,
+                        "preferred_position": r.preferred_position,
+                        "standard_language": r.standard_language,
+                        "precedents_count": len(r.precedents),
+                        "exemplars_count": len(r.surgical_exemplars),
+                        "fallbacks_count": len(r.acceptable_range),
+                    }
+                    for r in final_pb.rules
+                ],
+            }
 
     @router.get("/api/onboarding/profile")
     def get_onboarding_profile() -> dict[str, Any]:
@@ -218,7 +220,7 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                 "updated_at": _utc_now(),
             }
         )
-        with ctx.open_db() as db:
+        with ctx.playbook_write(), ctx.open_db() as db:
             existing_stored = db.get_company_profile()
             docs = db.list_onboarding_docs()
             if not profile.onboarding_completed and existing_stored is not None:
@@ -399,7 +401,13 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
 
     @router.delete("/api/onboarding/docs/{doc_id}")
     def delete_onboarding_doc(doc_id: str) -> dict[str, Any]:
-        with ctx.open_db() as db:
+        with ctx.playbook_write(), ctx.open_db() as db:
+            doc = db.get_onboarding_doc(doc_id)
+            if doc is None:
+                raise HTTPException(
+                    status_code=404, detail=f"Onboarding document not found: {doc_id}"
+                )
+            file_removed = _unlink_contained_upload(doc.local_path, ctx.uploads_root)
             deleted = db.delete_onboarding_doc(doc_id)
             if not deleted:
                 raise HTTPException(
@@ -411,6 +419,10 @@ def build_onboarding_router(ctx: ApiContext) -> APIRouter:
                 profile.uploaded_docs_count = len(remaining)
                 profile.onboarding_tier = determine_onboarding_tier(len(remaining))
                 db.save_company_profile(profile)
-        return {"deleted": doc_id, "remaining_count": len(remaining)}
+        return {
+            "deleted": doc_id,
+            "remaining_count": len(remaining),
+            "file_removed": file_removed,
+        }
 
     return router

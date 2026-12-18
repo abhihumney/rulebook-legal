@@ -8,7 +8,7 @@ Commercial & technical milestones toward making Rulebook an indispensable daily 
 - [x] **Pillar 1 - Whole-Document Semantic Routing:** Replace leaky regex-only gatekeeping with full-document semantic routing that assigns unmatched clauses and corrects misrouted clauses (e.g., security/BYOK clauses mentioning "warrants").
 - [x] **Pillar 2 - First-Class Table Redlining:** Send adjacent OOXML table cells with their `paragraph_index` to rule batches so conflicting SLA, security, and Order Schedule table cells are redlined directly in native Track Changes.
 - [x] **Pillar 3 - Whole-Document Adversarial Pre-Send Partner Audit:** Zero-context final pass over the complete Accept-All document (cover, definitions, banners, body, schedules, and tables) catching missed traps, term-clock drift, stale cross-references, and table mismatches.
-- [ ] **Pillar 4 - Multi-MSA Regression Rubric:** Automated offline/benchmark assertion suite across synthetic enterprise MSAs and real SEC EDGAR MSAs (Anthem, Capital One, JPMorgan Chase) tracking trap recall, zero Word-apply corruptions, and zero cross-section contradictions.
+- [x] **Pillar 4 - Multi-MSA Regression Rubric:** Automated offline/benchmark assertion suite across synthetic enterprise MSAs and real SEC EDGAR MSAs (Anthem, Capital One, JPMorgan Chase) tracking trap recall, zero Word-apply corruptions, and zero cross-section contradictions.
 
 ## Go-To-Market & Product Adoption
 - [x] **Cold-Start Default Series A B2B SaaS Playbook & 5-Minute Onboarding:** Ship a turnkey, parameterized 20-clause default Playbook, Company Profile persistence, and self-serve Web UI setup supporting `0`, `1`, `3-5`, or `10+` historical agreements so startups get value in under 5 minutes.

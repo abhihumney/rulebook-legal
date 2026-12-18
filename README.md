@@ -5,6 +5,11 @@ Licensed under **Apache-2.0**. Documentation: https://abhihumney.github.io/ruleb
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/abhihumney/rulebook-legal/badge)](https://scorecard.dev/viewer/?uri=github.com/abhihumney/rulebook-legal)
 
+https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
+
+*1m45s walkthrough (1.2x, 4K-sourced, audio & captions): 5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook.*  
+Full 1080p download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm)
+
 Rulebook turns a legal team's historical negotiation folders (*Initial Draft -> Redline Rounds -> Final Executed*) into a transparent, Git-versioned **Living Playbook**, performs **surgical native `.docx` Track Changes** inside Microsoft Word or the Web Dashboard, and closes the learning loop directly from your lawyers' real edits.
 
 ## Legal and privacy: read this first
@@ -37,22 +42,15 @@ Rulebook stores its working data on the machine where you run it (or in the Dock
 
 API keys live in your environment or local `.env` file. Never commit `.env`, `runs/`, or database files to git (they are gitignored).
 
-Deterministic invariant policy: remaining violations (inverted caps, protected-exception capping, contradictions) are surfaced on the manifest, API, and dashboard by default. Set `RULEBOOK_INVARIANT_POLICY=block` to drop edits that create inverted super-caps or cap/remove protected exceptions (fraud, willful misconduct, personal injury) instead of shipping them with a warning; dropped edits are recorded on the manifest for lawyer review.
+Deterministic invariant policy: remaining violations (inverted caps, protected-exception capping, breach-refund stripping, replaced redactions, contradictions) are surfaced on the manifest, API, and dashboard by default. Set `RULEBOOK_INVARIANT_POLICY=block` to drop edits that create inverted super-caps, cap/remove protected exceptions (fraud, willful misconduct, personal injury), strip vendor-breach refund carve-outs, or replace redacted spans with invented figures instead of shipping them with a warning; dropped edits are recorded on the manifest for lawyer review.
 
 To delete local data, stop the backend or the Compose stack first, then delete the files and folders above at the paths you configured, including any SQLite `-wal` or `-shm` sidecar files and the Drive token and cache if you used Drive sync. With Docker Compose, `docker compose down -v` removes the `rulebook_data` volume (and the Word certificate volume), so back up anything you need before running it. There is no single in-app purge for all local data, so filesystem deletion at the configured paths is the authoritative way to remove it.
 
 ### Run it as a local-only tool (for now)
 
-Pre-1.0, the FastAPI backend has **no built-in per-user authentication**. An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can require an `X-API-Key` or `Authorization: Bearer` header on `/api/*` requests; unset, there is no API authentication at all. In the Docker Compose stack the same server-side value is passed to the API and web services and the web server injects it upstream for dashboard, Word, and download requests (WC-53), so setting a long random key there protects the stack without exposing the key to the browser. Either way, keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below). Expensive review and onboarding starts are also rate limited per client address as seen by the API (WC-35: HTTP 429 with `Retry-After` over the limit, separate from the daily spend budget).
+Pre-1.0, the FastAPI backend has **no built-in per-user authentication**. An optional shared API key (`RULEBOOK_API_KEY`, WC-33) can require an `X-API-Key` or `Authorization: Bearer` header on `/api/*` requests; unset, there is no API authentication at all. In the Docker Compose stack the same server-side value is passed to the API and web services and the web server injects it upstream for dashboard, Word, and download requests (WC-53), so setting a long random key there protects the stack without exposing the key to the browser. Either way, keep Rulebook on `127.0.0.1` (localhost) or a private network or VPN, or place it behind an authenticated HTTPS reverse proxy. Docker Compose binds ports `3000`, `8000`, and `3443` to `127.0.0.1` for this reason (see the security note in Getting Started below). Expensive review and onboarding starts are also rate limited per client address as seen by the API (WC-35: HTTP 429 with `Retry-After` over the limit). There is no in-app daily spend cap; set a spend limit on your provider key.
 
 For the fuller threat model, controls, and known gaps, see [`docs/PRIVACY_AND_SECURITY.md`](docs/PRIVACY_AND_SECURITY.md). To report a vulnerability privately, see [`SECURITY.md`](SECURITY.md).
-
-> **60-Second Walkthrough (hosted video)**  
-> *5-Minute Onboarding -> Fortune 500 SEC MSA Review (`$0.10/MSA`) -> Microsoft Word Add-in & In-Word Learning -> Smart Playbook Updates (`Seen >= 3` Auto-Accept + Undo) -> Living Playbook.*
->
-> [![Rulebook 60-second demo: Smart Playbook Updates cards in the web dashboard](docs/demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
->
-> [Watch the demo (MP4)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4) or [watch the WebM version](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.webm). The video is hosted as a release asset instead of a large file in the repo tree; the poster frame above is the only demo image kept in the repo.
 
 ---
 
@@ -91,9 +89,9 @@ Verified end-to-end against public Fortune 500 SaaS/Enterprise MSAs filed on SEC
 
 On 2026-12-12 the same pipeline ran over 20 more public SEC MSAs (10 vendor-paper SaaS/cloud, 10 customer-paper services; 476,953 converted words) on Meta `muse-ember-1.1` at max reasoning effort with the pinned cold-start playbook. Corpus totals: 1,519 edits (31.8 per 10k words), 929 of 930 batches completed, 0 corruptions in 19 of 20 documents (one inserted paragraph break in the largest agreement), $3.55 total at list pricing ($0.18 per agreement). Simulated single-agent grading of every edit against the playbook: 1,052 Good, 349 Okay, 117 Bad, 1 Harmful; document verdicts were Send after fixes for 15 agreements, Rework for 4 over-edited ones, and Send after verification for 1, with zero graded Send-as-is. These grades are simulated, not lawyer verdicts. Per-document tables, defect patterns found and fixed during the run, and honest limits: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
 
-![Expanded 20-agreement benchmark: edit-quality shares and markup density by agreement](docs/assets/expanded-benchmarks-v4.png)
+![Expanded 20-agreement benchmark: left edit-quality dot field with one mark per edit by simulated grade; right per-agreement ledger sorted by edits per 10,000 words showing grade mix, edits, density, list cost and verdict; simulated single-agent grading, not lawyer verdicts](docs/assets/expanded-benchmarks.png)
 
-*Left: simulated grade shares across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1). Right: edits per 10,000 words per agreement, coloured by simulated verdict. Costs are at Meta list pricing; simulated grading is not lawyer grading.*
+*Left: edit-quality dot field with one mark per edit across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1) and document verdict counts. Right: per-agreement ledger sorted by edits per 10,000 words, showing each agreement's grade mix, edits, density, list cost and simulated verdict (NSB/Boot Barn marked † for one skipped batch). Costs are at Meta list pricing; simulated single-agent grading, not lawyer verdicts.*
 
 #### How Rulebook compares with paid legal-AI SaaS
 
@@ -209,7 +207,7 @@ uv run rulebook inspect-corpus /path/to/agreements
 uv run rulebook mine /path/to/agreements --out playbook.yaml --our-role vendor --db runs/rulebook.db
 
 # Inspect a contract's Party Map, Defined Terms, and Cross-References ($0 offline)
-uv run rulebook graph examples/Sample_Northstar_Enterprise_SaaS_MSA_\$250k.docx
+uv run rulebook graph "examples/Sample_Northstar_Enterprise_SaaS_MSA_\$250k.docx"
 
 # Run 4-Gate Surgical Redlining on an incoming .docx
 uv run rulebook review incoming_msa.docx --playbook playbook.yaml --out AI_v1.docx --deal-value 250000 --db runs/rulebook.db
@@ -225,13 +223,21 @@ uv run rulebook pr approve <PR_ID> --playbook playbook.yaml --db runs/rulebook.d
 uv run rulebook pr revert <PR_ID> --playbook playbook.yaml --db runs/rulebook.db
 ```
 
+> **Shell tip:** the sample filename contains a `$`, so quote the path (as in
+> the `graph` example) or escape the `$`; an unquoted path loses its `250k`
+> suffix. `init-saas`, `inspect-corpus`, `graph`, `sanitize`, `feedback`, and
+> `pr` (without `--use-llm`) run offline at `$0`. `mine`, `review`, and
+> `drive watch` need a
+> configured live provider and spend credits: see "Live LLM commands need
+> cost approval first" in `CONTRIBUTING.md`.
+
 ### Google Drive Folder Sync (`--extra drive`)
 
 Watch 6 Google Drive workflow folders (`/templates`, `/precedents`, `/inbox`, `/for-legal-review`, `/ready-to-send`, `/reviewed-by-legal`) via Service Account or OAuth2:
 
 ```bash
 uv run rulebook drive init --root-folder-id <DRIVE_ROOT_FOLDER_ID> --db runs/rulebook.db
-uv run rulebook drive watch --root-folder-id <DRIVE_ROOT_FOLDER_ID> --playbook playbook.yaml --db runs/rulebook.db --interval 60 --max-files-per-cycle 5 --max-spend-usd 5.0
+uv run rulebook drive watch --root-folder-id <DRIVE_ROOT_FOLDER_ID> --playbook playbook.yaml --db runs/rulebook.db --interval 60 --max-files-per-cycle 5
 ```
 
 ---
@@ -240,12 +246,34 @@ uv run rulebook drive watch --root-folder-id <DRIVE_ROOT_FOLDER_ID> --playbook p
 
 Rulebook defaults to **OpenRouter with Zero Data Retention (`OPENROUTER_ZDR=true`)**, and also supports direct **Anthropic**, **OpenAI**, **Gemini**, **Meta**, or local **Ollama** endpoints so confidential agreements never train third-party models.
 
-## Running Tests ($0 Offline)
+## Running Tests and the $0 Offline Demo
+
+From a fresh clone, sync the extras first: `pytest` lives in the `dev` extra,
+and some tests import the optional `web` and `drive` modules. None of the
+commands below needs a `.env` file or an API key.
 
 ```bash
-uv run pytest -v
-cd web && pnpm exec tsc --noEmit
+uv sync --extra dev --extra drive --extra web
+uv run pytest -q
+
+# Contract graph on the synthetic sample (fully offline)
+uv run rulebook graph "examples/Sample_Northstar_Enterprise_SaaS_MSA_\$250k.docx"
+
+# SEC MockLLM smoke: no paid LLM call, invariant checks on three public MSAs
+uv run python scripts/eval_sec_msas.py --mock
+
+# Optional web typecheck (Node 22+ and pnpm required)
+cd web && pnpm install && pnpm exec tsc --noEmit
 ```
+
+The SEC smoke downloads three pinned EDGAR exhibits over the network and
+needs a declared User-Agent (`RULEBOOK_SEC_USER_AGENT`, default
+`Rulebook-Legal admin@example.com`). Its reports and converted documents go
+to `runs/sec_eval/` (gitignored); after the first run, add
+`--offline-dir runs/sec_eval/sources` to repeat it without network access.
+`MockLLMClient` makes zero edits by design, so those numbers are not the
+benchmark table above. The live variant (`--live --i-approve-spend`) spends
+credits and needs maintainer approval (see `CONTRIBUTING.md`).
 
 ## Community, Contributing, and Recognition
 
@@ -273,6 +301,7 @@ machine-readable list in [`.all-contributorsrc`](.all-contributorsrc):
   <tbody>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/abhihumney"><img src="https://avatars.githubusercontent.com/u/215119530?v=4?s=100" width="100px;" alt="abhihumney"/><br /><sub><b>abhihumney</b></sub></a><br />Maintainer</td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/flaviomartil"><img src="https://avatars.githubusercontent.com/u/60192455?v=4?s=100" width="100px;" alt="Flávio Martil"/><br /><sub><b>Flávio Martil</b></sub></a><br />Documentation</td>
     </tr>
   </tbody>
 </table>

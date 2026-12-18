@@ -36,7 +36,12 @@ from rulebook.models import Playbook, ReviewManifest
 from rulebook.ooxml.parser import parse_docx
 from rulebook.ooxml.sanitizer import sanitize_docx
 from rulebook.playbook.pr_engine import maybe_auto_accept_prs
-from rulebook.playbook.store import RulebookDB, load_playbook, save_playbook
+from rulebook.playbook.store import (
+    RulebookDB,
+    load_playbook,
+    playbook_write_lock,
+    save_playbook,
+)
 from rulebook.review.feedback import analyze_feedback
 from rulebook.review.redline_agent import review_document
 
@@ -92,48 +97,6 @@ class DriveSyncReport(BaseModel):
 
 def _utc_now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def today_spend_key() -> str:
-    return f"spend_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
-
-
-def today_budget_bonus_key() -> str:
-    return f"budget_bonus_usd:{datetime.now(UTC).strftime('%Y-%m-%d')}"
-
-
-def get_today_spend(db: RulebookDB) -> float:
-    raw = db.get_sync_meta(today_spend_key(), "0.0")
-    try:
-        return max(0.0, float(raw))
-    except ValueError:
-        return 0.0
-
-
-def add_today_spend(db: RulebookDB, delta_usd: float) -> float:
-    total = round(get_today_spend(db) + max(0.0, delta_usd), 6)
-    db.set_sync_meta(today_spend_key(), f"{total:.6f}")
-    return total
-
-
-def get_today_budget_bonus(db: RulebookDB) -> float:
-    raw = db.get_sync_meta(today_budget_bonus_key(), "0.0")
-    try:
-        return max(0.0, float(raw))
-    except ValueError:
-        return 0.0
-
-
-def add_today_budget_bonus(db: RulebookDB, add_usd: float) -> float:
-    total = round(get_today_budget_bonus(db) + max(0.0, add_usd), 6)
-    db.set_sync_meta(today_budget_bonus_key(), f"{total:.6f}")
-    return total
-
-
-def get_effective_daily_budget(db: RulebookDB, base_cap: float) -> float:
-    if base_cap <= 0:
-        return 0.0
-    return round(base_cap + get_today_budget_bonus(db), 6)
 
 
 def parse_deal_value_from_filename(filename: str) -> tuple[float | None, str]:
@@ -224,15 +187,6 @@ class DriveSyncEngine:
         self.settings = settings or RulebookSettings()
         self.llm_client = llm_client
         self.triage_llm_client = triage_llm_client
-
-    def _today_spend_key(self) -> str:
-        return today_spend_key()
-
-    def _get_today_spend(self) -> float:
-        return get_today_spend(self.db)
-
-    def _add_today_spend(self, delta_usd: float) -> float:
-        return add_today_spend(self.db, delta_usd)
 
     def init_folders(self) -> dict[str, str]:
         """Resolve or create all 6 watched subfolders under root_folder_id."""
@@ -326,7 +280,16 @@ class DriveSyncEngine:
             return best_item
         return None
 
-    def sync_once(
+    def sync_once(self, **kwargs: Any) -> DriveSyncReport:
+        """Run one sync pass while holding the shared Playbook write lock.
+
+        The whole cycle can update the Playbook, and the lock file is shared
+        with the API process so neither can save an old copy over the other.
+        """
+        with playbook_write_lock(self.playbook_path).hold():
+            return self._sync_once_locked(**kwargs)
+
+    def _sync_once_locked(
         self,
         *,
         dry_run: bool = False,
@@ -339,7 +302,6 @@ class DriveSyncEngine:
         our_authors: set[str] | None = None,
         max_clauses: int | None = None,
         max_files_per_cycle: int | None = None,
-        max_spend_usd: float | None = None,
     ) -> DriveSyncReport:
         """Run one incremental sync pass across all 6 watched Drive folders."""
         started_at = _utc_now()
@@ -348,10 +310,6 @@ class DriveSyncEngine:
             self.settings.drive_max_files_per_cycle
             if max_files_per_cycle is None
             else max_files_per_cycle
-        )
-        effective_max_spend = get_effective_daily_budget(
-            self.db,
-            self.settings.drive_max_spend_usd if max_spend_usd is None else max_spend_usd,
         )
         report = DriveSyncReport(
             started_at=started_at,
@@ -533,7 +491,6 @@ class DriveSyncEngine:
                         )
                     )
 
-                mining_deferred = False
                 if precedents_mirror_dir.exists():
                     all_triplets = scan_corpus(
                         precedents_mirror_dir,
@@ -559,24 +516,6 @@ class DriveSyncEngine:
                             report.errors.append(
                                 "New precedent files detected, but no LLM client is configured for auto-mining."
                             )
-                        elif (
-                            effective_max_spend > 0
-                            and self._get_today_spend() >= effective_max_spend
-                        ):
-                            mining_deferred = True
-                            msg = (
-                                f"Deferred precedent mining: daily spend cap reached "
-                                f"(${self._get_today_spend():.4f} / ${effective_max_spend:.2f})."
-                            )
-                            report.errors.append(msg)
-                            report.actions.append(
-                                DriveSyncAction(
-                                    folder="precedents",
-                                    action="deferred_spend_cap",
-                                    filename=", ".join(t.deal_name for t in dirty_triplets),
-                                    detail=msg,
-                                )
-                            )
                         else:
                             get_usage_fn = getattr(self.llm_client, "get_usage", None)
                             usage_before = get_usage_fn() if callable(get_usage_fn) else None
@@ -592,7 +531,6 @@ class DriveSyncEngine:
                                 report.estimated_spend_usd = round(
                                     report.estimated_spend_usd + mine_delta.estimated_cost_usd, 6
                                 )
-                                self._add_today_spend(mine_delta.estimated_cost_usd)
 
                             playbook = merge_playbooks(playbook, mined) if playbook.rules else mined
                             for tpl in self.db.list_templates():
@@ -629,20 +567,19 @@ class DriveSyncEngine:
                                 newly_linked += 1
                     report.precedent_links_updated = newly_linked
 
-                if not mining_deferred:
-                    for f in precedent_files:
-                        local_p = local_prec_paths[f.file_id]
-                        self.db.upsert_drive_item(
-                            file_id=f.file_id,
-                            folder_role="precedents",
-                            name=f.name,
-                            relative_path=f.relative_path,
-                            web_view_link=f.drive_url(),
-                            modified_time=f.modified_time,
-                            md5_checksum=f.md5_checksum,
-                            local_path=str(local_p),
-                            status="processed",
-                        )
+                for f in precedent_files:
+                    local_p = local_prec_paths[f.file_id]
+                    self.db.upsert_drive_item(
+                        file_id=f.file_id,
+                        folder_role="precedents",
+                        name=f.name,
+                        relative_path=f.relative_path,
+                        web_view_link=f.drive_url(),
+                        modified_time=f.modified_time,
+                        md5_checksum=f.md5_checksum,
+                        local_path=str(local_p),
+                        status="processed",
+                    )
 
         if playbook_dirty and not dry_run:
             save_playbook(playbook, self.playbook_path)
@@ -654,7 +591,6 @@ class DriveSyncEngine:
         # 3. Sync /inbox -> /for-legal-review (+ sanitized /ready-to-send)
         # ------------------------------------------------------------------
         inbox_files = self.backend.list_files(folders["inbox"], recursive=False)
-        spend_cap_warned = False
         for f in inbox_files:
             prev = self.db.get_drive_item(f.file_id)
             if _is_file_unchanged(f, prev):
@@ -711,26 +647,6 @@ class DriveSyncEngine:
                 )
                 continue
 
-            if effective_max_spend > 0 and self._get_today_spend() >= effective_max_spend:
-                report.deferred_inbox_count += 1
-                msg = (
-                    f"Daily spend cap reached (${self._get_today_spend():.4f} / "
-                    f"${effective_max_spend:.2f})"
-                )
-                if not spend_cap_warned:
-                    report.errors.append(f"Inbox review paused: {msg}.")
-                    spend_cap_warned = True
-                report.actions.append(
-                    DriveSyncAction(
-                        folder="inbox",
-                        action="deferred_spend_cap",
-                        filename=f.name,
-                        detail=msg,
-                        drive_url=f.drive_url(),
-                    )
-                )
-                continue
-
             safe_name = _safe_docx_name(f)
             stem = Path(safe_name).stem
             deal_value, customer_stem = parse_deal_value_from_filename(safe_name)
@@ -756,7 +672,6 @@ class DriveSyncEngine:
                 report.estimated_spend_usd = round(
                     report.estimated_spend_usd + manifest.usage.estimated_cost_usd, 6
                 )
-                self._add_today_spend(manifest.usage.estimated_cost_usd)
             manifest_local_path = local_ai_v1.with_suffix(".manifest.json")
             manifest_local_path.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
 
