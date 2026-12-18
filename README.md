@@ -18,7 +18,12 @@ https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
 
 ## Tested on real public SEC filings
 
-Verified on Fortune 500 MSAs filed with the SEC:
+![Fortune 500 SEC benchmark: Anthem, Inc. / Castlight Health, Fortune 20 SaaS MSA, 19,058 words, 81 edits, 16 favorable clauses untouched, $0.124 run cost, 0 corruptions; Capital One Services / Inspirato, Fortune 100 Banking MSA, 17,302 words, 77 edits, 33 favorable untouched, $0.147, 0 corruptions; JPMorgan Chase Bank / CompoSecure, Fortune 12 Banking MSA, 12,730 words, 59 edits, 22 favorable untouched, $0.101, 0 corruptions; totals: 49,090 words, 217 edits, 71 favorable untouched, 89 of 89 API batches, $0.372 total cost, zero Word Track Changes corruptions](docs/assets/sec-benchmarks.png)
+
+*Three public Fortune 500 MSAs: 49,090 words, 217 edits, 71 favorable clauses untouched, 89 of 89 API batches completed, $0.372 total run cost, zero Word Track Changes corruptions. Historical maintainer runs; reproduce with [`scripts/eval_sec_msas.py`](scripts/eval_sec_msas.py).*
+
+<details>
+<summary>Benchmark numbers as a table</summary>
 
 | Public SEC agreement | Size | Edits | Avg diff | Favorable untouched | Run cost | Corruptions |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -26,7 +31,9 @@ Verified on Fortune 500 MSAs filed with the SEC:
 | **Capital One Services / Inspirato** | 17,302 words | 77 | 0.436 | 33 | **$0.147** | 0 |
 | **JPMorgan Chase Bank / CompoSecure** | 12,730 words | 59 | 0.371 | 22 | **$0.101** | 0 |
 
-Historical maintainer runs; reproduce with [`scripts/eval_sec_msas.py`](scripts/eval_sec_msas.py). On 20 more public SEC MSAs (2026-12-12): 1,519 edits, $3.55 total ($0.18 per agreement), 19 of 20 with zero corruptions. Grades were simulated, not lawyer verdicts. Full results: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
+</details>
+
+On 20 more public SEC MSAs (2026-12-12): 1,519 edits, $3.55 total ($0.18 per agreement), 19 of 20 with zero corruptions. Grades were simulated, not lawyer verdicts. Full results: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
 
 ![Expanded 20-agreement benchmark: left edit-quality dot field with one mark per edit by simulated grade; right per-agreement ledger sorted by edits per 10,000 words showing grade mix, edits, density, list cost and verdict; simulated single-agent grading, not lawyer verdicts](docs/assets/expanded-benchmarks.png)
 
@@ -36,14 +43,9 @@ Sample contract: [`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](ex
 
 ## How it compares
 
-| | Rulebook | Paid legal-AI suites (Harvey, Spellbook, Legora class) |
-| :--- | :--- | :--- |
-| Playbook | Mined from your negotiation history, or seeded from 0 deals in about 5 minutes | Built from your standards, templates, and precedents |
-| Word workflow | Native Track Changes, lawyer-decision and cleanup queues, one-click internal-note strip | Native Word review is core here too |
-| Where documents live | Your machine or Docker volume. Only your chosen model provider sees clause text; zero data retention by default, or fully local Ollama | Vendor-hosted cloud |
-| Price | $0 self-hosted. Measured model cost: $0.18 per agreement, about $3.60/month for 20 agreements | Quotes only; third-party reports of $99 to $1,200 per seat per month |
+![Rulebook compared with paid legal-AI suites (Harvey, Spellbook, Legora class). Playbook: Rulebook mines your negotiation history or seeds from 0 deals in about 5 minutes; paid suites are built from your standards, templates, and precedents. Word workflow: native Track Changes, lawyer-decision and cleanup queues, one-click internal-note strip; paid suites also do native Word review. Where documents live: your machine or Docker volume, only your chosen model provider sees clause text, zero data retention by default or fully local Ollama; paid suites are vendor-hosted clouds. Price: $0 self-hosted, measured model cost $0.18 per agreement at list prices, about $3.60 per month for 20 agreements; paid suites are quotes only, third-party reports of $99 to $1,200 per seat per month.](docs/assets/how-it-compares.png)
 
-*Competitor details from public product pages and December 2026 reporting; prices are third-party reports, not quotes. Full table: [`docs/EVALUATION.md`](docs/EVALUATION.md).*
+*Competitor details from public product pages and December 2026 reporting; prices are third-party reports, not quotes. Full 10-row comparison: [`docs/EVALUATION.md`](docs/EVALUATION.md).*
 
 ## Legal and privacy
 
