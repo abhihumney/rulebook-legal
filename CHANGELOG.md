@@ -36,6 +36,12 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- `GET /api/prs` is now read-only (legacy backlog consolidation runs once at
+  server startup) and `GET /api/overview` no longer exposes the server
+  filesystem path `playbook_path`. The Gemini provider sends its API key in
+  the `x-goog-api-key` header instead of the URL query string, and the
+  OpenRouter `HTTP-Referer` points at
+  `https://github.com/abhihumney/rulebook-legal`.
 - Client-facing API errors and background job failures now return plain-English
   messages with a stable error code (such as `llm_timeout`,
   `llm_provider_error`, `llm_not_configured`, `invalid_document`, or

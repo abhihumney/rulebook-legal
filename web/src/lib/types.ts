@@ -6,7 +6,6 @@ export interface OverviewResponse {
     updated_at: string;
     rule_count: number;
     locked_count: number;
-    playbook_path: string;
   };
   onboarding?: {
     completed: boolean;

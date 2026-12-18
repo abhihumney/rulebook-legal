@@ -50,7 +50,6 @@ def build_overview_router(ctx: ApiContext) -> APIRouter:
                 "updated_at": playbook.updated_at,
                 "rule_count": len(playbook.rules),
                 "locked_count": sum(1 for r in playbook.rules if r.lock_state == "locked"),
-                "playbook_path": str(ctx.pb_path),
             },
             "onboarding": {
                 "completed": bool(profile.onboarding_completed) if profile else False,
