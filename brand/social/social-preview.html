@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Fraunces'; src: url('file:///Users/abhishekhumney/Documents/Default Project/rulebook-brand/fonts/Fraunces-Variable.ttf'); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: 'Fraunces'; src: url('file:///Users/abhishekhumney/Documents/Default Project/rulebook-brand/fonts/Fraunces-Italic-Variable.ttf'); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: 'Geist'; src: url('file:///Users/abhishekhumney/Documents/Default Project/rulebook-brand/fonts/Geist.ttf'); font-weight: 100 900; }
+@font-face { font-family: 'Geist Mono'; src: url('file:///Users/abhishekhumney/Documents/Default Project/rulebook-brand/fonts/GeistMono.ttf'); font-weight: 100 900; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1200px; height: 630px; overflow: hidden; }
+body { background: #F5F0E6; color: #111110; font-family: 'Geist', sans-serif; position: relative; }
+.grain { position: absolute; inset: 0; opacity: .5; background-image: radial-gradient(#11111012 1px, transparent 1px); background-size: 5px 5px; }
+.frame { position: absolute; inset: 28px; border: 1px solid #11111022; }
+.top { position: absolute; left: 64px; top: 54px; right: 64px; display: flex; justify-content: space-between; align-items: center; }
+.brand { display: flex; align-items: center; gap: 14px; font-family: 'Fraunces'; font-weight: 600; font-variation-settings: 'opsz' 144; font-size: 30px; letter-spacing: -.01em; }
+.brand svg { width: 34px; height: 34px; }
+.meta { font-family: 'Geist Mono'; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #11111099; }
+h1 { position: absolute; left: 62px; top: 168px; font-family: 'Fraunces'; font-style: italic; font-weight: 500; font-variation-settings: 'opsz' 144, 'SOFT' 30, 'WONK' 1; font-size: 100px; line-height: .99; letter-spacing: -.035em; }
+h1 em { font-style: italic; color: #E8432B; }
+.sub { position: absolute; left: 66px; bottom: 64px; font-size: 21px; color: #111110b0; letter-spacing: -.005em; }
+.strike { position: absolute; left: 64px; top: 300px; height: 7px; width: 0; background: #E8432B; border-radius: 4px; }
+.rbig { position: absolute; right: 44px; top: 96px; width: 470px; height: 470px; opacity: 1; }
+.rbig svg { width: 100%; height: 100%; }
+.note { position: absolute; right: 66px; bottom: 64px; font-family: 'Geist Mono'; font-size: 13px; letter-spacing: .08em; color: #11111088; text-transform: uppercase; }
+</style></head>
+<body>
+<div class="grain"></div><div class="frame"></div>
+<div class="top">
+  <div class="brand">
+    <svg viewBox="0 0 256 256"><path fill="#111110" fill-rule="evenodd" d="M36 28 H134 A62 62 0 0 1 134 152 H84 V220 H36 Z M84 68 H134 A23 23 0 0 1 134 114 H84 Z"/><path fill="#E8432B" d="M110 166 H158 L218 226 H170 Z"/></svg>
+    <span>Rulebook</span>
+  </div>
+  <div class="meta">Open-source contract redlining</div>
+</div>
+<h1>The redline<br>that <em>learns.</em></h1>
+<div class="rbig">
+<svg viewBox="0 0 256 256"><g opacity=".07"><path fill="#111110" fill-rule="evenodd" d="M36 28 H134 A62 62 0 0 1 134 152 H84 V220 H36 Z M84 68 H134 A23 23 0 0 1 134 114 H84 Z"/><path fill="#E8432B" d="M110 166 H158 L218 226 H170 Z"/></g></svg>
+</div>
+<div class="strike"></div>
+<div class="sub">A native Word add-in and a Living Playbook that remembers every deal.</div>
+<div class="note">github.com/abhihumney/rulebook-legal</div>
+</body></html>

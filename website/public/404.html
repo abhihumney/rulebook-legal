@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#111110">
+  <title>Page not found | Rulebook</title>
+  <style>
+    :root {
+      --ink: #111110;
+      --paper: #f5f0e6;
+      --red: #e8432b;
+      --muted: #a8a296;
+      --rule: rgba(245, 240, 230, 0.13);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 720px;
+      margin: auto;
+      padding: 48px 24px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--paper);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+    }
+    .brand svg {
+      width: 28px;
+      height: 28px;
+    }
+    .eyebrow {
+      margin: 48px 0 12px;
+      color: var(--red);
+      font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.25rem, 7vw, 3.5rem);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+    p {
+      max-width: 46ch;
+      margin: 0 0 32px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      color: var(--paper);
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    nav a:hover,
+    nav a:focus-visible {
+      border-color: var(--red);
+      background: rgba(232, 67, 43, 0.14);
+      outline: none;
+    }
+    .home {
+      border-color: var(--red);
+      background: var(--red);
+      color: #fff;
+      font-weight: 600;
+    }
+    .home:hover,
+    .home:focus-visible {
+      background: #f25a43;
+      border-color: #f25a43;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="brand" href="/" aria-label="Rulebook home">
+      <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+        <path fill="currentColor" fill-rule="evenodd" d="M36 28 H134 A62 62 0 0 1 134 152 H84 V220 H36 Z M84 68 H134 A23 23 0 0 1 134 114 H84 Z"/>
+        <path fill="#e8432b" d="M110 166 H158 L218 226 H170 Z"/>
+      </svg>
+      <span>Rulebook</span>
+    </a>
+    <p class="eyebrow">Error 404</p>
+    <h1>Page not found</h1>
+    <p>This address does not exist or has moved. Try one of these instead.</p>
+    <nav aria-label="Suggested pages">
+      <a class="home" href="/">Home</a>
+      <a href="/#method">Method</a>
+      <a href="/#proof">Proof</a>
+      <a href="/legal/">Legal</a>
+    </nav>
+  </main>
+</body>
+</html>
