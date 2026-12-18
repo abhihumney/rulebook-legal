@@ -28,7 +28,7 @@ export default function DroppedEditsWarning({ droppedEdits }: DroppedEditsWarnin
           </div>
           <div>
             <strong>Violation:</strong> {edit.kind}
-            {edit.detail ? ` — ${edit.detail}` : ""}
+            {edit.detail ? ` - ${edit.detail}` : ""}
           </div>
           {edit.target_span && (
             <div>

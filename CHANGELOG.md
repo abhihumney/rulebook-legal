@@ -54,6 +54,8 @@ version heading with the release date. See `docs/RELEASING.md`.
   and the pending-enrollment wording from the sustainability and FAQ pages
   until maintainer GitHub Sponsors enrollment completes; the docs now state
   that sponsorship is not enabled today.
+- The withheld-edit warning in the dashboard and Word taskpane now separates
+  the violation kind and detail with a plain hyphen.
 
 ### Fixed
 
