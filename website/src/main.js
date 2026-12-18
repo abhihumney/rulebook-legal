@@ -556,7 +556,7 @@ if (flowCard) {
       name: 'OpenRouter',
       sub: 'Zero-data-retention routing requested',
       local: false,
-      note: 'Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. Confirm the model and provider terms in your own OpenRouter account.',
+      note: 'Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. ZDR is requested from OpenRouter, not guaranteed by Rulebook. Confirm the model and provider terms in your own OpenRouter account.',
     },
     anthropic: {
       kicker: '03 \u00b7 Only if you send it',
@@ -587,11 +587,11 @@ if (flowCard) {
       note: 'Your key stays in your local <code>.env</code>. Rulebook sends only the clause batches under review, never your SQLite database or uploaded deal files.',
     },
     ollama: {
-      kicker: '03 \u00b7 Stays on your machine',
+      kicker: '03 \u00b7 Local or private network',
       name: 'Ollama',
-      sub: 'Runs locally, no outbound API calls',
+      sub: 'Local or private-network instance',
       local: true,
-      note: 'With Ollama, the contract, playbook and model all stay on your machine. No outbound API requests, no third-party account, no per-agreement bill.',
+      note: 'With Ollama pointed at a local or private-network instance, the contract, playbook and model stay on your machine. No outbound API requests, no third-party account, no per-agreement bill.',
     },
   };
   let swapTimer = null;

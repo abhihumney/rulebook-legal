@@ -3180,6 +3180,79 @@ body.is-loaded .hero-reveal {
   padding: 1px 5px;
   color: #efe8da;
 }
+.flow-note a,
+.principles a,
+.start-steps a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.known-limits {
+  grid-column: 1 / -1;
+  padding: clamp(18px, 2.2vw, 26px) clamp(18px, 2.4vw, 30px);
+  border: 1px solid var(--rule-ink);
+  border-radius: 18px;
+  background: rgba(245, 240, 230, 0.035);
+  color: var(--on-ink-soft);
+}
+.known-limits summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ff8f7c;
+}
+.known-limits summary::-webkit-details-marker {
+  display: none;
+}
+.known-limits summary::after {
+  content: '+';
+  font-size: 16px;
+  line-height: 1;
+  color: var(--paper);
+}
+.known-limits[open] summary::after {
+  content: '-';
+}
+.known-limits ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding-left: 18px;
+  list-style: disc;
+}
+.known-limits li {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #b3ac9e;
+}
+.known-limits code {
+  font-size: 11.5px;
+  background: rgba(245, 240, 230, 0.08);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: #efe8da;
+}
+.known-limits p {
+  margin-top: 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.known-limits a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
 
 /* --------------------------------------------------------------------------
    start
