@@ -232,35 +232,35 @@ def test_async_review_job_failure_cleans_run_folder(tmp_path: Path) -> None:
     client = _client(tmp_path, llm_factory=failing_llm)
     incoming = _synthetic_docx(tmp_path)
     uploads_dir = tmp_path / "uploads"
-    with incoming.open("rb") as fh:
-        start_resp = client.post(
-            "/api/reviews/start",
-            files={
-                "file": (
-                    incoming.name,
-                    fh,
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                )
-            },
-            data={"paper_type": "auto"},
-        )
-    assert start_resp.status_code == 202, start_resp.text
-    job_id = start_resp.json()["job_id"]
 
-    def _poll_job() -> dict | None:
-        polled = None
+    def _start_and_poll() -> dict | None:
+        with incoming.open("rb") as fh:
+            start_resp = client.post(
+                "/api/reviews/start",
+                files={
+                    "file": (
+                        incoming.name,
+                        fh,
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    )
+                },
+                data={"paper_type": "auto"},
+            )
+        assert start_resp.status_code == 202, start_resp.text
+        job_id = start_resp.json()["job_id"]
         for _ in range(100):
             poll = client.get(f"/api/reviews/jobs/{job_id}")
             assert poll.status_code == 200
             body = poll.json()
             if body["status"] in ("completed", "incomplete", "failed"):
-                polled = body
-                break
+                return body
             time.sleep(0.05)
-        return polled
+        return None
 
+    # The warning is emitted on the worker thread, so capture it from before
+    # the POST starts the job through the terminal job poll.
     with pytest.warns(UserWarning, match="Skipping batch"):
-        final_job = _poll_job()
+        final_job = _start_and_poll()
     assert final_job is not None
     assert final_job["status"] == "failed", final_job
     assert _wait_no_run_folders(uploads_dir) == []

@@ -9,6 +9,7 @@ from typing import Any, Literal
 import typer
 from rich.console import Console
 
+from rulebook.config import RulebookSettings
 from rulebook.models import CompanyProfile
 from rulebook.playbook.baseline import apply_profile_to_playbook
 from rulebook.playbook.store import (
@@ -61,6 +62,16 @@ def register_serve_commands(app: typer.Typer) -> None:
                 "[red]Web UI API dependencies are not installed. Run: uv sync --extra web[/red]"
             )
             raise typer.Exit(code=1) from exc
+
+        if host.strip().lower() not in {"127.0.0.1", "localhost", "::1"}:
+            settings = RulebookSettings()
+            if not settings.api_key.get_secret_value().strip():
+                console.print(
+                    f"WARNING: binding to {host} without RULEBOOK_API_KEY set. "
+                    "The API has no shared key and must stay on localhost, a "
+                    "private network, or behind an authenticated reverse proxy.",
+                    style="bold yellow",
+                )
 
         console.print(
             f"[bold green]Starting Rulebook API server[/bold green] at http://{host}:{port} "

@@ -922,6 +922,58 @@ def test_cli_serve_starts_server_and_reports_missing_web_extra(
     assert "uv sync --extra web" in res_missing.output
 
 
+def test_cli_serve_warns_on_non_loopback_without_api_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner = CliRunner()
+    calls: list[dict[str, object]] = []
+
+    def fake_run(api: object, **kwargs: object) -> None:
+        calls.append({"api": api, **kwargs})
+
+    import uvicorn
+
+    monkeypatch.setattr(uvicorn, "run", fake_run)
+    monkeypatch.setattr("rulebook.api.server.create_app", lambda **_kwargs: object())
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("RULEBOOK_API_KEY", raising=False)
+
+    base_args = [
+        "serve",
+        "--playbook",
+        str(tmp_path / "playbook.yaml"),
+        "--db",
+        str(tmp_path / "serve.db"),
+        "--uploads-dir",
+        str(tmp_path / "uploads"),
+        "--port",
+        "8765",
+    ]
+
+    res_warn = runner.invoke(app, [*base_args, "--host", "0.0.0.0"])
+    assert res_warn.exit_code == 0, res_warn.output
+    normalized = " ".join(res_warn.output.split())
+    assert "WARNING" in res_warn.output
+    assert (
+        "has no shared key and must stay on localhost, a private network, "
+        "or behind an authenticated reverse proxy" in normalized
+    )
+    assert calls[-1]["host"] == "0.0.0.0"
+
+    res_loopback = runner.invoke(app, [*base_args, "--host", "127.0.0.1"])
+    assert res_loopback.exit_code == 0, res_loopback.output
+    assert "WARNING" not in res_loopback.output
+    assert calls[-1]["host"] == "127.0.0.1"
+
+    monkeypatch.setenv("RULEBOOK_API_KEY", "synthetic-cli-key")
+    res_keyed = runner.invoke(app, [*base_args, "--host", "0.0.0.0"])
+    assert res_keyed.exit_code == 0, res_keyed.output
+    assert "WARNING" not in res_keyed.output
+    assert "synthetic-cli-key" not in res_keyed.output
+    assert calls[-1]["host"] == "0.0.0.0"
+    assert len(calls) == 3
+
+
 def test_cli_pr_apply_helper_seeds_revertable_state(tmp_path: Path) -> None:
     # Direct helper check: apply_playbook_pr records the revert metadata the
     # CLI revert command relies on (covered end to end in test_cli_pr_lifecycle).

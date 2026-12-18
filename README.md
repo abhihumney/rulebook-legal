@@ -44,6 +44,8 @@ API keys live in your environment or local `.env` file. Never commit `.env`, `ru
 
 Deterministic invariant policy: remaining violations (inverted caps, protected-exception capping, breach-refund stripping, replaced redactions, contradictions) are surfaced on the manifest, API, and dashboard by default. Set `RULEBOOK_INVARIANT_POLICY=block` to drop edits that create inverted super-caps, cap/remove protected exceptions (fraud, willful misconduct, personal injury), strip vendor-breach refund carve-outs, or replace redacted spans with invented figures instead of shipping them with a warning; dropped edits are recorded on the manifest for lawyer review.
 
+SQLite runs in WAL mode, so recent writes may sit in `rulebook.db-wal` until checkpointed; stop the backend before copying or deleting the database file and its `-wal`/`-shm` sidecars.
+
 To delete local data, stop the backend or the Compose stack first, then delete the files and folders above at the paths you configured, including any SQLite `-wal` or `-shm` sidecar files and the Drive token and cache if you used Drive sync. With Docker Compose, `docker compose down -v` removes the `rulebook_data` volume (and the Word certificate volume), so back up anything you need before running it. You can also delete one review at a time from the dashboard with Delete review, which removes that review's uploaded contract, generated files and manifest, and its feedback upload folder inside the uploads root; learned Playbook updates derived from that review stay. There is no single in-app purge for all local data, so filesystem deletion at the configured paths is the authoritative way to remove it.
 
 ### Run it as a local-only tool (for now)

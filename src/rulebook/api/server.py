@@ -14,11 +14,13 @@ from __future__ import annotations
 import logging
 import os
 import secrets
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from rulebook import __version__
 from rulebook.api.context import ApiContext
@@ -45,6 +47,26 @@ from rulebook.llm.client import LLMClient
 from rulebook.logging_config import configure_logging
 
 logger = logging.getLogger("rulebook.api.server")
+
+_STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_BLOCKED_CROSS_SITE_DETAIL = (
+    "Cross-site state-changing requests are blocked. Use the Rulebook dashboard or "
+    "send the request directly from a trusted client."
+)
+
+
+def _normalize_origin(origin: str) -> str:
+    """Lowercase an origin's scheme and host and drop a trailing slash."""
+    cleaned = origin.strip()
+    if not cleaned:
+        return ""
+    parts = urlsplit(cleaned)
+    if not parts.scheme or not parts.netloc:
+        return cleaned.rstrip("/").lower()
+    if parts.path not in ("", "/") or parts.query or parts.fragment:
+        # Not a bare origin; keep it distinct so it cannot match an allowlist entry.
+        return cleaned.rstrip("/").lower()
+    return f"{parts.scheme.lower()}://{parts.netloc.lower()}"
 
 
 def create_app(
@@ -146,7 +168,9 @@ def create_app(
         )
 
     env_origins = [
-        o.strip() for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",") if o.strip()
+        normalized
+        for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",")
+        if (normalized := _normalize_origin(o))
     ]
     allowed_origins = list(
         dict.fromkeys(
@@ -159,6 +183,45 @@ def create_app(
             ]
         )
     )
+    allowed_origins_set = frozenset(allowed_origins)
+
+    @api.middleware("http")
+    async def guard_cross_site_mutations(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        """Block cross-site browser mutations while leaving non-browser clients alone.
+
+        Browsers send ``Sec-Fetch-Site: cross-site`` even when they omit
+        ``Origin`` (for example some navigations and form-like submissions),
+        so the fetch metadata is checked first and a cross-site value is
+        blocked outright. When ``Origin`` is present, only the dashboard,
+        Word taskpane, configured ``RULEBOOK_WEB_ORIGINS``, and the API's own
+        origin are allowed. curl, the CLI, server-to-server calls, and the
+        test client send neither header and pass unchanged.
+        """
+        if request.method in _STATE_CHANGING_METHODS and request.url.path.startswith("/api/"):
+            fetch_site = request.headers.get("sec-fetch-site", "").strip().lower()
+            if fetch_site == "cross-site":
+                return JSONResponse(
+                    {"detail": _BLOCKED_CROSS_SITE_DETAIL},
+                    status_code=403,
+                )
+            origin = request.headers.get("origin")
+            if origin is not None:
+                normalized = _normalize_origin(origin)
+                own_origin = _normalize_origin(f"{request.url.scheme}://{request.url.netloc}")
+                if not normalized or (
+                    normalized not in allowed_origins_set and normalized != own_origin
+                ):
+                    return JSONResponse(
+                        {"detail": _BLOCKED_CROSS_SITE_DETAIL},
+                        status_code=403,
+                    )
+        return await call_next(request)
+
+    # Registered before CORS so CORS stays the outermost middleware and can
+    # still answer preflight OPTIONS requests and decorate allowed responses.
     api.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,

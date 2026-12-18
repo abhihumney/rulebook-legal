@@ -309,6 +309,30 @@ def test_failed_migration_rolls_back_without_stamping(tmp_path: Path, monkeypatc
         db.close()
 
 
+def test_sqlite_uses_wal_mode_and_busy_timeout(tmp_path: Path) -> None:
+    db_path = tmp_path / "wal.db"
+    db = RulebookDB(db_path)
+    try:
+        assert db.conn.row_factory is sqlite3.Row
+        journal = db.conn.execute("PRAGMA journal_mode").fetchone()
+        timeout = db.conn.execute("PRAGMA busy_timeout").fetchone()
+        assert journal is not None
+        assert str(journal[0]).lower() == "wal"
+        assert timeout is not None
+        assert int(timeout[0]) == 5000
+        assert db.schema_version == SCHEMA_VERSION
+    finally:
+        db.close()
+    assert not db_path.with_name(db_path.name + "-wal").exists()
+    assert not db_path.with_name(db_path.name + "-shm").exists()
+
+    reopened = RulebookDB(db_path)
+    try:
+        assert reopened.schema_version == SCHEMA_VERSION
+    finally:
+        reopened.close()
+
+
 def _synthetic_pr():
     from rulebook.models import PlaybookPR
 
