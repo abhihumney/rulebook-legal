@@ -1,23 +1,41 @@
 #!/usr/bin/env node
-// Chart build CLI: dataset -> SVG (D3 + jsdom) -> PNG (resvg).
+// Chart build CLI: datasets -> SVG (D3 + jsdom) -> PNG (resvg).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { renderExpandedBenchmarks } from './src/expanded-benchmarks.mjs';
+import { renderSecBenchmarks } from './src/sec-benchmarks.mjs';
+import { renderHowItCompares } from './src/how-it-compares.mjs';
 import { CANVAS, rasterFontFiles } from './src/theme.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
-const DATASET_PATH = path.join(HERE, 'data', 'expanded-20msa-2026-12-12.json');
+const DATA_DIR = path.join(HERE, 'data');
 const DEFAULT_OUT_DIR = path.join(REPO_ROOT, 'docs', 'assets');
-const SVG_NAME = 'expanded-benchmarks.svg';
-const PNG_NAME = 'expanded-benchmarks.png';
+
+const PLATES = [
+  {
+    name: 'expanded-benchmarks',
+    dataset: 'expanded-20msa-2026-12-12.json',
+    render: renderExpandedBenchmarks,
+  },
+  {
+    name: 'sec-benchmarks',
+    dataset: 'sec-benchmarks.json',
+    render: renderSecBenchmarks,
+  },
+  {
+    name: 'how-it-compares',
+    dataset: 'how-it-compares.json',
+    render: renderHowItCompares,
+  },
+];
 
 const USAGE = `Usage: node build.mjs [--out-dir <path>] [--check]
 
 Options:
-  --out-dir <path>  Write SVG and PNG into <path> (default: docs/assets)
+  --out-dir <path>  Write SVG and PNG files into <path> (default: docs/assets)
   --check           Render in memory and byte-compare against the files in
                     the output directory; exits non-zero on drift
   --help            Show this help
@@ -104,6 +122,19 @@ function readPngSize(buffer) {
   };
 }
 
+function buildPlate(plate) {
+  const data = JSON.parse(readFileSync(path.join(DATA_DIR, plate.dataset), 'utf8'));
+  const svgText = plate.render(data);
+  assertSvgHygiene(svgText);
+  const svgBuffer = Buffer.from(svgText, 'utf8');
+  const png = renderPng(svgText);
+  const pngSize = readPngSize(png.buffer);
+  if (pngSize.width !== CANVAS.pngWidth) {
+    throw new Error(`${plate.name}: unexpected PNG width ${pngSize.width}`);
+  }
+  return { svgBuffer, pngBuffer: png.buffer, pngSize };
+}
+
 function main() {
   let options;
   try {
@@ -118,38 +149,32 @@ function main() {
     return;
   }
 
-  const data = JSON.parse(readFileSync(DATASET_PATH, 'utf8'));
-  const svgText = renderExpandedBenchmarks(data);
-  assertSvgHygiene(svgText);
-  const svgBuffer = Buffer.from(svgText, 'utf8');
-  const png = renderPng(svgText);
-  const pngSize = readPngSize(png.buffer);
-
   const outDir = path.resolve(options.outDir ?? DEFAULT_OUT_DIR);
-  const svgPath = path.join(outDir, SVG_NAME);
-  const pngPath = path.join(outDir, PNG_NAME);
+  const built = PLATES.map((plate) => ({ plate, ...buildPlate(plate) }));
 
   if (options.check) {
-    const targets = [
-      { file: svgPath, expected: svgBuffer, label: 'SVG' },
-      { file: pngPath, expected: png.buffer, label: 'PNG' },
-    ];
     let ok = true;
-    for (const { file, expected, label } of targets) {
-      const shown = displayPath(file);
-      if (!existsSync(file)) {
-        console.error(`MISSING ${label} ${shown}`);
-        ok = false;
-        continue;
-      }
-      const actual = readFileSync(file);
-      if (!actual.equals(expected)) {
-        console.error(
-          `DRIFT ${label} ${shown}: committed ${actual.length} bytes, rebuilt ${expected.length} bytes`,
-        );
-        ok = false;
-      } else {
-        console.log(`OK ${label} ${shown} (${actual.length} bytes)`);
+    for (const { plate, svgBuffer, pngBuffer } of built) {
+      const targets = [
+        { file: path.join(outDir, `${plate.name}.svg`), expected: svgBuffer, label: 'SVG' },
+        { file: path.join(outDir, `${plate.name}.png`), expected: pngBuffer, label: 'PNG' },
+      ];
+      for (const { file, expected, label } of targets) {
+        const shown = displayPath(file);
+        if (!existsSync(file)) {
+          console.error(`MISSING ${label} ${shown}`);
+          ok = false;
+          continue;
+        }
+        const actual = readFileSync(file);
+        if (!actual.equals(expected)) {
+          console.error(
+            `DRIFT ${label} ${shown}: committed ${actual.length} bytes, rebuilt ${expected.length} bytes`,
+          );
+          ok = false;
+        } else {
+          console.log(`OK ${label} ${shown} (${actual.length} bytes)`);
+        }
       }
     }
     if (!ok) {
@@ -160,12 +185,16 @@ function main() {
   }
 
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(svgPath, svgBuffer);
-  writeFileSync(pngPath, png.buffer);
-  console.log(`Wrote ${displayPath(svgPath)} (${svgBuffer.length} bytes)`);
-  console.log(
-    `Wrote ${displayPath(pngPath)} (${png.buffer.length} bytes, ${pngSize.width}x${pngSize.height})`,
-  );
+  for (const { plate, svgBuffer, pngBuffer, pngSize } of built) {
+    const svgPath = path.join(outDir, `${plate.name}.svg`);
+    const pngPath = path.join(outDir, `${plate.name}.png`);
+    writeFileSync(svgPath, svgBuffer);
+    writeFileSync(pngPath, pngBuffer);
+    console.log(`Wrote ${displayPath(svgPath)} (${svgBuffer.length} bytes)`);
+    console.log(
+      `Wrote ${displayPath(pngPath)} (${pngBuffer.length} bytes, ${pngSize.width}x${pngSize.height})`,
+    );
+  }
 }
 
 main();
