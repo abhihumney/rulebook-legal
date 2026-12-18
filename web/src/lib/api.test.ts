@@ -7,6 +7,7 @@ import {
   estimateReview,
   fetchOverview,
   fetchReviews,
+  isNotFoundError,
   reviewDownloadUrl,
   setRuleLockState,
   updatePlaybookRule,
@@ -94,6 +95,17 @@ describe("reviewDownloadUrl", () => {
     expect(reviewDownloadUrl("abc123", "customer_ready")).toBe(
       "/api/reviews/abc123/download/customer_ready",
     );
+  });
+});
+
+describe("isNotFoundError", () => {
+  it("is true only for ApiError instances with status 404", () => {
+    expect(isNotFoundError(new ApiError(404, "Review job not found"))).toBe(true);
+    expect(isNotFoundError(new ApiError(500, "Server error"))).toBe(false);
+    expect(isNotFoundError(new ApiError(400, "Bad request"))).toBe(false);
+    expect(isNotFoundError(new Error("404"))).toBe(false);
+    expect(isNotFoundError("not an error")).toBe(false);
+    expect(isNotFoundError(null)).toBe(false);
   });
 });
 

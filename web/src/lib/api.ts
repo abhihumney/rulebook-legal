@@ -25,6 +25,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isNotFoundError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404;
+}
+
 function revisionHeaders(revision?: string): Record<string, string> {
   return revision ? { "If-Match": `"${revision}"` } : {};
 }
