@@ -170,6 +170,16 @@ def test_pnpm_critical_count_without_advisory_still_blocks() -> None:
     blocking, _warnings, _counts = module.evaluate_pnpm_audit(_pnpm_report({"critical": 2}))
     assert len(blocking) == 1
     assert blocking[0].severity == "CRITICAL"
+    assert blocking[0].package == "web dependencies"
+
+
+def test_pnpm_critical_count_without_advisory_uses_ecosystem_label() -> None:
+    module = _load_security_audit_module()
+    blocking, _warnings, _counts = module.evaluate_pnpm_audit(
+        _pnpm_report({"critical": 1}), ecosystem="charts"
+    )
+    assert len(blocking) == 1
+    assert blocking[0].package == "charts dependencies"
 
 
 def test_main_exit_codes_for_web_reports(tmp_path: Path) -> None:
@@ -193,6 +203,28 @@ def test_main_exit_codes_for_web_reports(tmp_path: Path) -> None:
     assert module.main(["web", str(missing)]) == 2
 
 
+def test_main_exit_codes_for_charts_reports(tmp_path: Path, capsys) -> None:
+    module = _load_security_audit_module()
+    clean = tmp_path / "charts-clean.json"
+    clean.write_text(json.dumps(_pnpm_report({})), encoding="utf-8")
+    assert module.main(["charts", str(clean)]) == 0
+    assert "Charts audit (pnpm)" in capsys.readouterr().out
+
+    critical = tmp_path / "charts-critical.json"
+    critical.write_text(
+        json.dumps(_pnpm_report({"critical": 1}, {"1": _pnpm_advisory("critical")})),
+        encoding="utf-8",
+    )
+    assert module.main(["charts", str(critical)]) == 1
+
+    malformed = tmp_path / "charts-malformed.json"
+    malformed.write_text('{"unexpected": true}', encoding="utf-8")
+    assert module.main(["charts", str(malformed)]) == 2
+
+    missing = tmp_path / "charts-does-not-exist.json"
+    assert module.main(["charts", str(missing)]) == 2
+
+
 def test_main_python_clean_report_needs_no_network(tmp_path: Path) -> None:
     module = _load_security_audit_module()
     report = tmp_path / "pip-audit.json"
@@ -206,10 +238,28 @@ def test_security_scan_workflow_pins_actions_by_sha() -> None:
     )
     assert workflow["permissions"] == {"contents": "read"}
     jobs = workflow["jobs"]
-    assert set(jobs) == {"python-audit", "web-audit"}
+    assert set(jobs) == {"python-audit", "web-audit", "charts-audit"}
     for job in jobs.values():
         for step in job["steps"]:
             uses = step.get("uses")
             if uses:
                 ref = uses.rsplit("@", 1)[-1]
                 assert len(ref) == 40 and all(char in "0123456789abcdef" for char in ref), uses
+
+
+def test_security_scan_workflow_includes_charts_audit() -> None:
+    workflow = yaml.safe_load(
+        (REPO_ROOT / ".github" / "workflows" / "security-scan.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["charts-audit"]
+    assert job["name"] == "Charts dependency audit"
+    steps = job["steps"]
+    audit_steps = [s for s in steps if s.get("run") == "pnpm audit --json > pnpm-audit.json"]
+    assert len(audit_steps) == 1
+    assert audit_steps[0]["working-directory"] == "charts"
+    assert audit_steps[0]["continue-on-error"] is True
+    gate_command = "uv run --frozen python scripts/security_audit.py charts charts/pnpm-audit.json"
+    assert sum(1 for s in steps if s.get("run") == gate_command) == 1
+    setup_node = [s for s in steps if str(s.get("uses", "")).startswith("actions/setup-node@")]
+    assert len(setup_node) == 1
+    assert "cache" not in setup_node[0].get("with", {})

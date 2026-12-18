@@ -23,6 +23,9 @@ version heading with the release date. See `docs/RELEASING.md`.
   new PNG and captions describing the edit-quality dot field and the
   per-agreement ledger. A `Charts` CI job runs `pnpm run check` to catch asset
   drift.
+- Extended the Security scan workflow with a `Charts dependency audit` job
+  that runs `pnpm audit` against `charts/pnpm-lock.yaml` and applies the same
+  fail-on-critical policy through `scripts/security_audit.py`.
 
 ## [0.3.0-beta.1] - 2026-12-16
 
