@@ -49,6 +49,7 @@ charts/node_modules/
 # Next.js Web UI
 web/node_modules/
 web/.next/
+web/.next-demo/
 web/out/
 web/.env*.local
 web/test-results/
