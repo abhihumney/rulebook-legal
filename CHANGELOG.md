@@ -63,9 +63,12 @@ version heading with the release date. See `docs/RELEASING.md`.
 - Added two D3 README plates generated from tracked datasets in
   `charts/data/`: the Fortune 500 SEC benchmark (the three historical MSAs,
   with the numbers table kept under a collapsible table view) and
-  `How it compares` (Rulebook vs paid legal-AI suites). `charts/build.mjs`
-  now builds and checks all six SVG/PNG outputs, and
-  `tests/test_readme_charts.py` guards the datasets, captions and assets.
+  `How it compares` (Rulebook vs paid legal-AI suites). Both plates set their
+  headlines and row headings in Geist 600 with a redline color accent, matching
+  the brand guidelines and website, and embed only the Geist and Geist Mono
+  cuts they use. `charts/build.mjs` now builds and checks all six SVG/PNG
+  outputs, and `tests/test_readme_charts.py` guards the datasets, captions,
+  heading font and assets.
 - The Next.js app now sends `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin`, and
   `Permissions-Policy: camera=(), microphone=(), geolocation=()` on every

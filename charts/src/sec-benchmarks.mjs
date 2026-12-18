@@ -129,6 +129,7 @@ export function renderSecBenchmarks(data) {
     height: HEIGHT,
     title: 'Rulebook Fortune 500 SEC benchmark',
     desc,
+    fonts: [FONT_FAMILIES.sans, FONT_FAMILIES.mono],
   });
 
   drawMasthead(root, {
@@ -145,17 +146,13 @@ export function renderSecBenchmarks(data) {
     .append('text')
     .attr('x', MARGIN)
     .attr('y', 164)
-    .attr('font-family', FONT_FAMILIES.display)
+    .attr('font-family', FONT_FAMILIES.sans)
     .attr('font-size', 64)
     .attr('font-weight', 600)
-    .attr('letter-spacing', -1.2)
+    .attr('letter-spacing', -2)
     .attr('fill', COLORS.ink);
   headline.append('tspan').text('Fortune 500 paper, ');
-  headline
-    .append('tspan')
-    .attr('font-style', 'italic')
-    .attr('fill', COLORS.redline)
-    .text('redlined clean.');
+  headline.append('tspan').attr('fill', COLORS.redline).text('redlined clean.');
 
   addText(
     titleBlock,
@@ -307,7 +304,7 @@ export function renderSecBenchmarks(data) {
       {
         x: 112,
         y: 42,
-        'font-family': FONT_FAMILIES.display,
+        'font-family': FONT_FAMILIES.sans,
         'font-size': 31,
         'font-weight': 600,
         fill: COLORS.ink,

@@ -297,6 +297,47 @@ def test_how_it_compares_svg_shows_all_rows_and_price_contrast() -> None:
     assert "$99 to $1,200 per seat per month" in desc
 
 
+def test_new_chart_headings_use_geist_and_drop_unused_fraunces_cut() -> None:
+    for path, expected_headings in (
+        (
+            SEC_SVG,
+            (
+                "Fortune 500 paper,",
+                "redlined clean.",
+                "Anthem, Inc. / Castlight Health",
+                "Capital One Services / Inspirato",
+                "JPMorgan Chase Bank / CompoSecure",
+            ),
+        ),
+        (
+            COMPARE_SVG,
+            (
+                "Built for one job,",
+                "on your infrastructure.",
+                "Playbook",
+                "Word workflow",
+                "Where documents",
+                "Price",
+            ),
+        ),
+    ):
+        raw = path.read_text(encoding="utf-8")
+        assert "Fraunces" not in raw
+        root = _svg_root(path)
+        geist_semibold: list[str] = []
+        for element in root.iter():
+            if _local_name(element.tag) != "text":
+                continue
+            family = element.attrib.get("font-family")
+            assert family in {"Geist", "Geist Mono"}, (path.name, family)
+            assert element.attrib.get("font-style") != "italic", path.name
+            if family == "Geist" and element.attrib.get("font-weight") == "600":
+                geist_semibold.append("".join(element.itertext()).strip())
+        heading_text = " ".join(" ".join(geist_semibold).split())
+        for needle in expected_headings:
+            assert needle in heading_text, (path.name, needle)
+
+
 def test_readme_embeds_both_charts_with_accurate_captions() -> None:
     readme = README.read_text(encoding="utf-8")
     alt, caption = _image_alt_and_caption(readme, "docs/assets/sec-benchmarks.png")

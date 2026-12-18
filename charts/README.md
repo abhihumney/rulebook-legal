@@ -29,9 +29,12 @@ pnpm run build
 ```
 
 `pnpm run build` writes all three SVG and PNG pairs to `docs/assets/`.
-The plates use a warm-paper editorial layout: masthead, Fraunces headline with
-italic redline accent, hairline rules, one redline accent, and deterministic
-output.
+The plates use a warm-paper editorial layout: masthead, Geist 600 headline with
+a redline color accent (no italic, matching the website and
+`brand/GUIDELINES.md`), hairline rules, one redline accent, and deterministic
+output. The SEC benchmark and How it compares plates embed only the Geist and
+Geist Mono cuts they use; the expanded benchmark plate keeps the original
+Fraunces headline and full font set so its byte-pinned output stays stable.
 
 Smoke test to another directory without touching tracked assets:
 
@@ -50,7 +53,9 @@ All fonts are SIL Open Font License 1.1 and live in `charts/fonts/` with their
 license texts (`OFL-Geist.txt`, `OFL-Fraunces.txt`):
 
 - `geist-latin.woff2`, `geist-mono-latin.woff2`, `fraunces-latin-normal.woff2`,
-  `fraunces-latin-italic.woff2`: variable cuts embedded in the SVG.
+  `fraunces-latin-italic.woff2`: variable cuts embedded in the SVG. The two
+  editorial plates pass `fonts: [Geist, Geist Mono]` to `startPlate` so their
+  SVGs embed only the faces they render; the expanded plate embeds all four.
 - `raster/*.ttf`: static cuts used only by resvg for PNG rasterization, because
   resvg-js 2.6.2 does not parse woff2 or apply variable weight axes. Geist and
   Geist Mono instances were derived from the woff2 files at weights 400, 500 and

@@ -59,18 +59,21 @@ const RASTER_FONT_FILES = [
   'raster/fraunces-600-italic.ttf',
 ];
 
-export function fontFaceCss() {
-  return EMBEDDED_FONTS.map(({ family, style, weight, file }) => {
-    const data = readFileSync(path.join(FONTS_DIR, file)).toString('base64');
-    return [
-      '@font-face {',
-      `  font-family: '${family}';`,
-      `  font-style: ${style};`,
-      `  font-weight: ${weight};`,
-      `  src: url(data:font/woff2;base64,${data}) format('woff2');`,
-      '}',
-    ].join('\n');
-  }).join('\n');
+export function fontFaceCss(families = null) {
+  const wanted = families ? new Set(families) : null;
+  return EMBEDDED_FONTS.filter(({ family }) => !wanted || wanted.has(family))
+    .map(({ family, style, weight, file }) => {
+      const data = readFileSync(path.join(FONTS_DIR, file)).toString('base64');
+      return [
+        '@font-face {',
+        `  font-family: '${family}';`,
+        `  font-style: ${style};`,
+        `  font-weight: ${weight};`,
+        `  src: url(data:font/woff2;base64,${data}) format('woff2');`,
+        '}',
+      ].join('\n');
+    })
+    .join('\n');
 }
 
 export function rasterFontFiles() {

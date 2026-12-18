@@ -54,7 +54,7 @@ export function wrapText(text, maxWidth, fontSize, family = FONT_FAMILIES.sans) 
   return lines;
 }
 
-export function startPlate({ width, height, title, desc }) {
+export function startPlate({ width, height, title, desc, fonts }) {
   const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
   const { document } = dom.window;
   const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -71,7 +71,7 @@ export function startPlate({ width, height, title, desc }) {
 
   root.append('title').attr('id', 'chart-title').text(title);
   root.append('desc').attr('id', 'chart-desc').text(desc);
-  root.append('style').text(`${fontFaceCss()}\n`);
+  root.append('style').text(`${fontFaceCss(fonts)}\n`);
 
   root
     .append('rect')
