@@ -1,0 +1,44 @@
+name: Site CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "site-edge/**"
+      - ".github/workflows/site-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  site-ci:
+    name: Site CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.24.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: |
+            website/pnpm-lock.yaml
+            site-edge/pnpm-lock.yaml
+      - name: Install website dependencies
+        run: pnpm --dir website install --frozen-lockfile
+      - name: Build website
+        run: pnpm --dir website build
+      - name: Sync build into site-edge
+        run: node site-edge/scripts/sync-dist.mjs
+      - name: Install site-edge dependencies
+        run: pnpm --dir site-edge install --frozen-lockfile
+      - name: Check headers sync
+        run: pnpm --dir site-edge test
+      - name: Typecheck Worker
+        run: pnpm --dir site-edge exec tsc --noEmit
+      - name: Worker dry-run
+        run: pnpm --dir site-edge exec wrangler deploy --dry-run

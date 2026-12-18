@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "getrulebook-site",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-16",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "getrulebook-waitlist",
+      "database_id": "a54a8c2e-ef71-44c4-bb17-1f65f3a08785"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "WAITLIST_LIMIT",
+      "namespace_id": "4201",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ]
+}

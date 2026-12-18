@@ -1,0 +1,91 @@
+name: Site deploy
+
+# Production deploy path for getrulebook.com (Worker getrulebook-site).
+# Deploy jobs run only after the protected production environment is
+# configured and either the workflow is dispatched by a maintainer or the
+# SITE_DEPLOY_ENABLED repository variable is set to true. See
+# site-edge/README.md for the one-time setup and rollback notes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "site-edge/**"
+      - ".github/workflows/site-deploy.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy getrulebook.com
+    if: github.event_name == 'workflow_dispatch' || vars.SITE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.24.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: |
+            website/pnpm-lock.yaml
+            site-edge/pnpm-lock.yaml
+      - name: Install website dependencies
+        run: pnpm --dir website install --frozen-lockfile
+      - name: Build website
+        run: pnpm --dir website build
+      - name: Sync build into site-edge
+        run: node site-edge/scripts/sync-dist.mjs
+      - name: Install site-edge dependencies
+        run: pnpm --dir site-edge install --frozen-lockfile
+      - name: Check headers sync
+        run: pnpm --dir site-edge test
+      - name: Typecheck Worker
+        run: pnpm --dir site-edge exec tsc --noEmit
+      - name: Worker dry-run
+        run: pnpm --dir site-edge exec wrangler deploy --dry-run
+      - name: Check deploy credentials
+        id: deploy-config
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not configured in the production environment; skipping deploy. See site-edge/README.md."
+          fi
+      - name: Deploy Worker getrulebook-site
+        if: steps.deploy-config.outputs.ready == 'true'
+        working-directory: site-edge
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_MESSAGE: site ${{ github.sha }}
+        run: pnpm exec wrangler deploy --message "$DEPLOY_MESSAGE"
+      - name: Write deploy metadata
+        if: steps.deploy-config.outputs.ready == 'true'
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_MESSAGE: site ${{ github.sha }}
+        run: |
+          node -e "const fs = require('node:fs'); const info = { commit: process.env.DEPLOY_SHA, version: process.env.DEPLOY_MESSAGE, timestamp: new Date().toISOString() }; fs.writeFileSync('deploy-info.json', JSON.stringify(info, null, 2) + '\n');"
+      - name: Upload deploy metadata
+        if: steps.deploy-config.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deploy-info
+          path: deploy-info.json
+          if-no-files-found: error
