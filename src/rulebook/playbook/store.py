@@ -523,6 +523,12 @@ class RulebookDB:
         ).fetchall()
         return [ReviewManifest.model_validate_json(r["manifest_json"]) for r in rows]
 
+    def delete_manifest(self, run_id: str) -> bool:
+        cur = self.conn.cursor()
+        cur.execute("DELETE FROM review_runs WHERE run_id = ?", (run_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
     def record_feedback(self, items: list[FeedbackItem], *, run_id: str = "") -> list[FeedbackItem]:
         cur = self.conn.cursor()
         inserted: list[FeedbackItem] = []
@@ -880,6 +886,12 @@ class RulebookDB:
             (key,),
         ).fetchone()
         return str(r["value"]) if r else default
+
+    def delete_sync_meta(self, key: str) -> bool:
+        cur = self.conn.cursor()
+        cur.execute("DELETE FROM drive_sync_meta WHERE key = ?", (key,))
+        self.conn.commit()
+        return cur.rowcount > 0
 
     def save_company_profile(self, profile: CompanyProfile) -> None:
         cur = self.conn.cursor()

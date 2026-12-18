@@ -15,6 +15,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
+### Added
+
+- `DELETE /api/reviews/{run_id}` and a dashboard Delete review button with a
+  confirmation dialog remove a review's uploaded contract, generated files,
+  manifest, ready-doc copies, and feedback upload folder inside the uploads
+  root, while learned Playbook updates stay.
+
 ### Changed
 
 - Replaced the expanded 20-agreement benchmark chart with a deterministic
@@ -26,6 +33,16 @@ version heading with the release date. See `docs/RELEASING.md`.
 - Extended the Security scan workflow with a `Charts dependency audit` job
   that runs `pnpm audit` against `charts/pnpm-lock.yaml` and applies the same
   fail-on-critical policy through `scripts/security_audit.py`.
+
+### Fixed
+
+- Malformed `.docx` uploads to `/api/reviews/estimate` and `/api/reviews/upload`
+  and unreadable `.docx` or `.pdf` template uploads now return plain-English
+  HTTP 400 errors instead of HTTP 500, and failed template uploads (parse
+  failure or a stale `expected_revision` HTTP 409) remove the stored file.
+- Failed review starts, failed sync reviews, and failed async review jobs now
+  clean up their staged `runs/web_uploads/run_*` folder unless a saved manifest
+  still references it, so failures no longer leave orphaned contract files.
 
 ## [0.3.0-beta.1] - 2026-12-16
 

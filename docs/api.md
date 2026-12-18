@@ -60,6 +60,7 @@ do.
 | :--- | :--- |
 | `GET /api/reviews` | List past reviews from the database |
 | `GET /api/reviews/{run_id}` | One review's manifest and summary, including `invariant_violation_count`, `invariant_violations`, and `dropped_edits` (with clause, violation, proposed target/replacement wording, and rationale) |
+| `DELETE /api/reviews/{run_id}` | Delete a review: removes the manifest row, `ready_docx` sync meta, the uploaded contract, generated `.docx`/manifest files, ready-doc copies, and its feedback upload folder inside the uploads root; learned `feedback_items` and Playbook PRs stay |
 | `POST /api/reviews/estimate` | `$0` pre-flight cost and time estimate for an upload |
 | `POST /api/reviews/upload` | Upload a `.docx` for a review job |
 | `POST /api/reviews/start` | Start an async review job (HTTP 202) |
@@ -113,6 +114,13 @@ do.
 - Review jobs are tracked in memory by the API process (single
   instance). A restart loses job polling state, but finished reviews
   persist in SQLite and stay listable.
+- `DELETE /api/reviews/{run_id}` removes the uploaded agreement, generated
+  `.docx` and manifest files, the manifest JSON and ready-doc copies, and the
+  `feedback_<run_id>` upload folder for that review (only when the resolved
+  folder path is inside the uploads root and is not the root itself), plus the
+  manifest row and `ready_docx:<run_id>` sync meta key. Learned
+  `feedback_items` and Playbook PRs derived from the review are kept because
+  they feed the Living Playbook.
 - Playbook mutations are serialized by an in-process lock plus a
   cross-process lock file so a dashboard edit, a PR approval, and a
   Drive cycle cannot interleave writes to `playbook.yaml`. Rule edits
