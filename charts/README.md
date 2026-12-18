@@ -22,8 +22,15 @@ pnpm run build
 ```
 
 `pnpm run build` writes `docs/assets/expanded-benchmarks.svg` and
-`docs/assets/expanded-benchmarks.png` in the repo root (PNG at 2400px wide,
-1.5x the 1600px logical canvas).
+`docs/assets/expanded-benchmarks.png` in the repo root. The plate uses a
+1600x1200 logical canvas; the PNG is rasterized at 2400px wide (1.5x, 2400x1800).
+
+The plate is a warm-paper editorial layout: masthead, Fraunces headline with
+italic redline accent, five-stat rule, left edit-quality dot field (1,519 marks
+in a 52x30 grid, deterministic `mulberry32(20261212)` shuffle, single Harmful
+mark parked at a visible position), and a right 20-row agreement ledger sorted
+by edits per 10,000 words with D3 stacked share bars, verdict markers and a
+NSB/Boot Barn dagger footnote.
 
 Smoke test to another directory without touching tracked assets:
 

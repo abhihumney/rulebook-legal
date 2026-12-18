@@ -34,7 +34,7 @@ export const FONT_FAMILIES = Object.freeze({
 
 export const CANVAS = Object.freeze({
   width: 1600,
-  height: 1120,
+  height: 1200,
   margin: 72,
   pngWidth: 2400,
 });
