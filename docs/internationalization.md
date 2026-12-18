@@ -14,7 +14,7 @@ extraction refactor is implemented by this assessment.
 | Copy is American English in practice | UI strings, docs, and error details are written in English (for example US dollar deal values and US date idioms in `web/src/lib/format.ts`) |
 | No i18n dependency | `web/package.json` depends only on `next`, `react`, and `react-dom` at runtime; no `next-intl`, `i18next`, `react-i18next`, or `next-i18next` entry exists |
 | No message catalogs or locale routing | There is no `web/messages/` directory, no locale segment in `web/src/app/`, and no locale detection or negotiation code in `web/src` |
-| Fonts cover Latin scripts only | `web/src/app/layout.tsx` loads Inter and Newsreader with `subsets: ["latin"]`, so a non-Latin script would need font work as part of any localization project |
+| Fonts cover Latin scripts only | `web/src/app/layout.tsx` loads tracked local Latin-subset WOFF2 files for Inter and Newsreader from `web/src/app/fonts/` with `next/font/local` (no remote font fetch at build time; provenance and SIL OFL 1.1 licenses are recorded beside the assets), so a non-Latin script would need new font assets as part of any localization project |
 | Dates and numbers mostly follow the browser, not a chosen locale | A few call sites use `toLocaleString()`, `toLocaleDateString(undefined, ...)` (`formatShortDate` in `web/src/lib/format.ts`), or `localeCompare(...)`. These inherit the viewing browser's default locale; they do not localize UI copy and no locale is selected by Rulebook code |
 
 Treat every other language as not supported for the UI until a future
@@ -97,7 +97,9 @@ later, applied in slices:
    hardcoded `en` in `web/src/app/layout.tsx`.
 3. Replace browser-default date, number, and sorting formatting with
    `Intl` calls that use the chosen locale explicitly.
-4. Extend font subsets beyond `latin` if the target language needs it.
+4. Replace or extend the tracked Latin-subset font assets in
+   `web/src/app/fonts/` if the target language needs glyphs beyond Latin,
+   updating the license and provenance record in that directory.
 5. Extract page and taskpane copy surface by surface (dashboard first,
    then onboarding, playbook, updates, Word taskpane), re-running the
    inventory probe after each slice so the counts above shrink

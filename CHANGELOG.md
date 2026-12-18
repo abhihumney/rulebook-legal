@@ -68,6 +68,15 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- The Next.js web and Docker builds no longer fetch Google Fonts at build
+  time: `web/src/app/layout.tsx` now loads tracked Latin-subset Inter (weights
+  100 to 900) and Newsreader (weights 400, 500, and 600) WOFF2 assets from
+  `web/src/app/fonts/` with `next/font/local`, preserving the existing
+  `--font-sans` and `--font-serif` CSS variables and `display: "swap"`, and
+  removing the known `next/font/google` loader flake in Docker builds. SIL
+  OFL 1.1 license texts and provenance are tracked beside the assets, and a
+  guard test keeps `web/` free of `next/font/google` and remote font
+  references.
 - `docs/PRIVACY_AND_SECURITY.md` now documents per-review deletion through
   `DELETE /api/reviews/{run_id}` and the dashboard Delete review button
   instead of the stale manual-purge wording, and keeps the full local-data
