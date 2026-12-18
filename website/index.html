@@ -145,7 +145,7 @@
           </h1>
           <p class="hero-sub hero-reveal">A native Word add-in and a Living Playbook that remembers every deal. Self-hosted, Apache-2.0, your model.</p>
           <div class="hero-cta hero-reveal">
-            <a class="btn btn-red" href="#start">Start in one command <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-red" href="#start">Start in four commands <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <a class="btn btn-ghost" href="#demo" data-play-demo>Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
           </div>
         </div>
@@ -160,7 +160,7 @@
               </span>
             </div>
             <div class="screen-view">
-              <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1920" height="1080" aria-label="Rulebook 1 minute 45 second walkthrough at 1.2x speed, with sound and captions: cold-start onboarding, deal review and seven safety gates, native Microsoft Word track changes, and the Living Playbook">
+              <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1920" height="1080" aria-label="Rulebook 1 minute 45 second walkthrough at 1.2x speed, with sound and captions: cold-start onboarding, deal review and safety gates, native Microsoft Word track changes, and the Living Playbook. The v0.3.0-beta.1 demo overlay shows &quot;7 Blocking Invariants&quot;; current code has eight invariant check kinds, five of which can block an edit in block mode (default warn mode flags them on the manifest), and the benchmark uses four published gates.">
                 <source src="./media/demo.mp4" type="video/mp4">
                 Your browser cannot play this video inline. <a href="./media/demo.mp4">Download the MP4</a>.
               </video>
@@ -181,7 +181,7 @@
       <div class="container hero-foot">
         <div class="hero-specs">
           <span>Apache-2.0</span>
-          <span>$0.18 / agreement</span>
+          <span>$0.18 model cost / agreement</span>
           <span>Runs on 127.0.0.1</span>
         </div>
         <a class="scroll-cue" href="#method"><span>Scroll</span><i aria-hidden="true"></i></a>
@@ -239,7 +239,7 @@
             <article class="method-step" data-step="1">
               <span class="step-no mono">02</span>
               <h3>Redline</h3>
-              <p>Every clause is checked against the playbook and four deterministic invariant gates. Surgical Word track changes land exactly where they should.</p>
+              <p>Every clause is checked against the playbook and eight invariant checks in code (five can block an edit in block mode). Surgical Word track changes land exactly where they should.</p>
               <ul class="chips">
                 <li>Two-bucket queue</li>
                 <li>Table Cards for schedules</li>
@@ -409,7 +409,7 @@
             <article class="feature-card" data-reveal>
               <svg class="f-icon" aria-hidden="true"><use href="#i-edit"/></svg>
               <h3>Native track changes</h3>
-              <p>Real <code>&lt;w:ins&gt;</code> and <code>&lt;w:del&gt;</code> in the <code>.docx</code>. Paragraph-scoped, punctuation-clean, with zero corruptions across every benchmark run.</p>
+              <p>Real <code>&lt;w:ins&gt;</code> and <code>&lt;w:del&gt;</code> in the <code>.docx</code>. Paragraph-scoped, punctuation-clean, with zero corruptions in the 3-agreement SEC run and 19 of 20 documents clean in the 20-MSA run.</p>
             </article>
             <article class="feature-card" data-reveal style="--delay:90ms">
               <svg class="f-icon" aria-hidden="true"><use href="#i-split"/></svg>
@@ -434,7 +434,7 @@
             <p class="kicker" data-reveal>03 &middot; Public proof</p>
             <h2 class="display" data-split>Twenty public MSAs.<br><em>Nothing hidden.</em></h2>
           </div>
-          <p class="lede" data-reveal style="--delay:120ms">Every edit, batch and cost from the 2026-12-12 run is in the repo. Grades are simulated checks against the playbook, not lawyer verdicts.</p>
+          <p class="lede" data-reveal style="--delay:120ms">Per-agreement edit counts, grade counts, batches and cost from the 2026-12-12 run are in the repo. Grades are simulated checks against the playbook, not lawyer verdicts.</p>
         </header>
 
         <div class="proof-panel" data-reveal>
@@ -461,8 +461,8 @@
           </div>
           <div class="stat" data-reveal style="--delay:160ms">
             <span class="stat-num"><b data-count="14">14</b><i>/ 20</i></span>
-            <span class="stat-label">passed all four invariant gates</span>
-            <span class="stat-sub">checked before every save</span>
+            <span class="stat-label">passed all four benchmark gates</span>
+            <span class="stat-sub">run of 2026-12-12</span>
           </div>
           <div class="stat" data-reveal style="--delay:240ms">
             <span class="stat-num"><b data-count="2787">2,787</b></span>
@@ -471,7 +471,7 @@
           </div>
         </div>
 
-        <p class="footnote" data-reveal>Run of 2026-12-12 on Meta muse-ember-1.1 with the pinned cold-start playbook. One inserted paragraph break in the largest agreement; the other nineteen files opened with intact track changes. Earlier three-agreement SEC run: $0.101 to $0.147 per agreement, zero corruptions. <a href="https://github.com/abhihumney/rulebook-legal/blob/main/docs/EVALUATION_RESULTS.md" target="_blank" rel="noopener">Read the full results <svg class="ico ico-sm"><use href="#i-ext"/></svg></a></p>
+        <p class="footnote" data-reveal>Run of 2026-12-12 on Meta muse-ember-1.1 with the pinned cold-start playbook. 14 of 20 agreements passed all four benchmark gates. Six did not: Sabre/DXC (one inserted paragraph break), NSB/Boot Barn (one skipped batch), and GlobalLogic, CrowdEngine, EveMeta and CoreWeave (cross-section contradiction detector flags; the full results note which were false alarms or a pre-existing source inconsistency). Simulated grading marked 1 Harmful edit (NACR). Full per-agreement counts and defect notes: <a href="https://github.com/abhihumney/rulebook-legal/blob/main/docs/EVALUATION_RESULTS.md" target="_blank" rel="noopener">Read the full results <svg class="ico ico-sm"><use href="#i-ext"/></svg></a></p>
       </div>
     </section>
 
@@ -515,7 +515,7 @@
                 <span class="node-sub" data-llm-sub>Zero-data-retention routing requested</span>
               </div>
             </div>
-            <p class="flow-note" data-flow-note>Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. Confirm the model and provider terms in your own OpenRouter account.</p>
+            <p class="flow-note" data-flow-note>Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. ZDR is requested from OpenRouter, not guaranteed by Rulebook. Confirm the model and provider terms in your own OpenRouter account.</p>
             <div class="provider-chips" role="tablist" aria-label="Choose a model provider">
               <button type="button" role="tab" aria-selected="true" data-provider="openrouter">OpenRouter ZDR</button>
               <button type="button" role="tab" aria-selected="false" data-provider="anthropic" tabindex="-1">Anthropic</button>
@@ -529,21 +529,34 @@
           <ul class="principles">
             <li data-reveal>
               <span class="pr-no mono">01</span>
-              <div><h3>Local first</h3><p>Uploads, SQLite and <code>playbook.yaml</code> sit on disk or in your Docker volume. Delete them whenever you like.</p></div>
+              <div><h3>Local first</h3><p>Uploads, SQLite and <code>playbook.yaml</code> sit on disk or in your Docker volume. Delete a review in-app. A full purge is manual: stop the stack and remove the database, upload folders and sidecar files (<a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/#known-gaps" target="_blank" rel="noopener">see deletion notes</a>).</p></div>
             </li>
             <li data-reveal style="--delay:80ms">
               <span class="pr-no mono">02</span>
-              <div><h3>Bring your own model</h3><p>OpenRouter with zero-data-retention routing by default, or your own Anthropic, OpenAI, Gemini or Meta key. Ollama for fully local runs.</p></div>
+              <div><h3>Bring your own model</h3><p>OpenRouter with zero-data-retention routing requested by default, or your own Anthropic, OpenAI, Gemini or Meta key. Ollama pointed at a local or private-network instance for fully local runs.</p></div>
             </li>
             <li data-reveal style="--delay:160ms">
               <span class="pr-no mono">03</span>
-              <div><h3>Deterministic gates</h3><p>Inverted caps, assignment contradictions, suspension mismatches and protected-exception capping are checked in code before any redline ships.</p></div>
+              <div><h3>Deterministic gates</h3><p>Eight invariant check kinds run in code; five can block an edit in block mode, while warn mode (default) flags them on the manifest. <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">See the threat model</a>.</p></div>
             </li>
             <li data-reveal style="--delay:240ms">
               <span class="pr-no mono">04</span>
               <div><h3>Open source, Apache-2.0</h3><p>Read every line, audit the prompts or fork it. Pre-1.0, keep it on localhost or behind your VPN or SSO proxy.</p></div>
             </li>
           </ul>
+
+          <details class="known-limits" data-reveal>
+            <summary>Known limits</summary>
+            <ul>
+              <li>No built-in per-user accounts; an optional shared <code>RULEBOOK_API_KEY</code> is off by default.</li>
+              <li>Local files are not encrypted at rest.</li>
+              <li>Full local-data purge is manual. Deleting a review in-app removes that review's files and manifest, while learned Playbook updates stay.</li>
+              <li>Optional Google Drive sync sends files to Google Drive when enabled.</li>
+              <li>The Word add-in installs by sideload, not from AppSource.</li>
+              <li>Benchmark grades are single-agent simulated checks, not lawyer verdicts.</li>
+            </ul>
+            <p>Details: <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">privacy and security threat model</a> and <a href="https://abhihumney.github.io/rulebook-legal/faq/" target="_blank" rel="noopener">FAQ</a>.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -556,8 +569,8 @@
       <div class="container">
         <header class="section-head center">
           <p class="kicker" data-reveal>05 &middot; Get started</p>
-          <h2 class="display" data-split>One command.<br><em>Then it is yours.</em></h2>
-          <p class="lede" data-reveal style="--delay:120ms">Docker, or Python 3.12+ with Node 22+. Bring a model key or point at Ollama. About five minutes.</p>
+          <h2 class="display" data-split>Four commands.<br><em>Then it is yours.</em></h2>
+          <p class="lede" data-reveal style="--delay:120ms">Docker path: clone, configure, add a model key, run Compose. Local dev uses Python 3.12+ and Node 22+. About five minutes for a developer; plan an IT review before client use.</p>
         </header>
 
         <div class="start-grid">
@@ -578,7 +591,7 @@
             <ol class="start-steps">
               <li><span class="mono">01</span><div><strong>Clone and configure</strong><p>Copy <code>.env.example</code> and add a key, or point at Ollama.</p></div></li>
               <li><span class="mono">02</span><div><strong>Open localhost:3000</strong><p>Onboarding seeds a 20-clause SaaS playbook in minutes.</p></div></li>
-              <li><span class="mono">03</span><div><strong>Sideload the Word add-in</strong><p>Review a sample MSA and watch the learning loop close.</p></div></li>
+              <li><span class="mono">03</span><div><strong>Sideload the Word add-in</strong><p>Review a sample MSA and watch the learning loop close. <a href="https://abhihumney.github.io/rulebook-legal/word-addin/" target="_blank" rel="noopener">Sideload guide</a> &middot; <a href="https://github.com/abhihumney/rulebook-legal/blob/main/word-addin/manifest.xml" target="_blank" rel="noopener">manifest.xml</a></p></div></li>
             </ol>
             <div class="start-links">
               <a class="btn btn-ink" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">Clone on GitHub <svg class="ico"><use href="#i-arrow"/></svg></a>
