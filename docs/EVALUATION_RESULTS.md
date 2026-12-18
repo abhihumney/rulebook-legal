@@ -31,9 +31,9 @@ method, capture rule, and claim limits: [EVALUATION.md](EVALUATION.md).
 | Document verdicts (simulated GC) | Send after fixes: 15. Rework: 4 (Sabre/DXC, GlobalLogic, ING/Cognizant, Washington Gas/Accenture, all on over-editing posture). Send after verification: 1 (QAD/RxSight). Send as-is: 0 |
 | Edit grades (simulated GC) | Good 1,052 (69.3%), Okay 349 (23.0%), Bad 117 (7.7%), Harmful 1 (0.1%) |
 
-![Expanded 20-agreement benchmark chart](assets/expanded-benchmarks-v4.png)
+![Expanded 20-agreement benchmark: left edit-quality dot field with one mark per edit by simulated grade; right per-agreement ledger sorted by edits per 10,000 words showing grade mix, edits, density, list cost and verdict; simulated single-agent grading, not lawyer verdicts](assets/expanded-benchmarks.png)
 
-*Left: simulated grade shares across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1). Right: edits per 10,000 words per agreement, coloured by simulated verdict.*
+*Left: edit-quality dot field with one mark per edit across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1) and document verdict counts. Right: per-agreement ledger sorted by edits per 10,000 words, showing each agreement's grade mix, edits, density, list cost and simulated verdict (NSB/Boot Barn marked † for one skipped batch). Costs are at Meta list pricing; simulated single-agent grading, not lawyer verdicts.*
 
 ## Per-document results
 

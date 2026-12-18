@@ -99,6 +99,7 @@ mock LLM client, so it spends no API credits.
 | Web browser smoke and accessibility | `cd web && pnpm run test:e2e` (needs a prior `pnpm build` and `pnpm exec playwright install chromium`) | On `web/` changes that touch rendering or API calls; Playwright Chromium specs with the API mocked at the network layer, so they stay $0 and LLM-free; the WC-38 axe spec audits the five routes under WCAG 2.1 AA tags (see `docs/accessibility.md`) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
+| Chart assets | `cd charts && pnpm install && pnpm run build` (CI runs `cd charts && pnpm run check`) | On any `charts/` or chart data change; regenerates `docs/assets/expanded-benchmarks.svg` and `docs/assets/expanded-benchmarks.png`; see [`charts/README.md`](charts/README.md) and the Charts CI job |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
 | Docs site build | `uv run --extra docs mkdocs build --strict` | On any `docs/` or `mkdocs.yml` change; CI builds the site on every relevant PR and deploys GitHub Pages from `main` only (WC-32) |
 
