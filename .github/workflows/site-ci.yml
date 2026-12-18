@@ -32,6 +32,8 @@ jobs:
         run: pnpm --dir website install --frozen-lockfile
       - name: Build website
         run: pnpm --dir website build
+      - name: Check built website assertions
+        run: node website/scripts/check.mjs
       - name: Sync build into site-edge
         run: node site-edge/scripts/sync-dist.mjs
       - name: Install site-edge dependencies

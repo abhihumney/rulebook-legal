@@ -533,13 +533,13 @@
               </div>
             </div>
             <p class="flow-note" data-flow-note>Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. ZDR is requested from OpenRouter, not guaranteed by Rulebook. Confirm the model and provider terms in your own OpenRouter account.</p>
-            <div class="provider-chips" role="tablist" aria-label="Choose a model provider">
-              <button type="button" role="tab" aria-selected="true" data-provider="openrouter">OpenRouter ZDR</button>
-              <button type="button" role="tab" aria-selected="false" data-provider="anthropic" tabindex="-1">Anthropic</button>
-              <button type="button" role="tab" aria-selected="false" data-provider="openai" tabindex="-1">OpenAI</button>
-              <button type="button" role="tab" aria-selected="false" data-provider="gemini" tabindex="-1">Gemini</button>
-              <button type="button" role="tab" aria-selected="false" data-provider="meta" tabindex="-1">Meta</button>
-              <button type="button" role="tab" aria-selected="false" data-provider="ollama" tabindex="-1" class="chip-local">Ollama &middot; local</button>
+            <div class="provider-chips" role="group" aria-label="Choose a model provider">
+              <button type="button" aria-pressed="true" data-provider="openrouter">OpenRouter ZDR</button>
+              <button type="button" aria-pressed="false" data-provider="anthropic">Anthropic</button>
+              <button type="button" aria-pressed="false" data-provider="openai">OpenAI</button>
+              <button type="button" aria-pressed="false" data-provider="gemini">Gemini</button>
+              <button type="button" aria-pressed="false" data-provider="meta">Meta</button>
+              <button type="button" aria-pressed="false" data-provider="ollama" class="chip-local">Ollama &middot; local</button>
             </div>
           </div>
 
@@ -594,14 +594,16 @@
           <div class="terminal" data-reveal>
             <div class="terminal-bar">
               <div class="terminal-tabs" role="tablist" aria-label="Install method">
-                <button type="button" role="tab" aria-selected="true" data-term-tab="docker">Docker</button>
-                <button type="button" role="tab" aria-selected="false" data-term-tab="local" tabindex="-1">Local dev</button>
-                <button type="button" role="tab" aria-selected="false" data-term-tab="cli" tabindex="-1">CLI</button>
+                <button type="button" role="tab" id="ttab-docker" aria-selected="true" aria-controls="terminal-panel" data-term-tab="docker">Docker</button>
+                <button type="button" role="tab" id="ttab-local" aria-selected="false" aria-controls="terminal-panel" data-term-tab="local" tabindex="-1">Local dev</button>
+                <button type="button" role="tab" id="ttab-cli" aria-selected="false" aria-controls="terminal-panel" data-term-tab="cli" tabindex="-1">CLI</button>
               </div>
               <button type="button" class="copy-btn" data-copy aria-label="Copy commands to clipboard"><svg class="ico ico-sm"><use href="#i-copy"/></svg><span data-copy-label>Copy</span></button>
             </div>
-            <pre class="terminal-body" data-term-body tabindex="0" aria-live="polite"><code></code></pre>
-            <div class="terminal-foot mono"><span data-term-note>Ports bind to 127.0.0.1 &middot; dashboard :3000 &middot; API :8000</span><span>Self-hosted</span></div>
+            <div class="terminal-panel" id="terminal-panel" role="tabpanel" aria-labelledby="ttab-docker">
+              <pre class="terminal-body" data-term-body tabindex="0" aria-live="polite"><code></code></pre>
+              <div class="terminal-foot mono"><span data-term-note>Ports bind to 127.0.0.1 &middot; dashboard :3000 &middot; API :8000</span><span>Self-hosted</span></div>
+            </div>
           </div>
 
           <aside class="start-side" data-reveal style="--delay:120ms">
