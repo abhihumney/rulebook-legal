@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import AppShell from "@/components/AppShell";
 import DroppedEditsWarning from "@/components/DroppedEditsWarning";
 import {
+  deleteReview,
   estimateReview,
   fetchOverview,
   fetchReviewDetail,
@@ -63,6 +64,7 @@ export default function ContractsWorkspacePage() {
   const [activeJob, setActiveJob] = useState<ReviewJobStatus | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [deletingReview, setDeletingReview] = useState(false);
 
   // Teach Rulebook (Lawyer_v2.docx)
   const [feedbackFile, setFeedbackFile] = useState<File | null>(null);
@@ -76,11 +78,13 @@ export default function ContractsWorkspacePage() {
   } | null>(null);
 
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const fileInputId = useId();
   const dealSearchId = useId();
   const customValueId = useId();
   const feedbackInputId = useId();
   const confirmTitleId = useId();
+  const deleteTitleId = useId();
 
   const filenameDetectedValue = useMemo(
     () => (selectedFile ? detectFilenameDealValue(selectedFile.name) : null),
@@ -199,6 +203,39 @@ export default function ContractsWorkspacePage() {
     if (confirmDialogRef.current) {
       confirmDialogRef.current.returnValue = "";
       confirmDialogRef.current.close();
+    }
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleteDialogRef.current) {
+      deleteDialogRef.current.returnValue = "";
+      deleteDialogRef.current.close();
+    }
+  };
+
+  const handleDeleteReview = async () => {
+    if (!selectedDetail) return;
+    const runId = selectedDetail.run_id;
+    const dealTitle = cleanDealTitle(selectedDetail.source_name);
+    setDeletingReview(true);
+    setErrorMsg("");
+    try {
+      await deleteReview(runId);
+      closeDeleteDialog();
+      const remaining = reviews.filter((r) => r.run_id !== runId);
+      setReviews(remaining);
+      setSelectedDetail(null);
+      setStatusMsg(`Deleted review for ${dealTitle}.`);
+      if (remaining.length > 0) {
+        await loadData(remaining[0].run_id);
+      } else {
+        await loadData(undefined, true);
+      }
+    } catch (err) {
+      closeDeleteDialog();
+      setErrorMsg(err instanceof Error ? err.message : "Could not delete this review.");
+    } finally {
+      setDeletingReview(false);
     }
   };
 
@@ -721,6 +758,13 @@ export default function ContractsWorkspacePage() {
                         Clean for Counterparty (.docx)
                       </a>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() => deleteDialogRef.current?.showModal()}
+                    >
+                      Delete review
+                    </button>
                   </div>
                 </div>
 
@@ -1019,6 +1063,42 @@ export default function ContractsWorkspacePage() {
           )}
         </div>
       </div>
+
+      {/* Delete Review Confirmation Dialog */}
+      <dialog ref={deleteDialogRef} aria-labelledby={deleteTitleId}>
+        <h1 id={deleteTitleId}>Delete this review?</h1>
+        <p>
+          Delete the review for{" "}
+          <strong>
+            {selectedDetail ? cleanDealTitle(selectedDetail.source_name) : "this uploaded contract"}
+          </strong>
+          ?
+        </p>
+        <p className="muted">
+          This removes the uploaded contract, the generated Word files and manifest, and this
+          review&apos;s feedback upload folder. Learned Playbook updates from this review stay in
+          your Living Playbook and Suggested Updates.
+        </p>
+        <div className="btn-row" style={{ justifyContent: "flex-end" }}>
+          <button
+            type="button"
+            className="btn"
+            autoFocus
+            disabled={deletingReview}
+            onClick={closeDeleteDialog}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={deletingReview}
+            onClick={() => void handleDeleteReview()}
+          >
+            {deletingReview ? "Deleting…" : "Delete review"}
+          </button>
+        </div>
+      </dialog>
 
       {/* Pre-Flight Spend Confirmation Dialog */}
       <dialog ref={confirmDialogRef} aria-labelledby={confirmTitleId}>

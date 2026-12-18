@@ -7,6 +7,7 @@ import shutil
 import tempfile
 import threading
 import uuid
+import zipfile
 from contextlib import suppress
 from pathlib import Path
 from typing import Any, Literal
@@ -20,6 +21,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import FileResponse
+from lxml import etree
 from starlette.concurrency import run_in_threadpool
 
 from rulebook.api.context import ApiContext
@@ -32,6 +34,7 @@ from rulebook.api.helpers import (
     _parse_optional_float,
     _parse_optional_int,
     _read_upload_capped,
+    _remove_contained_dir,
     _resolve_ready_path,
     _safe_filename,
     _serialize_review_detail,
@@ -68,6 +71,51 @@ from rulebook.review.redline_agent import (
 # WC-35 rate-limit guard key off it (see test_rate_limiting.py).
 logger = logging.getLogger("rulebook.api.server")
 
+_DOCX_PARSE_ERROR_DETAIL = (
+    "This file could not be opened as a valid .docx. Re-save it from Microsoft Word and try again."
+)
+
+
+def _is_docx_parse_error(exc: Exception) -> bool:
+    """True for parser, zip, or XML failures from reading an uploaded .docx."""
+    return isinstance(exc, (zipfile.BadZipFile, ValueError, etree.XMLSyntaxError))
+
+
+def _cleanup_failed_run_folder(ctx: ApiContext, folder: Path) -> bool:
+    """Remove a failed review's staged folder when no saved manifest references it.
+
+    Resolves the folder under ``ctx.uploads_root`` and refuses anything outside
+    the root (or the root itself). A ``ReviewManifest`` row that points at a
+    file inside the folder means the review already saved its DB row and
+    generated outputs, so the folder is kept and stays downloadable.
+    """
+    root = ctx.uploads_root.resolve()
+    try:
+        resolved = folder.resolve()
+    except OSError:
+        return False
+    if resolved == root or not resolved.is_relative_to(root):
+        logger.warning(
+            "refused to clean a failed run folder outside the uploads root",
+            extra={"event": "run_folder_cleanup_refused_outside_root"},
+        )
+        return False
+    if not resolved.exists():
+        return False
+    with ctx.open_db() as db:
+        for manifest in db.list_manifests():
+            for raw in (manifest.source_docx, manifest.output_docx):
+                if not raw:
+                    continue
+                try:
+                    referenced = Path(raw).resolve()
+                except OSError:
+                    continue
+                if referenced.is_relative_to(resolved):
+                    return False
+    shutil.rmtree(resolved, ignore_errors=True)
+    return not resolved.exists()
+
 
 def build_reviews_router(ctx: ApiContext) -> APIRouter:
     router = APIRouter()
@@ -86,6 +134,37 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             if manifest is None:
                 raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
             return _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
+
+    @router.delete("/api/reviews/{run_id}")
+    def delete_review(run_id: str) -> dict[str, Any]:
+        """Delete a review and its generated files.
+
+        Removes the uploaded agreement, generated ``.docx`` and manifest files,
+        the manifest JSON / ready-doc copies, and the ``feedback_<run_id>``
+        upload folder for this review, plus the manifest row and the
+        ``ready_docx:<run_id>`` sync meta key. Folders are removed only when
+        their resolved path is inside ``uploads_root`` and is not the root
+        itself. Learned ``feedback_items`` and Playbook PRs derived from the
+        review are kept because they feed the Living Playbook.
+        """
+        if "/" in run_id or "\\" in run_id or ".." in run_id:
+            raise HTTPException(status_code=400, detail="Invalid review run id.")
+        with ctx.open_db() as db:
+            manifest = db.get_manifest(run_id)
+            if manifest is None:
+                raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
+            folders = [
+                Path(manifest.source_docx).parent,
+                Path(manifest.output_docx).parent,
+                ctx.uploads_root / f"feedback_{run_id}",
+            ]
+            files_removed = False
+            for folder in folders:
+                if _remove_contained_dir(folder, ctx.uploads_root):
+                    files_removed = True
+            db.delete_sync_meta(f"ready_docx:{run_id}")
+            db.delete_manifest(run_id)
+        return {"deleted": run_id, "files_removed": files_removed}
 
     @router.post("/api/reviews/estimate")
     async def estimate_review(
@@ -109,7 +188,20 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         with tempfile.TemporaryDirectory() as td:
             tmp_docx = Path(td) / filename
             tmp_docx.write_bytes(raw_bytes)
-            doc = parse_docx(tmp_docx)
+            try:
+                doc = parse_docx(tmp_docx)
+            except Exception as exc:  # noqa: BLE001 - report any unreadable upload as a plain-English 400
+                logger.warning(
+                    "review estimate parse failed",
+                    extra={
+                        "event": "review_estimate_parse_failed",
+                        "error_type": type(exc).__name__,
+                    },
+                )
+                raise HTTPException(
+                    status_code=400,
+                    detail=_DOCX_PARSE_ERROR_DETAIL,
+                ) from exc
 
         with ctx.open_db() as db:
             templates = db.list_templates()
@@ -262,8 +354,8 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         in_path = run_folder / filename
         try:
             await _stream_upload_capped(file, in_path, filename, ctx.cfg.max_upload_bytes)
-        except HTTPException:
-            shutil.rmtree(run_folder, ignore_errors=True)
+        except Exception:
+            _cleanup_failed_run_folder(ctx, run_folder)
             raise
 
         stem = Path(filename).stem
@@ -334,6 +426,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             llm = ctx.make_llm()
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
+            _cleanup_failed_run_folder(ctx, in_path.parent)
             raise HTTPException(
                 status_code=400, detail=f"LLM client configuration error: {exc}"
             ) from exc
@@ -352,6 +445,16 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 parsed_max_clauses,
             )
         except Exception as exc:
+            _cleanup_failed_run_folder(ctx, in_path.parent)
+            if _is_docx_parse_error(exc):
+                logger.warning(
+                    "review parse failed",
+                    extra={
+                        "event": "review_parse_failed",
+                        "error_type": type(exc).__name__,
+                    },
+                )
+                raise HTTPException(status_code=400, detail=_DOCX_PARSE_ERROR_DETAIL) from exc
             raise HTTPException(status_code=500, detail=f"Contract review failed: {exc}") from exc
 
     @router.post("/api/reviews/start", status_code=202)
@@ -369,6 +472,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             llm = ctx.make_llm()
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
+            _cleanup_failed_run_folder(ctx, in_path.parent)
             raise HTTPException(
                 status_code=400, detail=f"LLM client configuration error: {exc}"
             ) from exc
@@ -527,6 +631,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                         "error_type": type(exc).__name__,
                     },
                 )
+                _cleanup_failed_run_folder(ctx, in_path.parent)
 
         def _worker() -> None:
             with bind_correlation(job_id=job_id):

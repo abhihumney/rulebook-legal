@@ -75,30 +75,49 @@ def build_templates_router(ctx: ApiContext) -> APIRouter:
         local_path = tpl_dir / f"{uuid.uuid4().hex[:8]}_{filename}"
         await _stream_upload_capped(file, local_path, filename, ctx.cfg.max_upload_bytes)
 
-        profile = build_template_profile(
-            local_path,
-            name=name.strip() or Path(filename).stem,
-            our_role=our_role,
-            agreement_type=agreement_type.strip() or "B2B SaaS Agreement",
-        )
-        with ctx.playbook_write():
-            existing_playbook = None
-            if ctx.pb_path.exists():
-                existing_playbook = load_playbook(ctx.pb_path)
-                _check_playbook_revision(
-                    existing_playbook,
-                    request.headers.get("if-match"),
-                    expected_revision or None,
-                )
-            with ctx.open_db() as db:
-                db.save_template(profile)
+        try:
+            profile = build_template_profile(
+                local_path,
+                name=name.strip() or Path(filename).stem,
+                our_role=our_role,
+                agreement_type=agreement_type.strip() or "B2B SaaS Agreement",
+            )
+        except Exception as exc:  # noqa: BLE001 - report any unreadable upload as a plain-English 400
+            _unlink_contained_upload(str(local_path), ctx.uploads_root)
+            logger.warning(
+                "template parse failed",
+                extra={"event": "template_parse_failed", "error_type": type(exc).__name__},
+            )
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "This template could not be read as a valid .docx or .pdf file. "
+                    "Check the file and try again."
+                ),
+            ) from exc
 
-            enriched_count = 0
-            if existing_playbook is not None:
-                enriched = enrich_playbook_with_template(existing_playbook, profile)
-                if enriched != existing_playbook:
-                    save_playbook(enriched, ctx.pb_path)
-                enriched_count = sum(1 for r in enriched.rules if r.standard_language.strip())
+        try:
+            with ctx.playbook_write():
+                existing_playbook = None
+                if ctx.pb_path.exists():
+                    existing_playbook = load_playbook(ctx.pb_path)
+                    _check_playbook_revision(
+                        existing_playbook,
+                        request.headers.get("if-match"),
+                        expected_revision or None,
+                    )
+                with ctx.open_db() as db:
+                    db.save_template(profile)
+
+                enriched_count = 0
+                if existing_playbook is not None:
+                    enriched = enrich_playbook_with_template(existing_playbook, profile)
+                    if enriched != existing_playbook:
+                        save_playbook(enriched, ctx.pb_path)
+                    enriched_count = sum(1 for r in enriched.rules if r.standard_language.strip())
+        except Exception:
+            _unlink_contained_upload(str(local_path), ctx.uploads_root)
+            raise
 
         return {
             "template_id": profile.template_id,

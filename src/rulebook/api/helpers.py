@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+import shutil
 import threading
 import time
 from collections import deque
@@ -425,6 +426,40 @@ def _unlink_contained_upload(raw_path: str, uploads_root: Path) -> bool:
         resolved.unlink()
         return True
     except FileNotFoundError:
+        return False
+
+
+def _remove_contained_dir(raw_path: str | Path, uploads_root: Path) -> bool:
+    """Delete one stored directory only when it resolves inside ``uploads_root``.
+
+    Returns True when a directory was removed. The uploads root itself and
+    paths that resolve outside the uploads directory (including symlink
+    escapes) are refused without touching the filesystem.
+    """
+    root = uploads_root.resolve()
+    candidate = Path(raw_path)
+    try:
+        resolved = candidate.resolve()
+    except OSError:
+        return False
+    if resolved == root or not resolved.is_relative_to(root):
+        logger.warning(
+            "refused to delete a stored directory outside the uploads root",
+            extra={"event": "upload_dir_delete_refused_outside_root"},
+        )
+        return False
+    if not resolved.is_dir():
+        return False
+    try:
+        shutil.rmtree(resolved)
+        return True
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        logger.warning(
+            "failed to delete a stored directory inside the uploads root",
+            extra={"event": "upload_dir_delete_failed", "error_type": type(exc).__name__},
+        )
         return False
 
 

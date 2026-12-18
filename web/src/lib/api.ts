@@ -94,6 +94,12 @@ export function reviewDownloadUrl(
   return `/api/reviews/${encodeURIComponent(runId)}/download/${kind}`;
 }
 
+export function deleteReview(runId: string): Promise<{ deleted: string; files_removed: boolean }> {
+  return requestJson(`/api/reviews/${encodeURIComponent(runId)}`, {
+    method: "DELETE",
+  });
+}
+
 export function uploadLawyerFeedback(
   runId: string,
   formData: FormData,

@@ -3,6 +3,7 @@ import {
   ApiError,
   createPlaybookRule,
   deletePlaybookRule,
+  deleteReview,
   estimateReview,
   fetchOverview,
   fetchReviews,
@@ -93,6 +94,22 @@ describe("reviewDownloadUrl", () => {
     expect(reviewDownloadUrl("abc123", "customer_ready")).toBe(
       "/api/reviews/abc123/download/customer_ready",
     );
+  });
+});
+
+describe("deleteReview", () => {
+  it("sends DELETE with an encoded run id and no-store caching", async () => {
+    const fetchSpy = vi.fn(async () =>
+      fakeResponse({ body: '{"deleted":"run/1","files_removed":true}' }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const result = await deleteReview("run/1");
+    expect(result).toEqual({ deleted: "run/1", files_removed: true });
+    expect(fetchSpy).toHaveBeenCalledWith("/api/reviews/run%2F1", {
+      method: "DELETE",
+      cache: "no-store",
+    });
   });
 });
 
