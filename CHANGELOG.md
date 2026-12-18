@@ -31,6 +31,11 @@ version heading with the release date. See `docs/RELEASING.md`.
   passed; GitHub `user-attachments` and localhost URLs are skipped. The
   check is optional locally (`python3 scripts/check_links.py`) and is not a
   required PR status check.
+- Landed the recovered getrulebook.com marketing site source (`website/`,
+  Vite 8) and brand assets (`brand/`) in the main repository, plus a
+  self-contained branded `website/public/404.html` and a path-filtered
+  `Website` workflow that builds the site, checks the built nav
+  `backdrop-filter`, and uploads `website/dist` as an artifact (no deploy).
 
 ### Changed
 
@@ -68,6 +73,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- Fixed the marketing site nav backdrop-filter by authoring only the
+  standard property so Vite/Lightning CSS emits both the prefixed and
+  standard forms, raised the pinned nav background alpha fallbacks to 0.92
+  (paper) and 0.88 (ink), shortened the chapter strip label to "Word add-in"
+  with single-line labels at 1598, 1280, 1024 and 390 px, added
+  `og:image:alt` and `twitter:image:alt`, and updated the Open Graph
+  description to drop the numeric price claim.
 - The Next.js web and Docker builds no longer fetch Google Fonts at build
   time: `web/src/app/layout.tsx` now loads tracked Latin-subset Inter (weights
   100 to 900) and Newsreader (weights 400, 500, and 600) WOFF2 assets from
