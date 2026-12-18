@@ -1,13 +1,3 @@
-export interface BudgetSnapshot {
-  today_spend_usd: number;
-  base_daily_budget_usd: number;
-  bonus_usd: number;
-  daily_budget_usd: number;
-  remaining_usd: number | null;
-  exceeded: boolean;
-  unlimited: boolean;
-}
-
 export interface OverviewResponse {
   playbook: {
     name: string;
@@ -16,7 +6,6 @@ export interface OverviewResponse {
     updated_at: string;
     rule_count: number;
     locked_count: number;
-    playbook_path: string;
   };
   onboarding?: {
     completed: boolean;
@@ -34,7 +23,6 @@ export interface OverviewResponse {
     approved: number;
     dismissed: number;
   };
-  budget: BudgetSnapshot;
   drive: {
     last_sync_at: string;
     inbox_items: number;
@@ -83,8 +71,12 @@ export interface InvariantViolation {
 export interface DroppedEdit {
   paragraph_index: number;
   clause_id: string;
+  section?: string;
   kind: string;
   detail: string;
+  target_span?: string;
+  replacement_span?: string;
+  rationale?: string;
 }
 
 export interface ReviewSummary {
@@ -154,7 +146,6 @@ export interface ReviewDetail extends ReviewSummary {
   playbook_version: string;
   records: ReviewRecord[];
   untouched_favorable: UntouchedClause[];
-  budget?: BudgetSnapshot;
 }
 
 export interface ReviewEstimate {
@@ -170,7 +161,6 @@ export interface ReviewEstimate {
   estimated_cost_usd: number;
   estimated_seconds_min?: number;
   estimated_seconds_max?: number;
-  budget: BudgetSnapshot;
 }
 
 export interface ReviewJobStep {
@@ -247,6 +237,7 @@ export interface PlaybookRule {
   surgical_exemplars: SurgicalExemplar[];
   precedents: PrecedentRef[];
   metadata?: Record<string, unknown>;
+  playbook_revision?: string;
 }
 
 export interface Playbook {
@@ -254,6 +245,7 @@ export interface Playbook {
   name: string;
   our_role: "vendor" | "customer";
   updated_at: string;
+  revision?: string;
   rules: PlaybookRule[];
 }
 

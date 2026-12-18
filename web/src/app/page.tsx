@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import DroppedEditsWarning from "@/components/DroppedEditsWarning";
 import {
-  ApiError,
-  addDailyBudget,
+  deleteReview,
   estimateReview,
   fetchOverview,
   fetchReviewDetail,
   fetchReviewJob,
   fetchReviews,
+  isNotFoundError,
   reviewDownloadUrl,
   startReviewJob,
   uploadLawyerFeedback,
@@ -64,6 +65,7 @@ export default function ContractsWorkspacePage() {
   const [activeJob, setActiveJob] = useState<ReviewJobStatus | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+  const [deletingReview, setDeletingReview] = useState(false);
 
   // Teach Rulebook (Lawyer_v2.docx)
   const [feedbackFile, setFeedbackFile] = useState<File | null>(null);
@@ -77,11 +79,13 @@ export default function ContractsWorkspacePage() {
   } | null>(null);
 
   const confirmDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const fileInputId = useId();
   const dealSearchId = useId();
   const customValueId = useId();
   const feedbackInputId = useId();
   const confirmTitleId = useId();
+  const deleteTitleId = useId();
 
   const filenameDetectedValue = useMemo(
     () => (selectedFile ? detectFilenameDealValue(selectedFile.name) : null),
@@ -167,13 +171,12 @@ export default function ContractsWorkspacePage() {
     }
   };
 
-  const buildFormData = (overrideBudget = false): FormData => {
+  const buildFormData = (): FormData => {
     const fd = new FormData();
     if (selectedFile) fd.append("file", selectedFile);
     if (effectiveDealValueString) fd.append("deal_value", effectiveDealValueString);
     fd.append("paper_type", paperType);
     if (quickPreviewOnly) fd.append("max_clauses", "6");
-    if (overrideBudget) fd.append("override_budget", "true");
     return fd;
   };
 
@@ -187,7 +190,7 @@ export default function ContractsWorkspacePage() {
     }
     setEstimating(true);
     try {
-      const est = await estimateReview(buildFormData(false));
+      const est = await estimateReview(buildFormData());
       setEstimate(est);
       confirmDialogRef.current?.showModal();
     } catch (err) {
@@ -204,12 +207,45 @@ export default function ContractsWorkspacePage() {
     }
   };
 
-  const handleConfirmRun = async (overrideBudget = false) => {
+  const closeDeleteDialog = () => {
+    if (deleteDialogRef.current) {
+      deleteDialogRef.current.returnValue = "";
+      deleteDialogRef.current.close();
+    }
+  };
+
+  const handleDeleteReview = async () => {
+    if (!selectedDetail) return;
+    const runId = selectedDetail.run_id;
+    const dealTitle = cleanDealTitle(selectedDetail.source_name);
+    setDeletingReview(true);
+    setErrorMsg("");
+    try {
+      await deleteReview(runId);
+      closeDeleteDialog();
+      const remaining = reviews.filter((r) => r.run_id !== runId);
+      setReviews(remaining);
+      setSelectedDetail(null);
+      setStatusMsg(`Deleted review for ${dealTitle}.`);
+      if (remaining.length > 0) {
+        await loadData(remaining[0].run_id);
+      } else {
+        await loadData(undefined, true);
+      }
+    } catch (err) {
+      closeDeleteDialog();
+      setErrorMsg(err instanceof Error ? err.message : "Could not delete this review.");
+    } finally {
+      setDeletingReview(false);
+    }
+  };
+
+  const handleConfirmRun = async () => {
     if (!selectedFile) return;
     setSubmittingReview(true);
     setErrorMsg("");
     try {
-      const job = await startReviewJob(buildFormData(overrideBudget));
+      const job = await startReviewJob(buildFormData());
       closeConfirmDialog();
       setSelectedFile(null);
       setDealPreset("standard");
@@ -219,14 +255,8 @@ export default function ContractsWorkspacePage() {
       setActiveJob(job);
       setMode("new");
     } catch (err) {
-      if (err instanceof ApiError && err.status === 402) {
-        const est = await estimateReview(buildFormData(false));
-        setEstimate(est);
-        setErrorMsg(err.message);
-      } else {
-        closeConfirmDialog();
-        setErrorMsg(err instanceof Error ? err.message : "Contract review failed to start.");
-      }
+      closeConfirmDialog();
+      setErrorMsg(err instanceof Error ? err.message : "Contract review failed to start.");
     } finally {
       setSubmittingReview(false);
     }
@@ -270,7 +300,15 @@ export default function ContractsWorkspacePage() {
         } else {
           setActiveJob(latest);
         }
-      } catch {
+      } catch (err) {
+        if (cancelled) return;
+        if (isNotFoundError(err)) {
+          setActiveJob(null);
+          setErrorMsg(
+            "This review job is no longer available (it may have expired or the server restarted). Your finished reviews are in the list on the left.",
+          );
+          return;
+        }
         // Transient network hiccup during polling; keep trying on next tick.
       }
     }, 1500);
@@ -280,19 +318,6 @@ export default function ContractsWorkspacePage() {
       window.clearInterval(poll);
     };
   }, [activeJobId, activeJobStatus, loadData]);
-
-  const handleAddBudgetInDialog = async () => {
-    setSubmittingReview(true);
-    try {
-      const res = await addDailyBudget(10);
-      setEstimate((prev) => (prev ? { ...prev, budget: res.budget } : prev));
-      setRefreshTick((t) => t + 1);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not add daily budget.");
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
 
   const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -338,12 +363,7 @@ export default function ContractsWorkspacePage() {
   }, [selectedDetail, riskFilter]);
 
   return (
-    <AppShell
-      refreshTrigger={refreshTick}
-      onBudgetChanged={() => {
-        void loadData(selectedDetail?.run_id, mode === "new");
-      }}
-    >
+    <AppShell refreshTrigger={refreshTick}>
       {errorMsg && (
         <div className="banner banner-danger" role="alert">
           <span>{errorMsg}</span>
@@ -683,6 +703,8 @@ export default function ContractsWorkspacePage() {
                   );
                 })()}
 
+              <DroppedEditsWarning droppedEdits={selectedDetail.dropped_edits} />
+
               {(selectedDetail.invariant_violations?.length ?? 0) > 0 && (
                 <div className="banner banner-danger" role="alert" style={{ display: "block" }}>
                   <div style={{ fontWeight: 700, marginBottom: "0.35rem" }}>
@@ -745,6 +767,13 @@ export default function ContractsWorkspacePage() {
                         Clean for Counterparty (.docx)
                       </a>
                     )}
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() => deleteDialogRef.current?.showModal()}
+                    >
+                      Delete review
+                    </button>
                   </div>
                 </div>
 
@@ -1044,6 +1073,42 @@ export default function ContractsWorkspacePage() {
         </div>
       </div>
 
+      {/* Delete Review Confirmation Dialog */}
+      <dialog ref={deleteDialogRef} aria-labelledby={deleteTitleId}>
+        <h1 id={deleteTitleId}>Delete this review?</h1>
+        <p>
+          Delete the review for{" "}
+          <strong>
+            {selectedDetail ? cleanDealTitle(selectedDetail.source_name) : "this uploaded contract"}
+          </strong>
+          ?
+        </p>
+        <p className="muted">
+          This removes the uploaded contract, the generated Word files and manifest, and this
+          review&apos;s feedback upload folder. Learned Playbook updates from this review stay in
+          your Living Playbook and Suggested Updates.
+        </p>
+        <div className="btn-row" style={{ justifyContent: "flex-end" }}>
+          <button
+            type="button"
+            className="btn"
+            autoFocus
+            disabled={deletingReview}
+            onClick={closeDeleteDialog}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={deletingReview}
+            onClick={() => void handleDeleteReview()}
+          >
+            {deletingReview ? "Deleting…" : "Delete review"}
+          </button>
+        </div>
+      </dialog>
+
       {/* Pre-Flight Spend Confirmation Dialog */}
       <dialog ref={confirmDialogRef} aria-labelledby={confirmTitleId}>
         <h1 id={confirmTitleId}>Ready to review this contract?</h1>
@@ -1075,16 +1140,6 @@ export default function ContractsWorkspacePage() {
                 : "."}
             </p>
 
-            {estimate.budget.exceeded && (
-              <div className="banner banner-warning">
-                <div>
-                  <strong>Daily budget reached</strong> ($
-                  {estimate.budget.today_spend_usd.toFixed(2)} of $
-                  {estimate.budget.daily_budget_usd.toFixed(2)} used today).
-                </div>
-              </div>
-            )}
-
             <div className="btn-row" style={{ justifyContent: "flex-end" }}>
               <button
                 type="button"
@@ -1095,35 +1150,14 @@ export default function ContractsWorkspacePage() {
               >
                 Cancel
               </button>
-              {estimate.budget.exceeded ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-warning"
-                    disabled={submittingReview}
-                    onClick={() => void handleAddBudgetInDialog()}
-                  >
-                    + Add $10 Today
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={submittingReview}
-                    onClick={() => void handleConfirmRun(true)}
-                  >
-                    {submittingReview ? "Reviewing…" : "Review This File Anyway"}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={submittingReview}
-                  onClick={() => void handleConfirmRun(false)}
-                >
-                  {submittingReview ? "Reviewing…" : "Start Review"}
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={submittingReview}
+                onClick={() => void handleConfirmRun()}
+              >
+                {submittingReview ? "Reviewing…" : "Start Review"}
+              </button>
             </div>
           </div>
         )}

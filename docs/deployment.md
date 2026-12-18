@@ -15,9 +15,10 @@ before you expose one to a team.
   hosting.
 - **In-process rate limits on expensive starts** (WC-35, below).
   `GET /healthz` is the liveness endpoint and structured JSON logs carry
-  run/job IDs and counts only (WC-34). The daily spend budget and the
-  upload caps (25 MB per file, 50 files per multi-file request, 100 MiB
-  and 1000 entries per `.docx` package) are separate guards.
+  run/job IDs and counts only (WC-34). There is no in-app daily spend
+  cap: set a spend limit on your provider key. The upload caps (25 MB
+  per file, 50 files per multi-file request, 100 MiB and 1000 entries
+  per `.docx` package) are separate guards.
 
 ## Localhost (default, supported)
 
@@ -41,6 +42,13 @@ docker compose run --rm --user root api chown -R 10001:10001 /data
 docker compose run --rm --user root word-proxy \
   chown -R 1000:1000 /home/node/.rulebook-word-certs
 ```
+
+Fresh volumes are owned correctly automatically: `rulebook_data` by the
+API user, and the Word certificate volume at
+`/home/node/.rulebook-word-certs` by `node`. Instead of fixing an old
+root-owned certificate volume, you can remove it
+(`docker volume rm <project>_rulebook_certs`) and let the proxy
+regenerate its self-signed certificate.
 
 ## Optional API key (WC-33)
 
@@ -112,7 +120,7 @@ secret values must never be logged; failures log the error type and
 code, not the exception text. See
 [Privacy and security](PRIVACY_AND_SECURITY.md).
 
-## Rate limits and the spend budget (WC-35)
+## Rate limits (WC-35)
 
 Expensive starts are rate limited in-process with a sliding window per
 client address as seen by the API process:
@@ -126,32 +134,30 @@ client address as seen by the API process:
 A limit of `0` disables that category. Over-limit requests get HTTP
 429 with a plain-English message, a `Retry-After` header in seconds,
 and the web UI shows the message in its error banner. A request only
-consumes quota once validation and (for reviews) the budget check
-have passed and expensive work is about to start, so a budget-blocked
-(402) attempt does not burn a slot. Cheap reads, `GET /healthz`, the
-`$0` estimate endpoint, and profile-only onboarding (no files staged)
-are not limited. There is no Drive HTTP trigger to limit: Drive watch
-is a CLI loop guarded by its poll interval
-(`RULEBOOK_DRIVE_POLL_INTERVAL`), `--max-files-per-cycle`, and the
-daily spend cap (surplus inbox files are deferred, not reviewed).
+consumes quota once validation has passed and expensive work is about
+to start. Cheap reads, `GET /healthz`, the `$0` estimate endpoint, and
+profile-only onboarding (no files staged) are not limited. There is no
+Drive HTTP trigger to limit: Drive watch is a CLI loop guarded by its
+poll interval (`RULEBOOK_DRIVE_POLL_INTERVAL`) and
+`--max-files-per-cycle` (surplus inbox files are deferred, not reviewed).
 
-Identity is the client address the API sees. `X-Forwarded-For` is not
-trusted (no trusted-proxy chain is configured, and a caller could
-rotate it to dodge the limit), so behind the shipped Next.js rewrite
-proxy or a reverse proxy every browser client shares the proxy's
+Identity is the client address the API sees. The CLI server passes
+`proxy_headers=False` to Uvicorn (so loopback peers cannot rewrite
+`request.client.host` with `X-Forwarded-For`), and the Next.js proxy
+strips `X-Forwarded-For`, `Forwarded`, `X-Real-IP`, and the other
+forwarding headers before forwarding. Behind the shipped proxy or a
+reverse proxy every browser client therefore shares the proxy's
 bucket and the limit acts deployment-wide there. Raise the limits for
 a team deployment sized that way, or enforce per-user limits at your
 authenticated proxy. Buckets live in memory in the API process and
 reset on restart, matching the single-instance design.
 
-These limits are a burst and runaway-loop guard, separate from the
-spend guard: reviews also check the shared daily spend budget
-(`RULEBOOK_DRIVE_MAX_SPEND_USD`, default 5.0 USD, topped up with
-`POST /api/budget/add`) and return HTTP 402 once it is exceeded, and
-Drive sync stops spending past the same cap. Put a spend cap on your
-provider key as well; onboarding AI mining is bounded by the
-onboarding rate limit and the upload caps, and its spend is not
-recorded in the daily budget today.
+These limits are a burst and runaway-loop guard, not a spend control.
+There is no in-app daily spend cap: review starts, onboarding AI
+mining, and the LLM tie-breaker in `POST /api/prs/consolidate` do not
+reserve or refuse work based on dollar totals. Put a spend limit on
+your provider key, especially for unattended Drive watch or review
+loops, and monitor provider usage.
 
 ## Private network or VPN (small team)
 

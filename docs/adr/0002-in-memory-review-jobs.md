@@ -40,6 +40,18 @@ available because manifests persist in SQLite.
 - Tests can drive the full start/poll/finish flow in-process through
   `create_app` with the `$0` mock LLM client, with no queue to stub.
 
+## Retention
+
+Finished jobs (status `completed`, `incomplete`, or `failed`) are kept in
+memory with a 30 minute TTL (`FINISHED_JOB_RETENTION_SECONDS = 1800`), and
+the registry is capped at 200 entries (`MAX_RETAINED_JOBS = 200`). When the
+cap is exceeded, the oldest terminal jobs by `completed_at` are evicted
+first; running jobs are never removed. While a job is retained,
+`GET /api/reviews/jobs/{job_id}` serves the full review detail from the
+in-memory job. After the job is evicted (or after a server restart),
+`GET /api/reviews/{run_id}` serves the review from SQLite, so finished
+reviews remain available.
+
 ## Alternatives considered
 
 - Persisting job rows in SQLite (and polling those): workable later,

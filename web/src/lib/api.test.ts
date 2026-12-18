@@ -1,5 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, estimateReview, fetchOverview, fetchReviews, reviewDownloadUrl } from "./api";
+import {
+  ApiError,
+  createPlaybookRule,
+  deletePlaybookRule,
+  deleteReview,
+  estimateReview,
+  fetchOverview,
+  fetchReviews,
+  isNotFoundError,
+  reviewDownloadUrl,
+  setRuleLockState,
+  updatePlaybookRule,
+} from "./api";
 
 interface FakeResponseInit {
   status?: number;
@@ -83,5 +95,104 @@ describe("reviewDownloadUrl", () => {
     expect(reviewDownloadUrl("abc123", "customer_ready")).toBe(
       "/api/reviews/abc123/download/customer_ready",
     );
+  });
+});
+
+describe("isNotFoundError", () => {
+  it("is true only for ApiError instances with status 404", () => {
+    expect(isNotFoundError(new ApiError(404, "Review job not found"))).toBe(true);
+    expect(isNotFoundError(new ApiError(500, "Server error"))).toBe(false);
+    expect(isNotFoundError(new ApiError(400, "Bad request"))).toBe(false);
+    expect(isNotFoundError(new Error("404"))).toBe(false);
+    expect(isNotFoundError("not an error")).toBe(false);
+    expect(isNotFoundError(null)).toBe(false);
+  });
+});
+
+describe("deleteReview", () => {
+  it("sends DELETE with an encoded run id and no-store caching", async () => {
+    const fetchSpy = vi.fn(async () =>
+      fakeResponse({ body: '{"deleted":"run/1","files_removed":true}' }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const result = await deleteReview("run/1");
+    expect(result).toEqual({ deleted: "run/1", files_removed: true });
+    expect(fetchSpy).toHaveBeenCalledWith("/api/reviews/run%2F1", {
+      method: "DELETE",
+      cache: "no-store",
+    });
+  });
+});
+
+describe("Playbook optimistic concurrency headers", () => {
+  it("sends the loaded Playbook revision as If-Match on rule edits", async () => {
+    const fetchSpy = vi.fn(async () =>
+      fakeResponse({
+        body: JSON.stringify({
+          clause_id: "payment_terms",
+          title: "Payment Terms",
+          our_role: "vendor",
+          lock_state: "approved",
+          favorable_direction: "",
+          preferred_position: "Net 30",
+          standard_language: "",
+          acceptable_range: [],
+          walk_away_red_lines: [],
+          surgical_exemplars: [],
+          precedents: [],
+          playbook_revision: "rev-2",
+        }),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await updatePlaybookRule("payment_terms", { preferred_position: "Net 30" }, "rev-1");
+    const firstCall = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new Headers(firstCall[1].headers).get("if-match")).toBe('"rev-1"');
+
+    await setRuleLockState("payment_terms", "locked", "rev-2");
+    const secondCall = fetchSpy.mock.calls[1] as unknown as [string, RequestInit];
+    expect(new Headers(secondCall[1].headers).get("if-match")).toBe('"rev-2"');
+  });
+
+  it("sends If-Match on create/delete and omits it when no revision is known", async () => {
+    const fetchSpy = vi.fn(async () =>
+      fakeResponse({
+        body: JSON.stringify({
+          version: "0.2.0b1",
+          name: "Synthetic",
+          our_role: "vendor",
+          updated_at: "",
+          rules: [],
+        }),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const rule = {
+      clause_id: "publicity",
+      title: "Publicity",
+      our_role: "vendor" as const,
+      lock_state: "draft" as const,
+      preferred_position: "Mutual consent.",
+      standard_language: "",
+      favorable_direction: "",
+      acceptable_range: [],
+      walk_away_red_lines: [],
+      surgical_exemplars: [],
+      precedents: [],
+    };
+    await createPlaybookRule(rule, "rev-create");
+    const createCall = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(new Headers(createCall[1].headers).get("if-match")).toBe('"rev-create"');
+
+    await deletePlaybookRule("publicity", false, "rev-delete");
+    const deleteCall = fetchSpy.mock.calls[1] as unknown as [string, RequestInit];
+    expect(new Headers(deleteCall[1].headers).get("if-match")).toBe('"rev-delete"');
+
+    await deletePlaybookRule("publicity", false);
+    const unconditional = fetchSpy.mock.calls[2] as unknown as [string, RequestInit];
+    expect(new Headers(unconditional[1].headers).get("if-match")).toBeNull();
   });
 });

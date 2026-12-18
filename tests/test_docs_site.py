@@ -347,6 +347,7 @@ def test_compatibility_page_matches_pinned_versions_and_honest_statuses() -> Non
         "Python",
         "3.12",
         "3.13",
+        "3.14",
         "Node.js",
         "pnpm",
         "LibreOffice",
@@ -360,9 +361,17 @@ def test_compatibility_page_matches_pinned_versions_and_honest_statuses() -> Non
     workflow = _load_yaml(REPO_ROOT / ".github" / "workflows" / "ci.yml")
     jobs = workflow["jobs"]
     matrix = jobs["python"]["strategy"]["matrix"]["python-version"]
-    assert matrix == ["3.12", "3.13"]
+    assert matrix == ["3.12", "3.13", "3.14"]
     for version in matrix:
         assert version in text, version
+    python_rows = {
+        parts[2].strip(): parts[3].strip()
+        for line in text.splitlines()
+        if line.startswith("| Python |")
+        for parts in [line.split("|")]
+    }
+    for version in matrix:
+        assert python_rows.get(version) == "CI-verified", version
     web_steps = jobs["web"]["steps"]
     pnpm_pin = next(
         step["with"]["version"] for step in web_steps if "pnpm/action-setup" in step.get("uses", "")

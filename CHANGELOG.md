@@ -17,6 +17,169 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Python 3.14 is now a CI-verified runtime alongside 3.12 and 3.13: the
+  Python matrix runs the full test suite and coverage floor on 3.14, and the
+  package classifiers and compatibility page list it. The Docker image,
+  Ruff, format, and mypy remain on Python 3.12.
+- `DELETE /api/reviews/{run_id}` and a dashboard Delete review button with a
+  confirmation dialog remove a review's uploaded contract, generated files,
+  manifest, ready-doc copies, and feedback upload folder inside the uploads
+  root, while learned Playbook updates stay.
+- Added `scripts/check_links.py` and a weekly/manual `Link check` workflow
+  for `README.md` and public docs. 404, 410, and connection errors fail;
+  403, 429, and 5xx warn (bot protection or transient) unless `--strict` is
+  passed; GitHub `user-attachments` and localhost URLs are skipped. The
+  check is optional locally (`python3 scripts/check_links.py`) and is not a
+  required PR status check.
+
+### Changed
+
+- Rewrote `README.md` for legal readers: the demo video stays at the top,
+  followed by a plain-English pitch, five outcome bullets, the compact SEC
+  benchmark table with its caveat, a 4-row competitor comparison, a short
+  legal and privacy section, one Docker quickstart with a link table, and a
+  docs/community footer. Detailed provider, storage, deletion, and
+  invariant-policy notes moved to `docs/providers-and-privacy.md`, container
+  upgrade notes to `docs/deployment.md`, and the full paid legal-AI
+  comparison table to `docs/EVALUATION.md`.
+- The Next.js app now sends `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, and
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()` on every
+  route. `X-Frame-Options` and a `Content-Security-Policy` `frame-ancestors`
+  rule are deliberately not set yet because the Word taskpane is framed by
+  Office hosts and needs a tested allowlist; HSTS belongs at the TLS
+  terminator.
+- Replaced the expanded 20-agreement benchmark chart with a deterministic
+  offline D3 editorial plate generated from a tracked counts-only dataset in
+  `charts/`, with `README.md` and `docs/EVALUATION_RESULTS.md` pointing at the
+  new PNG and captions describing the edit-quality dot field and the
+  per-agreement ledger. A `Charts` CI job runs `pnpm run check` to catch asset
+  drift.
+- Extended the Security scan workflow with a `Charts dependency audit` job
+  that runs `pnpm audit` against `charts/pnpm-lock.yaml` and applies the same
+  fail-on-critical policy through `scripts/security_audit.py`.
+- Removed the non-functional GitHub Sponsors entry (`.github/FUNDING.yml`)
+  and the pending-enrollment wording from the sustainability and FAQ pages
+  until maintainer GitHub Sponsors enrollment completes; the docs now state
+  that sponsorship is not enabled today.
+- The withheld-edit warning in the dashboard and Word taskpane now separates
+  the violation kind and detail with a plain hyphen.
+
+### Fixed
+
+- `docs/PRIVACY_AND_SECURITY.md` now documents per-review deletion through
+  `DELETE /api/reviews/{run_id}` and the dashboard Delete review button
+  instead of the stale manual-purge wording, and keeps the full local-data
+  purge steps (including SQLite `-wal`/`-shm` sidecars and
+  `docker compose down -v`) as the manual path for everything else.
+- Cross-site state-changing browser requests (`POST`, `PUT`, `PATCH`, `DELETE`)
+  under `/api/` now return HTTP 403 when `Sec-Fetch-Site` is `cross-site` or
+  the `Origin` is outside the allowed dashboard/Word origins and the API's own
+  origin; `GET`, `HEAD`, `OPTIONS`, and non-browser clients that send neither
+  header pass unchanged. `rulebook serve` also prints a yellow warning when
+  binding to a non-loopback host without `RULEBOOK_API_KEY`.
+- SQLite now opens in WAL mode with a 5 second `busy_timeout` so brief
+  concurrent reads and writes wait instead of failing immediately; recent
+  writes may remain in `rulebook.db-wal` until checkpointed.
+- `GET /api/prs` is now read-only (legacy backlog consolidation runs once at
+  server startup) and `GET /api/overview` no longer exposes the server
+  filesystem path `playbook_path`. The Gemini provider sends its API key in
+  the `x-goog-api-key` header instead of the URL query string, and the
+  OpenRouter `HTTP-Referer` points at
+  `https://github.com/abhihumney/rulebook-legal`.
+- Client-facing API errors and background job failures now return plain-English
+  messages with a stable error code (such as `llm_timeout`,
+  `llm_provider_error`, `llm_not_configured`, `invalid_document`, or
+  `review_failed`) instead of raw exception text, while server logs record
+  `error_type` and `error_code` only. Missing provider keys fail fast with
+  HTTP 400, including `POST /api/prs/consolidate` with `use_llm: true`.
+- Finished in-memory API jobs are now evicted after 30 minutes or when the
+  registry exceeds 200 entries (oldest terminal jobs first; running jobs are
+  never removed), and the dashboard and onboarding pollers stop with a clear
+  message when a job returns 404 instead of retrying forever.
+- Malformed `.docx` uploads to `/api/reviews/estimate` and `/api/reviews/upload`
+  and unreadable `.docx` or `.pdf` template uploads now return plain-English
+  HTTP 400 errors instead of HTTP 500, and failed template uploads (parse
+  failure or a stale `expected_revision` HTTP 409) remove the stored file.
+- Failed review starts, failed sync reviews, and failed async review jobs now
+  clean up their staged `runs/web_uploads/run_*` folder unless a saved manifest
+  still references it, so failures no longer leave orphaned contract files.
+
+## [0.3.0-beta.1] - 2026-12-16
+
+Package version `0.3.0b1`, web version `0.3.0-beta.1`, Word manifest
+version `0.3.0.1`. Tagged as `v0.3.0-beta.1`. Carries all work merged
+to `main` since `v0.3.0-beta.0` (PR #91, PR #92, PR #93, and PR #94).
+
+### Added
+
+- Atheris OOXML fuzz target (`fuzz/fuzz_ooxml.py`) targeting untrusted XML
+  and `.docx` parsing/sanitization (`parse_xml_bytes`, `parse_docx`,
+  `sanitize_docx`), backed by deterministic CI fuzz smoke tests in
+  `tests/test_fuzz_ooxml.py`.
+- Deterministic invariant checks 6 and 7 (`breach_refund_stripped` and
+  `redacted_span_replaced` in `redline_invariants.py`, also enforced in
+  `RULEBOOK_INVARIANT_POLICY=block`) closing the two remaining 20-MSA
+  defect classes: stripping prepaid-fee refunds on termination for the
+  vendor's uncured material breach, and replacing redacted/blank spans
+  (`[***]`, `[REDACTED]`, `____`) with invented concrete figures instead
+  of preserving the marker or using a bracketed confirmation placeholder.
+
+### Fixed
+
+- Updated the cold-start baseline Playbook (`baseline.py`) and redline
+  system prompts (extracted into `redline_constants.py` to keep
+  `redline_agent.py` under the size limit) to preserve vendor-breach
+  refund carve-outs and prohibit inventing figures over redacted spans.
+  Updated `docs/EVALUATION_RESULTS.md` defect status accordingly.
+- Tightened `redacted_span_replaced` in `redline_invariants.py` to require
+  a newly invented concrete figure so structural deletions (such as
+  striking Termination for Convenience) are not falsely blocked, and
+  clarified in `baseline.py` and `redline_constants.py` that
+  vendor-favorable non-refundable payment clauses without breach-refund
+  carve-outs should be accepted rather than volunteered a refund carve-out.
+- Eliminated the remaining 11 false-positive invariant alerts observed in
+  the 7-MSA spot retest (`split_boundary_orphan` and
+  `suspension_days_mismatch`): `_LIST_LABEL_RE` now recognizes right-paren
+  and table-pipe enumeration items (`a)`, `b) | ...`, `iv) | ...`),
+  `_PAGE_FURNITURE_RE` excludes `Folio ...` and `PAGEBREAK` markers from
+  split-boundary detection, repeated verbatim page-furniture detection
+  lowers its length threshold from 80 to 20 characters, and
+  `suspension_days_mismatch` skips prior-notice periods preceding `notice`.
+- Guarded `sanitize_docx` against `.docx` archives missing
+  `word/document.xml`, raising a clear `ValueError` instead of `KeyError`.
+
+## [0.3.0-beta.0] - 2026-12-16
+
+Package version `0.3.0b0`, web version `0.3.0-beta.0`, Word manifest
+version `0.3.0.0`. Tagged as `v0.3.0-beta.0`. Carries all work merged
+to `main` since `v0.2.0-beta.1` (2026-12-11 to 2026-12-16).
+
+### Security
+
+- Disabled Uvicorn proxy-header trust in `rulebook serve` and stripped
+  client-supplied forwarding headers in the Next.js API proxy, so a
+  spoofed `X-Forwarded-For` cannot reset the in-process rate-limit bucket
+  (verified through a real Uvicorn server).
+- Serialized every Playbook load-modify-save-index path with the API lock
+  plus a cross-process lock file, and added a Playbook revision/ETag check
+  so stale browser edits get HTTP 409 instead of overwriting a newer file.
+- Deleting an onboarding document or template now unlinks its stored file
+  inside the uploads root (after a resolution containment check).
+- `RULEBOOK_INVARIANT_POLICY=block` now retains the proposed target and
+  replacement wording plus rationale in the dropped-edit audit record and
+  shows a persistent dashboard and Word-taskpane warning.
+
+### Removed
+
+- Removed the in-app daily spend budget, reservation ledger, budget API
+  and UI, `RULEBOOK_DRIVE_MAX_SPEND_USD` / `--max-spend-usd` guard, and
+  the budget-only unknown-model pricing settings. There is no in-app
+  spend cap; set a spend limit on your provider key. The request rate
+  limits and the large-document edit budget remain.
+
+### Added
+
 - Expanded public-MSA evaluation (WC-63 in progress): 20 additional SEC
   EDGAR agreements (476,953 words) run on Meta `muse-ember-1.1` at max
   reasoning; counts-only results, per-document verdicts, recurring
@@ -30,8 +193,8 @@ version heading with the release date. See `docs/RELEASING.md`.
   usage accounting. Guarded by tests in `tests/test_llm_client.py`.
 - Internationalization readiness assessment (WC-48, assess only): the new
   `docs/internationalization.md` page inventories the hardcoded UI
-  strings under `web/src` per surface (18 non-test files, 9,689 lines;
-  242 JSX text runs and 345 multi-word copy literals by the documented
+  strings under `web/src` per surface (19 non-test files, 9,667 lines;
+  247 JSX text runs and 342 multi-word copy literals by the documented
   probe), records the English-only status (`lang="en"`, no i18n library,
   no message catalogs, Latin-only font subsets), and names `next-intl`
   as the later lightweight pick if localization becomes a goal. No i18n
@@ -223,6 +386,20 @@ version heading with the release date. See `docs/RELEASING.md`.
   admin-center deployment steps, and the tracked AppSource/Microsoft
   Marketplace submission checklist (domain and Partner Center enrollment
   remain maintainer actions).
+
+### Changed
+
+- Improved fresh-clone `$0` offline demo, `pytest` extras, sample
+  path-quoting, and SEC MockLLM smoke documentation in `README.md`
+  (PR #68), and added `@flaviomartil` to `.all-contributorsrc` and
+  the README Contributors table (PR #89).
+- Relaxed `tests/test_i18n_readiness.py` so unrelated UI edits do not
+  fail exact line/string count assertions while preserving the
+  English-only boundary checks, and marked Roadmap Pillar 4 complete
+  (PR #89).
+- Updated dependencies via Dependabot: `pypdf` 7.3.1 (security limits),
+  `fastapi` 0.167.0, `google-api-python-client` 2.204.1, `google-auth`
+  2.63.5, `@playwright/test` 1.66.0, and GitHub Actions workflow pins.
 
 ## [0.2.0-beta.1] - 2026-12-11
 

@@ -11,13 +11,16 @@ imports use.
 
 from __future__ import annotations
 
+import logging
 import os
 import secrets
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from rulebook import __version__
 from rulebook.api.context import ApiContext
@@ -36,12 +39,34 @@ from rulebook.api.helpers import (
 from rulebook.api.routers.onboarding import build_onboarding_router
 from rulebook.api.routers.overview import build_overview_router
 from rulebook.api.routers.playbook import build_playbook_router
-from rulebook.api.routers.prs import build_prs_router
+from rulebook.api.routers.prs import build_prs_router, migrate_legacy_prs
 from rulebook.api.routers.reviews import build_reviews_router
 from rulebook.api.routers.templates import build_templates_router
 from rulebook.config import RulebookSettings
 from rulebook.llm.client import LLMClient
 from rulebook.logging_config import configure_logging
+
+logger = logging.getLogger("rulebook.api.server")
+
+_STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_BLOCKED_CROSS_SITE_DETAIL = (
+    "Cross-site state-changing requests are blocked. Use the Rulebook dashboard or "
+    "send the request directly from a trusted client."
+)
+
+
+def _normalize_origin(origin: str) -> str:
+    """Lowercase an origin's scheme and host and drop a trailing slash."""
+    cleaned = origin.strip()
+    if not cleaned:
+        return ""
+    parts = urlsplit(cleaned)
+    if not parts.scheme or not parts.netloc:
+        return cleaned.rstrip("/").lower()
+    if parts.path not in ("", "/") or parts.query or parts.fragment:
+        # Not a bare origin; keep it distinct so it cannot match an allowlist entry.
+        return cleaned.rstrip("/").lower()
+    return f"{parts.scheme.lower()}://{parts.netloc.lower()}"
 
 
 def create_app(
@@ -111,8 +136,8 @@ def create_app(
     # limiter both onboarding entry points, because the route groups
     # share this context. Cheap reads, /healthz, and the Drive watch
     # loop are not limited here. These limiters bound request bursts;
-    # the daily spend budget checked before review work starts remains
-    # the spend guard.
+    # there is no in-app daily spend cap, so set a spend limit on your
+    # provider key.
     ctx = ApiContext(
         pb_path=pb_path,
         sqlite_path=sqlite_path,
@@ -128,8 +153,24 @@ def create_app(
         ),
     )
 
+    # Legacy PR backlog consolidation runs once at startup instead of on
+    # GET /api/prs, which stays a pure read (P1-1). A migration failure must
+    # never prevent the server from starting; logs carry error_type only.
+    try:
+        migrate_legacy_prs(ctx)
+    except Exception as exc:  # noqa: BLE001 - startup must survive migration failures
+        logger.warning(
+            "Legacy Playbook PR migration failed",
+            extra={
+                "event": "prs_legacy_migration_failed",
+                "error_type": type(exc).__name__,
+            },
+        )
+
     env_origins = [
-        o.strip() for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",") if o.strip()
+        normalized
+        for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",")
+        if (normalized := _normalize_origin(o))
     ]
     allowed_origins = list(
         dict.fromkeys(
@@ -142,6 +183,45 @@ def create_app(
             ]
         )
     )
+    allowed_origins_set = frozenset(allowed_origins)
+
+    @api.middleware("http")
+    async def guard_cross_site_mutations(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        """Block cross-site browser mutations while leaving non-browser clients alone.
+
+        Browsers send ``Sec-Fetch-Site: cross-site`` even when they omit
+        ``Origin`` (for example some navigations and form-like submissions),
+        so the fetch metadata is checked first and a cross-site value is
+        blocked outright. When ``Origin`` is present, only the dashboard,
+        Word taskpane, configured ``RULEBOOK_WEB_ORIGINS``, and the API's own
+        origin are allowed. curl, the CLI, server-to-server calls, and the
+        test client send neither header and pass unchanged.
+        """
+        if request.method in _STATE_CHANGING_METHODS and request.url.path.startswith("/api/"):
+            fetch_site = request.headers.get("sec-fetch-site", "").strip().lower()
+            if fetch_site == "cross-site":
+                return JSONResponse(
+                    {"detail": _BLOCKED_CROSS_SITE_DETAIL},
+                    status_code=403,
+                )
+            origin = request.headers.get("origin")
+            if origin is not None:
+                normalized = _normalize_origin(origin)
+                own_origin = _normalize_origin(f"{request.url.scheme}://{request.url.netloc}")
+                if not normalized or (
+                    normalized not in allowed_origins_set and normalized != own_origin
+                ):
+                    return JSONResponse(
+                        {"detail": _BLOCKED_CROSS_SITE_DETAIL},
+                        status_code=403,
+                    )
+        return await call_next(request)
+
+    # Registered before CORS so CORS stays the outermost middleware and can
+    # still answer preflight OPTIONS requests and decorate allowed responses.
     api.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,

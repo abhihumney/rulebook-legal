@@ -4,6 +4,13 @@
 Microsoft Word Add-in.** Licensed under
 [Apache-2.0](https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE).
 
+<video controls playsinline preload="metadata" poster="demo-poster.jpg" style="width:100%;border-radius:10px;">
+  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4" type="video/mp4">
+  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm" type="video/webm">
+</video>
+
+*1m45s walkthrough (1.2x, 4K-sourced, audio & captions): 5-Minute Onboarding -> Deal Review & 7 Safety Gates -> Native Microsoft Word Add-in -> Living Playbook.* Full 1080p download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm).
+
 Rulebook turns a legal team's historical negotiation folders (*Initial
 Draft, Redline Rounds, Final Executed*) into a transparent, Git-versioned
 **Living Playbook**, performs **surgical native `.docx` Track Changes**
@@ -17,14 +24,6 @@ directly from your lawyers' real edits.
 > `127.0.0.1` (localhost) or a private network or VPN, or behind an
 > authenticated HTTPS reverse proxy. See [Providers and privacy](providers-and-privacy.md)
 > and the [privacy and security threat model](PRIVACY_AND_SECURITY.md).
-
-[![Rulebook demo: Smart Playbook Updates cards in the web dashboard](demo-poster.jpg)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
-
-[Watch the demo (MP4)](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.mp4)
-or the
-[WebM version](https://github.com/abhihumney/rulebook-legal/releases/download/v0.2.0-beta/demo.webm).
-The video is hosted as a release asset; the poster frame above is the only
-demo image kept in the repo.
 
 ## Start here
 

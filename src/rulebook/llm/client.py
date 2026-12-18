@@ -90,9 +90,17 @@ def merge_usage(primary: LLMUsage, secondary: LLMUsage | None) -> LLMUsage:
     """Merge primary review usage with optional separate triage-model usage."""
     if secondary is None or secondary.calls == 0:
         return primary.model_copy(deep=True)
-    cost_source = (
-        primary.cost_source if primary.cost_source == secondary.cost_source else "estimated_table"
-    )
+    cost_source: Literal["provider_reported", "estimated_table", "unknown"]
+    if "unknown" in (primary.cost_source, secondary.cost_source):
+        # Never let an unpriced triage/primary call hide behind the other
+        # model's table estimate.
+        cost_source = "unknown"
+    else:
+        cost_source = (
+            primary.cost_source
+            if primary.cost_source == secondary.cost_source
+            else "estimated_table"
+        )
     return LLMUsage(
         provider=primary.provider or secondary.provider,
         model=primary.model or secondary.model,
@@ -372,6 +380,25 @@ class HTTPXLLMClient:
             )
         return key
 
+    def ensure_configured(self) -> None:
+        """Fail fast with ``_require_key``'s error when a provider key is missing.
+
+        Lets the API return a friendly 400 configuration error before starting
+        optional work that would fail mid-way on the first provider call. The
+        local Ollama provider needs no key.
+        """
+        provider = self.settings.provider
+        key_specs = {
+            "openrouter": (self.settings.openrouter_api_key, "OPENROUTER_API_KEY"),
+            "openai": (self.settings.openai_api_key, "OPENAI_API_KEY"),
+            "meta": (self.settings.meta_api_key, "META_API_KEY"),
+            "anthropic": (self.settings.anthropic_api_key, "ANTHROPIC_API_KEY"),
+            "gemini": (self.settings.gemini_api_key, "GEMINI_API_KEY"),
+        }
+        spec = key_specs.get(provider)
+        if spec is not None:
+            self._require_key(spec[0], spec[1])
+
     def complete_text(
         self,
         system_prompt: str,
@@ -391,7 +418,7 @@ class HTTPXLLMClient:
                 headers = {
                     "Authorization": f"Bearer {api_key}",
                     "X-Title": "Rulebook",
-                    "HTTP-Referer": "https://github.com/rulebook-legal/rulebook",
+                    "HTTP-Referer": "https://github.com/abhihumney/rulebook-legal",
                     "Content-Type": "application/json",
                 }
                 if cache_prefix:
@@ -521,16 +548,17 @@ class HTTPXLLMClient:
 
         if provider == "gemini":
             api_key = self._require_key(self.settings.gemini_api_key, "GEMINI_API_KEY")
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}"
-                f":generateContent?key={api_key}"
-            )
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            headers = {
+                "x-goog-api-key": api_key,
+                "Content-Type": "application/json",
+            }
             payload = {
                 "systemInstruction": {"parts": [{"text": system_prompt}]},
                 "contents": [{"role": "user", "parts": [{"text": combined_user}]}],
                 "generationConfig": {"temperature": 0.1},
             }
-            data = self._post_with_retry(url, json_payload=payload)
+            data = self._post_with_retry(url, headers=headers, json_payload=payload)
             self._record_usage(data, provider)
             candidates = data.get("candidates", [])
             if not candidates:

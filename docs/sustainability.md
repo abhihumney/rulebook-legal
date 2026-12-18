@@ -71,20 +71,11 @@ above as not offered.
 
 ## Sponsorship
 
-[.github/FUNDING.yml](https://github.com/abhihumney/rulebook-legal/blob/main/.github/FUNDING.yml)
-lists the GitHub handle `abhihumney` for
-[GitHub Sponsors](https://github.com/sponsors/abhihumney).
-
-As of 2026-12-12 the Sponsors page redirects to the maintainer
-profile because enrollment is not complete: enabling sponsorships
-requires the maintainer to finish the GitHub Sponsors signup (profile,
-payout, and tax details) in their own account, which is a maintainer
-account action and not part of this repository change. The Sponsor
-button becomes functional once that signup is done.
-
-Sponsorship is voluntary support for maintenance time. It does not
-buy support, hosting, license rights, or control over the roadmap,
-and unsponsored users keep the same Apache-2.0 rights.
+Sponsorship is not enabled today: there is no funding entry on the
+repository and no Sponsor button. If sponsorship is enabled later, it
+will be voluntary support for maintenance time. It does not buy
+support, hosting, license rights, or control over the roadmap, and
+unsponsored users keep the same Apache-2.0 rights.
 
 ## Evaluating Rulebook today
 

@@ -85,11 +85,11 @@ mock LLM client, so it spends no API credits.
 | Check | Command | When to run |
 | :--- | :--- | :--- |
 | Python tests | `uv run pytest -q` | On every Python change |
-| Python coverage | `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-report=json:.coverage.json --cov-fail-under=85 && uv run python scripts/check_coverage.py` | On every Python change; CI enforces the 85% total floor plus per-file floors (CLI 85%, benchmark 80%, llm/client 85%) on Python 3.12 and 3.13 (WC-13, raised in WC-15 and WC-45) |
+| Python coverage | `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-report=json:.coverage.json --cov-fail-under=85 && uv run python scripts/check_coverage.py` | On every Python change; CI enforces the 85% total floor plus per-file floors (CLI 85%, benchmark 80%, llm/client 85%) on Python 3.12, 3.13, and 3.14 (WC-13, raised in WC-15 and WC-45) |
 | Lint and format | `uv run ruff check src tests`, `uv run ruff format --check src tests` | On every Python change; runs in CI (WC-11, WC-13) |
 | Type checking | `uv run mypy src/rulebook` | On every Python change; runs in CI (WC-12) |
 | Version consistency | `uv run python scripts/check_versions.py` | On any change touching versions; CI fails on drift |
-| Dependency security audit | `uv export --frozen --all-extras --no-hashes --no-emit-project --format requirements-txt --output-file security-audit-requirements.txt`, then `uvx pip-audit@2.10.1 -r security-audit-requirements.txt --no-deps --disable-pip --format json --progress-spinner off --output pip-audit.json`, then `uv run python scripts/security_audit.py python pip-audit.json`; in `web/`, `pnpm audit --json > pnpm-audit.json`, then `uv run python scripts/security_audit.py web web/pnpm-audit.json` | On any dependency change (`pyproject.toml`, `uv.lock`, `web/package.json`, `web/pnpm-lock.yaml`); CI runs both audits weekly and on PRs and fails on critical findings (WC-18) |
+| Dependency security audit | `uv export --frozen --all-extras --no-hashes --no-emit-project --format requirements-txt --output-file security-audit-requirements.txt`, then `uvx pip-audit@2.10.1 -r security-audit-requirements.txt --no-deps --disable-pip --format json --progress-spinner off --output pip-audit.json`, then `uv run python scripts/security_audit.py python pip-audit.json`; in `web/`, `pnpm audit --json > pnpm-audit.json`, then `uv run python scripts/security_audit.py web web/pnpm-audit.json`; in `charts/`, `pnpm audit --json > pnpm-audit.json`, then `uv run python scripts/security_audit.py charts charts/pnpm-audit.json` | On any dependency change (`pyproject.toml`, `uv.lock`, `web/package.json`, `web/pnpm-lock.yaml`, `charts/package.json`, `charts/pnpm-lock.yaml`); CI runs all three audits weekly and on PRs and fails on critical findings (WC-18) |
 | SEC benchmark smoke ($0) | `uv run python scripts/eval_sec_msas.py --mock` | On changes to review or benchmark behavior; downloads the three pinned SEC exhibits and runs the MockLLM path with invariant checks (WC-26) |
 | Offline trap rubric ($0) | `uv run pytest -q tests/test_trap_rubric.py` | On changes to clause routing, batch dispositions, or invariant checks; named synthetic trap cases in `tests/conftest.py`, run by the full suite in CI (WC-27) |
 | Pilot scorecard ($0) | `uv run python scripts/pilot_scorecard.py validate examples/pilot-scorecard.synthetic.json` and `... render examples/pilot-scorecard.synthetic.json` | On changes to the shadow pilot protocol or scorecard schema (`docs/PILOT_PROTOCOL.md`, `scripts/pilot_scorecard.py`); counts-only synthetic example, no contract text (WC-51) |
@@ -99,8 +99,10 @@ mock LLM client, so it spends no API credits.
 | Web browser smoke and accessibility | `cd web && pnpm run test:e2e` (needs a prior `pnpm build` and `pnpm exec playwright install chromium`) | On `web/` changes that touch rendering or API calls; Playwright Chromium specs with the API mocked at the network layer, so they stay $0 and LLM-free; the WC-38 axe spec audits the five routes under WCAG 2.1 AA tags (see `docs/accessibility.md`) |
 | Web types | `cd web && pnpm exec tsc --noEmit` | On any `web/` change |
 | Web build | `cd web && pnpm build` | On any `web/` change |
+| Chart assets | `cd charts && pnpm install && pnpm run build` (CI runs `cd charts && pnpm run check`) | On any `charts/` or chart data change; regenerates `docs/assets/expanded-benchmarks.svg` and `docs/assets/expanded-benchmarks.png`; see [`charts/README.md`](charts/README.md) and the Charts CI job |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
 | Docs site build | `uv run --extra docs mkdocs build --strict` | On any `docs/` or `mkdocs.yml` change; CI builds the site on every relevant PR and deploys GitHub Pages from `main` only (WC-32) |
+| Link check (optional) | `python3 scripts/check_links.py` (add `--strict` to fail on warnings) | Optional local check for links in `README.md` and public `docs/**/*.md` (internal maintainer docs are excluded); also runs weekly and on demand in the Link check workflow, not as a required PR check (P1-10) |
 
 Notes:
 
@@ -148,8 +150,8 @@ Style expectations today:
   `uv run python scripts/check_versions.py` and fix drift the way WC-02 set up.
 
 Ruff configuration and formatting landed in WC-11, and mypy type checking
-landed in WC-12. CI wiring for all of these gates (Python 3.12 and 3.13
-test matrix with the coverage floor, Ruff check and format check, mypy,
+landed in WC-12. CI wiring for all of these gates (Python 3.12, 3.13, and
+3.14 test matrix with the coverage floor, Ruff check and format check, mypy,
 web typecheck and build, and both Docker builds) landed in WC-13. Web
 lint landed in WC-36: ESLint 9 with a flat config (`web/eslint.config.mjs`,
 `next/core-web-vitals` plus `next/typescript`) runs as `pnpm run lint` in

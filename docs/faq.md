@@ -84,9 +84,7 @@ in this repository today; self-hosting with your own provider keys
 and the shadow-mode [Pilot protocol](PILOT_PROTOCOL.md) are the
 supported evaluation paths. See
 [Sustainability and support](sustainability.md) for what community
-support covers, what it does not, and how voluntary sponsorship
-through `.github/FUNDING.yml` works (enrollment pending, see that
-page).
+support covers, what it does not, and the current sponsorship status.
 
 ## How do I verify a change without spending anything?
 

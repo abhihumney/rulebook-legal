@@ -10,8 +10,6 @@ from fastapi.testclient import TestClient
 
 from rulebook.api.server import create_app
 from rulebook.config import RulebookSettings
-from rulebook.drive.client import LocalDriveBackend
-from rulebook.drive.sync import DriveSyncEngine, today_spend_key
 from rulebook.llm.client import MockLLMClient
 from rulebook.models import ClauseDisposition, Playbook, PlaybookRule, PrecedentRef
 from rulebook.ooxml.parser import parse_docx
@@ -57,7 +55,7 @@ def _build_mock_llm() -> MockLLMClient:
     return MockLLMClient(handler=handler)
 
 
-def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: Path) -> None:
+def test_web_api_end_to_end_review_playbook_templates_and_prs(tmp_path: Path) -> None:
     pb_path = tmp_path / "playbook.yaml"
     db_path = tmp_path / "rulebook.db"
     uploads_dir = tmp_path / "uploads"
@@ -94,7 +92,7 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
         pb_path,
     )
 
-    settings = RulebookSettings(_env_file=None, drive_max_spend_usd=1.0)
+    settings = RulebookSettings(_env_file=None)
     api = create_app(
         playbook_path=pb_path,
         db_path=db_path,
@@ -111,8 +109,7 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     ov_data = ov.json()
     assert ov_data["playbook"]["rule_count"] == 2
     assert ov_data["playbook"]["locked_count"] == 1
-    assert ov_data["budget"]["daily_budget_usd"] == 1.0
-    assert ov_data["budget"]["exceeded"] is False
+    assert "budget" not in ov_data
 
     # 2. Pre-flight estimate ($0) with deal_value parsed from filename
     incoming = tmp_path / "Acme_MSA_$250k.docx"
@@ -140,57 +137,6 @@ def test_web_api_end_to_end_review_budget_playbook_templates_and_prs(tmp_path: P
     assert est["deal_value"] == 250000.0
     assert est["customer_ready_filename"] == "Acme_MSA_Customer_Ready.docx"
     assert est["detected_paper_type"] == "customer_paper"
-
-    # 3. Simulate exceeded daily budget -> 402 block, then unblock via /api/budget/add (shared with DriveSyncEngine)
-    db = RulebookDB(db_path)
-    db.set_sync_meta(today_spend_key(), "1.250000")
-    db.close()
-
-    with incoming.open("rb") as fh:
-        blocked = client.post(
-            "/api/reviews/upload",
-            files={
-                "file": (
-                    "Acme_MSA_$250k.docx",
-                    fh,
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                )
-            },
-            data={"paper_type": "auto"},
-        )
-    assert blocked.status_code == 402
-    assert blocked.json()["budget_exceeded"] is True
-
-    add_res = client.post("/api/budget/add", json={"add_usd": 10.0})
-    assert add_res.status_code == 200
-    assert add_res.json()["budget"]["daily_budget_usd"] == 11.0
-    assert add_res.json()["budget"]["exceeded"] is False
-
-    # Verify DriveSyncEngine shares the same daily budget bonus
-    drive_root = tmp_path / "local_drive"
-    db = RulebookDB(db_path)
-    try:
-        engine = DriveSyncEngine(
-            LocalDriveBackend(drive_root),
-            root_folder_id=".",
-            playbook_path=pb_path,
-            db=db,
-            cache_dir=tmp_path / "drive_cache",
-            settings=settings,
-            llm_client=_build_mock_llm(),
-        )
-        engine.init_folders()
-        build_synthetic_docx(
-            drive_root / "inbox" / "Drive_Deal.docx",
-            [
-                {"text": 'Between VendorCo ("Provider") and Client ("Customer").'},
-                {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days."},
-            ],
-        )
-        drive_rep = engine.sync_once()
-        assert drive_rep.inbox_reviewed == 1
-    finally:
-        db.close()
 
     # 4. Upload & review via API -> download AI_v1.docx & Customer_Ready.docx
     with incoming.open("rb") as fh:
@@ -371,7 +317,7 @@ def test_web_api_async_review_job_flow(tmp_path: Path) -> None:
         playbook_path=pb_path,
         db_path=db_path,
         uploads_dir=uploads_dir,
-        settings=RulebookSettings(_env_file=None, drive_max_spend_usd=5.0),
+        settings=RulebookSettings(_env_file=None),
         llm_factory=_build_mock_llm,
         triage_llm_factory=lambda: None,
     )
@@ -512,7 +458,7 @@ def test_api_serializes_incomplete_review_status_and_job_state(tmp_path: Path) -
         playbook_path=pb_path,
         db_path=db_path,
         uploads_dir=uploads_dir,
-        settings=RulebookSettings(_env_file=None, drive_max_spend_usd=5.0),
+        settings=RulebookSettings(_env_file=None),
         llm_factory=_partial_fail_llm,
         triage_llm_factory=lambda: None,
     )
@@ -634,7 +580,7 @@ def test_word_inline_feedback_revert_endpoint_and_empty_boot_and_artifacts(tmp_p
         playbook_path=pb_path,
         db_path=db_path,
         uploads_dir=tmp_path / "uploads",
-        settings=RulebookSettings(_env_file=None, drive_max_spend_usd=10.0),
+        settings=RulebookSettings(_env_file=None),
         llm_factory=_build_mock_llm,
         triage_llm_factory=lambda: None,
     )
@@ -1022,7 +968,7 @@ def test_feedback_upload_cap_boundary_accepts_at_cap_rejects_over(tmp_path: Path
 def test_review_summary_serializes_invariant_violations(tmp_path: Path) -> None:
     """WC-50: the API summary/detail payload carries the hard-gate violations."""
     from rulebook.api.server import _serialize_review_summary
-    from rulebook.models import InvariantViolationNote, ReviewManifest
+    from rulebook.models import DroppedEditNote, InvariantViolationNote, ReviewManifest
 
     manifest = ReviewManifest(
         run_id="synthetic-run",
@@ -1037,6 +983,18 @@ def test_review_summary_serializes_invariant_violations(tmp_path: Path) -> None:
                 detail="Inverted liability cap in p=1 and p=2.",
             )
         ],
+        dropped_edits=[
+            DroppedEditNote(
+                paragraph_index=2,
+                clause_id="limitation_of_liability",
+                section="17.3",
+                kind="inverted_super_cap",
+                detail="Inverted liability cap in p=1 and p=2.",
+                target_span="$5,000,000",
+                replacement_span="$1,000,000",
+                rationale="Bound the exceptions cap below the general cap.",
+            )
+        ],
     )
     db = RulebookDB(tmp_path / "rulebook.db")
     summary = _serialize_review_summary(manifest, db, tmp_path / "uploads")
@@ -1046,5 +1004,18 @@ def test_review_summary_serializes_invariant_violations(tmp_path: Path) -> None:
             "kind": "inverted_super_cap",
             "paragraph_indices": [1, 2],
             "detail": "Inverted liability cap in p=1 and p=2.",
+        }
+    ]
+    assert summary["dropped_edit_count"] == 1
+    assert summary["dropped_edits"] == [
+        {
+            "paragraph_index": 2,
+            "clause_id": "limitation_of_liability",
+            "section": "17.3",
+            "kind": "inverted_super_cap",
+            "detail": "Inverted liability cap in p=1 and p=2.",
+            "target_span": "$5,000,000",
+            "replacement_span": "$1,000,000",
+            "rationale": "Bound the exceptions cap below the general cap.",
         }
     ]

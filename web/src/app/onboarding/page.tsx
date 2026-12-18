@@ -9,6 +9,7 @@ import {
   deleteOnboardingDoc,
   fetchOnboardingJob,
   fetchOnboardingProfile,
+  isNotFoundError,
   startOnboardingJob,
 } from "@/lib/api";
 import type {
@@ -294,7 +295,7 @@ export default function OnboardingWizardPage() {
     try {
       await deleteOnboardingDoc(docId);
       setExistingDocs((prev) => prev.filter((d) => d.doc_id !== docId));
-      setStatusMsg(`Removed "${filename}" from onboarding history.`);
+      setStatusMsg(`Removed "${filename}" and deleted its stored file.`);
       setRefreshTick((t) => t + 1);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not delete document.");
@@ -397,7 +398,16 @@ export default function OnboardingWizardPage() {
         } else {
           setActiveJob(latest);
         }
-      } catch {
+      } catch (err) {
+        if (cancelled) return;
+        if (isNotFoundError(err)) {
+          setSubmitting(false);
+          setActiveJob(null);
+          setErrorMsg(
+            "This setup job is no longer available (it may have expired or the server restarted). Submit again to retry.",
+          );
+          return;
+        }
         // Retry next tick
       }
     }, 1000);

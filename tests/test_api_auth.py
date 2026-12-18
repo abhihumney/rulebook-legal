@@ -33,7 +33,7 @@ def test_api_key_unset_is_noop(tmp_path: Path) -> None:
     client = _make_client(tmp_path)
     res = client.get("/api/overview")
     assert res.status_code == 200
-    res = client.post("/api/budget/add", json={"add_usd": 1.0})
+    res = client.post("/api/onboarding/complete")
     assert res.status_code == 200
 
 
@@ -82,15 +82,10 @@ def test_api_key_malformed_authorization_rejected(tmp_path: Path) -> None:
 
 def test_api_key_protects_mutating_endpoints(tmp_path: Path) -> None:
     client = _make_client(tmp_path, api_key=TEST_KEY)
-    res = client.post("/api/budget/add", json={"add_usd": 1.0})
+    res = client.post("/api/onboarding/complete")
     assert res.status_code == 401
-    res = client.post(
-        "/api/budget/add",
-        json={"add_usd": 1.0},
-        headers={"X-API-Key": TEST_KEY},
-    )
+    res = client.post("/api/onboarding/complete", headers={"X-API-Key": TEST_KEY})
     assert res.status_code == 200
-    assert res.json()["added_usd"] == 1.0
 
 
 def test_api_key_loaded_from_env(tmp_path: Path, monkeypatch) -> None:

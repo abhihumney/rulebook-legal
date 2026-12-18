@@ -19,21 +19,25 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
 from rulebook.api.context import ApiContext
+from rulebook.api.errors import (
+    DOCX_PARSE_MESSAGE,
+    detail_with_code,
+    friendly_error,
+)
 from rulebook.api.helpers import (
     WordInlineFeedbackRequest,
-    _budget_snapshot,
     _build_review_steps,
     _client_id,
     _estimate_review_seconds,
     _load_or_default_playbook,
-    _parse_bool,
     _parse_optional_float,
     _parse_optional_int,
     _read_upload_capped,
+    _remove_contained_dir,
     _resolve_ready_path,
     _safe_filename,
     _serialize_review_detail,
@@ -45,14 +49,8 @@ from rulebook.corpus.templates import (
     detect_silent_template_edits,
     match_document_to_templates,
 )
-from rulebook.drive.sync import (
-    add_today_spend,
-    parse_deal_value_from_filename,
-)
-from rulebook.llm.client import (
-    LLMClient,
-    estimate_cost_usd,
-)
+from rulebook.drive.sync import parse_deal_value_from_filename
+from rulebook.llm.client import LLMClient, estimate_cost_usd
 from rulebook.logging_config import bind_correlation
 from rulebook.models import (
     Playbook,
@@ -77,6 +75,42 @@ from rulebook.review.redline_agent import (
 logger = logging.getLogger("rulebook.api.server")
 
 
+def _cleanup_failed_run_folder(ctx: ApiContext, folder: Path) -> bool:
+    """Remove a failed review's staged folder when no saved manifest references it.
+
+    Resolves the folder under ``ctx.uploads_root`` and refuses anything outside
+    the root (or the root itself). A ``ReviewManifest`` row that points at a
+    file inside the folder means the review already saved its DB row and
+    generated outputs, so the folder is kept and stays downloadable.
+    """
+    root = ctx.uploads_root.resolve()
+    try:
+        resolved = folder.resolve()
+    except OSError:
+        return False
+    if resolved == root or not resolved.is_relative_to(root):
+        logger.warning(
+            "refused to clean a failed run folder outside the uploads root",
+            extra={"event": "run_folder_cleanup_refused_outside_root"},
+        )
+        return False
+    if not resolved.exists():
+        return False
+    with ctx.open_db() as db:
+        for manifest in db.list_manifests():
+            for raw in (manifest.source_docx, manifest.output_docx):
+                if not raw:
+                    continue
+                try:
+                    referenced = Path(raw).resolve()
+                except OSError:
+                    continue
+                if referenced.is_relative_to(resolved):
+                    return False
+    shutil.rmtree(resolved, ignore_errors=True)
+    return not resolved.exists()
+
+
 def build_reviews_router(ctx: ApiContext) -> APIRouter:
     router = APIRouter()
 
@@ -94,6 +128,37 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             if manifest is None:
                 raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
             return _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
+
+    @router.delete("/api/reviews/{run_id}")
+    def delete_review(run_id: str) -> dict[str, Any]:
+        """Delete a review and its generated files.
+
+        Removes the uploaded agreement, generated ``.docx`` and manifest files,
+        the manifest JSON / ready-doc copies, and the ``feedback_<run_id>``
+        upload folder for this review, plus the manifest row and the
+        ``ready_docx:<run_id>`` sync meta key. Folders are removed only when
+        their resolved path is inside ``uploads_root`` and is not the root
+        itself. Learned ``feedback_items`` and Playbook PRs derived from the
+        review are kept because they feed the Living Playbook.
+        """
+        if "/" in run_id or "\\" in run_id or ".." in run_id:
+            raise HTTPException(status_code=400, detail="Invalid review run id.")
+        with ctx.open_db() as db:
+            manifest = db.get_manifest(run_id)
+            if manifest is None:
+                raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
+            folders = [
+                Path(manifest.source_docx).parent,
+                Path(manifest.output_docx).parent,
+                ctx.uploads_root / f"feedback_{run_id}",
+            ]
+            files_removed = False
+            for folder in folders:
+                if _remove_contained_dir(folder, ctx.uploads_root):
+                    files_removed = True
+            db.delete_sync_meta(f"ready_docx:{run_id}")
+            db.delete_manifest(run_id)
+        return {"deleted": run_id, "files_removed": files_removed}
 
     @router.post("/api/reviews/estimate")
     async def estimate_review(
@@ -117,11 +182,23 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         with tempfile.TemporaryDirectory() as td:
             tmp_docx = Path(td) / filename
             tmp_docx.write_bytes(raw_bytes)
-            doc = parse_docx(tmp_docx)
+            try:
+                doc = parse_docx(tmp_docx)
+            except Exception as exc:  # noqa: BLE001 - report any unreadable upload as a plain-English 400
+                logger.warning(
+                    "review estimate parse failed",
+                    extra={
+                        "event": "review_estimate_parse_failed",
+                        "error_type": type(exc).__name__,
+                    },
+                )
+                raise HTTPException(
+                    status_code=400,
+                    detail=detail_with_code(DOCX_PARSE_MESSAGE, "invalid_document"),
+                ) from exc
 
         with ctx.open_db() as db:
             templates = db.list_templates()
-            budget = _budget_snapshot(db, ctx.cfg)
 
         matched_tpl, tpl_sim = match_document_to_templates(doc, templates)
         if paper_type == "auto":
@@ -229,16 +306,14 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             "estimated_cost_usd": round(est_cost, 4),
             "estimated_seconds_min": est_sec_min,
             "estimated_seconds_max": est_sec_max,
-            "budget": budget,
         }
 
     async def _prepare_review_job(
         file: UploadFile,
         deal_value: str,
         max_clauses: str,
-        override_budget: str,
         client_id: str,
-    ) -> tuple[Playbook, Path, Path, Path, float | None, int | None] | JSONResponse:
+    ) -> tuple[Playbook, Path, Path, Path, float | None, int | None]:
         filename = _safe_filename(file.filename)
         if Path(filename).suffix.lower() != ".docx":
             raise HTTPException(
@@ -256,29 +331,10 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         fname_value, customer_stem = parse_deal_value_from_filename(filename)
         resolved_value = parsed_value if parsed_value is not None else fname_value
         parsed_max_clauses = _parse_optional_int(max_clauses)
-        force_budget = _parse_bool(override_budget)
 
-        with ctx.open_db() as db:
-            budget = _budget_snapshot(db, ctx.cfg)
-            if budget["exceeded"] and not force_budget:
-                return JSONResponse(
-                    status_code=402,
-                    content={
-                        "detail": (
-                            f"Daily review budget reached (${budget['today_spend_usd']:.4f} / "
-                            f"${budget['daily_budget_usd']:.2f}). Add daily budget or confirm override."
-                        ),
-                        "budget_exceeded": True,
-                        "budget": budget,
-                    },
-                )
-
-        # Rate limit (WC-35) after the budget gate: requests rejected
-        # above for validation or budget reasons never reach the
-        # expensive review pipeline, so they do not consume quota.
-        # Counting here, before the upload is streamed to disk, bounds
-        # how many review jobs one client can start per window across
-        # both the async (/start) and sync (/upload) entry points.
+        # Rate limit (WC-35) before the upload is streamed to disk, bounding
+        # how many review jobs one client can start per window across both
+        # the async (/start) and sync (/upload) entry points.
         ctx.enforce_rate_limit(
             ctx.review_rate_limiter,
             category="review",
@@ -292,8 +348,8 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         in_path = run_folder / filename
         try:
             await _stream_upload_capped(file, in_path, filename, ctx.cfg.max_upload_bytes)
-        except HTTPException:
-            shutil.rmtree(run_folder, ignore_errors=True)
+        except Exception:
+            _cleanup_failed_run_folder(ctx, run_folder)
             raise
 
         stem = Path(filename).stem
@@ -347,11 +403,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 manifest.model_dump_json(indent=2), encoding="utf-8"
             )
             db.set_sync_meta(f"ready_docx:{manifest.run_id}", str(ready_path))
-            if manifest.usage.estimated_cost_usd > 0:
-                add_today_spend(db, manifest.usage.estimated_cost_usd)
-            detail = _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
-            detail["budget"] = _budget_snapshot(db, ctx.cfg)
-            return detail
+            return _serialize_review_detail(manifest, db, ctx.uploads_root, playbook)
 
     @router.post("/api/reviews/upload")
     async def upload_and_review(
@@ -360,22 +412,32 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         deal_value: str = Form(""),
         paper_type: Literal["auto", "customer_paper", "our_paper"] = Form("auto"),
         max_clauses: str = Form(""),
-        override_budget: str = Form("false"),
     ) -> Any:
-        prepared = await _prepare_review_job(
-            file, deal_value, max_clauses, override_budget, _client_id(request)
-        )
-        if isinstance(prepared, JSONResponse):
-            return prepared
+        prepared = await _prepare_review_job(file, deal_value, max_clauses, _client_id(request))
         playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
 
         try:
             llm = ctx.make_llm()
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
-            raise HTTPException(
-                status_code=400, detail=f"LLM client configuration error: {exc}"
-            ) from exc
+            _cleanup_failed_run_folder(ctx, in_path.parent)
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Could not configure the model provider. Check the server LLM settings, "
+                    "then try again."
+                ),
+                fallback_code="llm_config_error",
+            )
+            logger.warning(
+                "review LLM configuration failed",
+                extra={
+                    "event": "review_llm_config_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            raise HTTPException(status_code=400, detail=detail_with_code(message, code)) from exc
 
         try:
             return await run_in_threadpool(
@@ -391,7 +453,28 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 parsed_max_clauses,
             )
         except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Contract review failed: {exc}") from exc
+            _cleanup_failed_run_folder(ctx, in_path.parent)
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Contract review failed. Check the server logs for the error code, "
+                    "then try again."
+                ),
+                fallback_code="review_failed",
+            )
+            is_parse_error = code == "invalid_document"
+            logger.warning(
+                "review parse failed" if is_parse_error else "review failed",
+                extra={
+                    "event": "review_parse_failed" if is_parse_error else "review_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            status_code = 400 if code in {"invalid_document", "llm_not_configured"} else 500
+            raise HTTPException(
+                status_code=status_code, detail=detail_with_code(message, code)
+            ) from exc
 
     @router.post("/api/reviews/start", status_code=202)
     async def start_review_job(
@@ -400,27 +483,38 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         deal_value: str = Form(""),
         paper_type: Literal["auto", "customer_paper", "our_paper"] = Form("auto"),
         max_clauses: str = Form(""),
-        override_budget: str = Form("false"),
     ) -> Any:
-        prepared = await _prepare_review_job(
-            file, deal_value, max_clauses, override_budget, _client_id(request)
-        )
-        if isinstance(prepared, JSONResponse):
-            return prepared
+        prepared = await _prepare_review_job(file, deal_value, max_clauses, _client_id(request))
         playbook, in_path, out_path, ready_path, resolved_value, parsed_max_clauses = prepared
 
         try:
             llm = ctx.make_llm()
             triage_llm = ctx.make_triage_llm()
         except Exception as exc:
-            raise HTTPException(
-                status_code=400, detail=f"LLM client configuration error: {exc}"
-            ) from exc
+            _cleanup_failed_run_folder(ctx, in_path.parent)
+            message, code = friendly_error(
+                exc,
+                fallback=(
+                    "Could not configure the model provider. Check the server LLM settings, "
+                    "then try again."
+                ),
+                fallback_code="llm_config_error",
+            )
+            logger.warning(
+                "review LLM configuration failed",
+                extra={
+                    "event": "review_llm_config_failed",
+                    "error_type": type(exc).__name__,
+                    "error_code": code,
+                },
+            )
+            raise HTTPException(status_code=400, detail=detail_with_code(message, code)) from exc
 
         job_id = f"job-{uuid.uuid4().hex[:10]}"
         started_at = _utc_now()
         initial_steps = _build_review_steps(2, "Starting review…")
         with ctx.jobs_lock:
+            ctx.prune_jobs_locked()
             ctx.jobs[job_id] = {
                 "job_id": job_id,
                 "status": "running",
@@ -435,6 +529,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                 "run_id": "",
                 "detail": None,
                 "error": "",
+                "error_code": "",
             }
 
         # Counts and IDs only (WC-34): the uploaded filename can carry
@@ -537,6 +632,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
                     ctx.jobs[job_id]["run_id"] = str(detail.get("run_id", ""))
                     ctx.jobs[job_id]["detail"] = detail
+                    ctx.prune_jobs_locked()
                 logger.info(
                     "review job incomplete" if is_incomplete else "review job completed",
                     extra={
@@ -549,19 +645,29 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                     },
                 )
             except Exception as exc:  # noqa: BLE001 - job thread must record the failure in job state instead of propagating
+                message, code = friendly_error(
+                    exc,
+                    fallback=(
+                        "Contract review failed. Check the server logs for the error code, "
+                        "then try again."
+                    ),
+                    fallback_code="review_failed",
+                )
                 with ctx.jobs_lock:
                     cur_pct = int(ctx.jobs[job_id].get("progress_pct", 0))
                     ctx.jobs[job_id]["status"] = "failed"
                     ctx.jobs[job_id]["stage"] = "Failed"
                     ctx.jobs[job_id]["steps"] = _build_review_steps(
                         cur_pct,
-                        str(exc)[:120] or "Review failed",
+                        message[:120] or "Review failed",
                         failed=True,
                         live_edit_count=int(ctx.jobs[job_id].get("live_edit_count", 0)),
                     )
                     ctx.jobs[job_id]["completed_at"] = _utc_now()
-                    ctx.jobs[job_id]["error"] = str(exc)
-                # Error type only (WC-34): exception text can embed
+                    ctx.jobs[job_id]["error"] = detail_with_code(message, code)
+                    ctx.jobs[job_id]["error_code"] = code
+                    ctx.prune_jobs_locked()
+                # Error type and code only (WC-34): exception text can embed
                 # provider or prompt fragments and stays out of logs.
                 logger.warning(
                     "review job failed",
@@ -569,8 +675,10 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
                         "job_id": job_id,
                         "event": "review_job_failed",
                         "error_type": type(exc).__name__,
+                        "error_code": code,
                     },
                 )
+                _cleanup_failed_run_folder(ctx, in_path.parent)
 
         def _worker() -> None:
             with bind_correlation(job_id=job_id):
@@ -709,7 +817,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             lawyer_path = fb_dir / filename
             lawyer_path.write_bytes(raw_bytes)
 
-            with ctx.playbook_lock:
+            with ctx.playbook_write():
                 playbook = _load_or_default_playbook(ctx.pb_path)
                 items, prs = analyze_feedback(
                     orig_path,
@@ -757,7 +865,7 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
             manifest = db.get_manifest(run_id)
             if manifest is None:
                 raise HTTPException(status_code=404, detail=f"Review run not found: {run_id}")
-            with ctx.playbook_lock:
+            with ctx.playbook_write():
                 playbook = _load_or_default_playbook(ctx.pb_path)
                 items, prs = analyze_inline_feedback(
                     manifest,

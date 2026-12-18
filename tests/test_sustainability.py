@@ -1,12 +1,10 @@
 """Guard tests for the sustainability statement (WC-47).
 
-``.github/FUNDING.yml`` lists the maintainer handle for voluntary
-GitHub Sponsors support, and ``docs/sustainability.md`` states what
-community support covers, that no paid support, hosting, SLA, or
-price is offered today, and the Apache-2.0 no-warranty position.
-Sponsors enrollment itself is a maintainer account action; these
-guards keep the recorded wording from drifting into an implied
-commercial offering (packaging and pricing stay with WC-54).
+``docs/sustainability.md`` states what community support covers, that no
+paid support, hosting, SLA, or price is offered today, and the Apache-2.0
+no-warranty position. ``.github/FUNDING.yml`` is removed until GitHub
+Sponsors enrollment completes (launch fix P0-5), so no public doc may
+advertise a Sponsor link; packaging and pricing stay with WC-54.
 """
 
 from __future__ import annotations
@@ -14,11 +12,16 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import yaml
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+PUBLIC_COMMUNITY_DOCS = (
+    "README.md",
+    "docs/index.md",
+    "docs/sustainability.md",
+    "docs/faq.md",
+)
 
 
 def _read(path: str) -> str:
@@ -29,9 +32,16 @@ def _normalized(path: str) -> str:
     return " ".join(_read(path).split())
 
 
-def test_funding_file_lists_the_maintainer_handle() -> None:
-    data = yaml.safe_load(_read(".github/FUNDING.yml"))
-    assert data == {"github": "abhihumney"}
+def test_funding_file_is_absent_until_enrollment() -> None:
+    assert not (REPO_ROOT / ".github/FUNDING.yml").exists()
+
+
+def test_public_docs_do_not_link_to_sponsors_or_funding_file() -> None:
+    for path in PUBLIC_COMMUNITY_DOCS:
+        text = _read(path)
+        assert "github.com/sponsors/abhihumney" not in text, path
+        assert ".github/FUNDING.yml" not in text, path
+        assert "enrollment is not complete" not in text, path
 
 
 def test_sustainability_page_states_license_and_no_warranty() -> None:
@@ -65,13 +75,11 @@ def test_sustainability_page_offers_no_paid_support_or_hosting() -> None:
     assert "has not been decided" in text
 
 
-def test_sustainability_page_records_sponsors_enrollment_as_pending() -> None:
+def test_sustainability_page_states_sponsorship_is_not_enabled() -> None:
     text = _normalized("docs/sustainability.md")
-    assert ".github/FUNDING.yml" in text
-    assert "GitHub Sponsors" in text
-    assert "enrollment is not complete" in text
-    assert "maintainer account action" in text
+    assert "Sponsorship is not enabled today" in text
     assert "does not buy support, hosting, license rights" in text
+    assert "Apache-2.0 rights" in text
 
 
 def test_sustainability_page_is_wired_into_the_docs() -> None:
@@ -84,7 +92,6 @@ def test_sustainability_page_is_wired_into_the_docs() -> None:
 
 def test_sustainability_files_have_no_em_dash_or_personal_email() -> None:
     for path in (
-        ".github/FUNDING.yml",
         "docs/sustainability.md",
         "docs/index.md",
         "docs/faq.md",
@@ -92,5 +99,4 @@ def test_sustainability_files_have_no_em_dash_or_personal_email() -> None:
         "CHANGELOG.md",
     ):
         assert "\u2014" not in _read(path), path
-    for path in (".github/FUNDING.yml", "docs/sustainability.md"):
-        assert not EMAIL_RE.search(_read(path)), path
+    assert not EMAIL_RE.search(_read("docs/sustainability.md"))

@@ -48,6 +48,9 @@ def sanitize_docx(
         check_zip_limits(zf.infolist(), limit_bytes, limit_entries)
         zf_files = {name: zf.read(name) for name in zf.namelist()}
 
+    if "word/document.xml" not in zf_files:
+        raise ValueError(f"Invalid .docx file (missing word/document.xml): {input_docx}")
+
     doc_xml = parse_xml_bytes(zf_files["word/document.xml"])
     comments_xml = (
         parse_xml_bytes(zf_files["word/comments.xml"]) if "word/comments.xml" in zf_files else None

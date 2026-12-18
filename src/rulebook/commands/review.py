@@ -18,7 +18,7 @@ from rulebook.ooxml.sanitizer import sanitize_docx
 from rulebook.playbook.pr_engine import (
     maybe_auto_accept_prs,
 )
-from rulebook.playbook.store import RulebookDB, load_playbook
+from rulebook.playbook.store import RulebookDB, load_playbook, playbook_write_lock
 from rulebook.review.feedback import analyze_feedback
 from rulebook.review.redline_agent import review_document
 
@@ -163,29 +163,30 @@ def register_review_commands(app: typer.Typer) -> None:
     ) -> None:
         """Diff AI_v1 vs Lawyer_v2 and generate human-approved Playbook PR proposals."""
         settings = RulebookSettings()
-        playbook = load_playbook(playbook_path)
         manifest = ReviewManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
         db = RulebookDB(db_path)
         try:
-            items, prs = analyze_feedback(
-                original,
-                ai_v1,
-                manifest,
-                lawyer_v2,
-                playbook,
-                db=db,
-                deal_name=deal_name,
-                deal_value=deal_value,
-                repeat_threshold=settings.pr_repeat_threshold,
-                run_id=manifest.run_id,
-            )
-            _, auto_accepted = maybe_auto_accept_prs(
-                playbook,
-                prs,
-                db,
-                playbook_path=playbook_path,
-                threshold=settings.pr_auto_accept_threshold,
-            )
+            with playbook_write_lock(playbook_path).hold():
+                playbook = load_playbook(playbook_path)
+                items, prs = analyze_feedback(
+                    original,
+                    ai_v1,
+                    manifest,
+                    lawyer_v2,
+                    playbook,
+                    db=db,
+                    deal_name=deal_name,
+                    deal_value=deal_value,
+                    repeat_threshold=settings.pr_repeat_threshold,
+                    run_id=manifest.run_id,
+                )
+                _, auto_accepted = maybe_auto_accept_prs(
+                    playbook,
+                    prs,
+                    db,
+                    playbook_path=playbook_path,
+                    threshold=settings.pr_auto_accept_threshold,
+                )
         finally:
             db.close()
 

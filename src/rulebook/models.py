@@ -411,19 +411,23 @@ class InvariantViolationNote(BaseModel):
 
 
 class DroppedEditNote(BaseModel):
-    """An edit withheld from the output document, with the reason.
+    """An edit withheld from the output document, with the reason and wording.
 
     Populated under ``RULEBOOK_INVARIANT_POLICY=block`` (WC-52) when an
     edit participates in a deterministic invariant violation, and by the
     large-document edit budget when a markup exceeds the per-10k-words
-    cap. Dropped edits never reach the .docx; the lawyer sees them here
-    and in the API summary instead of a silent omission.
+    cap. The proposed spans and rationale are retained so a lawyer can
+    review what was almost sent instead of seeing a silent omission.
     """
 
     paragraph_index: int
     clause_id: str = ""
+    section: str = ""
     kind: str = ""
     detail: str = ""
+    target_span: str = ""
+    replacement_span: str = ""
+    rationale: str = ""
 
 
 class ReviewManifest(BaseModel):

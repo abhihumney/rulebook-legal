@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rulebook-legal"
-version = "0.2.0b1"
+version = "0.3.0b1"
 description = "Open-source, privacy-first B2B legal contract redlining engine with negotiation trajectory mining, contract dependency graphs, surgical OOXML track changes, and human-approved Living Playbook PRs."
 # PyPI long description (WC-29): a short install/quickstart page, not the
 # whole GitHub README. The repo README still renders on GitHub as before.
@@ -20,6 +20,7 @@ classifiers = [
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Office/Business",
 ]
 dependencies = [

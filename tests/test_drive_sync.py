@@ -575,7 +575,7 @@ def test_drive_cli_init_dry_run_sync_and_status(tmp_path: Path) -> None:
     assert "Drive Sync Status" in res_status.output
 
 
-def test_drive_sync_rate_limit_and_daily_spend_guardrails(tmp_path: Path) -> None:
+def test_drive_sync_rate_limit_and_no_daily_spend_cap(tmp_path: Path) -> None:
     drive_root = tmp_path / "gdrive_guard"
     cache_dir = tmp_path / "cache_guard"
     playbook_path = tmp_path / "playbook.yaml"
@@ -655,17 +655,17 @@ def test_drive_sync_rate_limit_and_daily_spend_guardrails(tmp_path: Path) -> Non
             )
 
         # Cycle 1: max_files_per_cycle=2 reviews 2 and defers 1.
-        rep1 = engine.sync_once(max_files_per_cycle=2, max_spend_usd=0.0)
+        rep1 = engine.sync_once(max_files_per_cycle=2)
         assert rep1.inbox_reviewed == 2
         assert rep1.deferred_inbox_count == 1
         assert any(a.action == "deferred_rate_limit" for a in rep1.actions)
 
         # Cycle 2: picks up the deferred 3rd file.
-        rep2 = engine.sync_once(max_files_per_cycle=2, max_spend_usd=0.0)
+        rep2 = engine.sync_once(max_files_per_cycle=2)
         assert rep2.inbox_reviewed == 1
         assert rep2.deferred_inbox_count == 0
 
-        # Cycle 3: daily spend cap reached -> 0 reviewed, 0 LLM calls.
+        # Cycle 3: there is no daily spend cap, so the new file is reviewed.
         build_synthetic_docx(
             drive_root / "inbox" / "Deal_4.docx",
             [
@@ -673,13 +673,12 @@ def test_drive_sync_rate_limit_and_daily_spend_guardrails(tmp_path: Path) -> Non
                 {"text": "2. Payment Terms. Customer shall pay invoices within ninety (90) days."},
             ],
         )
-        db.set_sync_meta(engine._today_spend_key(), "1.500000")
         calls_before = llm_calls["count"]
-        rep3 = engine.sync_once(max_files_per_cycle=5, max_spend_usd=1.0)
-        assert llm_calls["count"] == calls_before
-        assert rep3.inbox_reviewed == 0
-        assert rep3.deferred_inbox_count == 1
-        assert any(a.action == "deferred_spend_cap" for a in rep3.actions)
+        rep3 = engine.sync_once(max_files_per_cycle=5)
+        assert llm_calls["count"] > calls_before
+        assert rep3.inbox_reviewed == 1
+        assert rep3.deferred_inbox_count == 0
+        assert not any(a.action == "deferred_spend_cap" for a in rep3.actions)
     finally:
         db.close()
 

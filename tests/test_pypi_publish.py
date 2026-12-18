@@ -51,4 +51,5 @@ def test_pypi_long_description_is_short_install_page() -> None:
     # The GitHub README is untouched as the repo front page.
     assert (REPO_ROOT / "README.md").exists()
     github_readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Real Public SEC EDGAR Benchmarks" in github_readme
+    assert "Tested on real public SEC filings" in github_readme
+    assert "Anthem, Inc. / Castlight Health" in github_readme

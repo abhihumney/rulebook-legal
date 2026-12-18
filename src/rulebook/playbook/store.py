@@ -8,12 +8,19 @@ import os
 import re
 import sqlite3
 import tempfile
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+try:  # pragma: no cover - Windows falls back to the in-process lock below
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None  # type: ignore[assignment]
 
 from rulebook.models import (
     CompanyProfile,
@@ -61,6 +68,67 @@ def save_playbook(playbook: Playbook, path: str | Path) -> Path:
         tmp_path.unlink(missing_ok=True)
         raise
     return path
+
+
+class PlaybookWriteLock:
+    """Serialize a Playbook load -> modify -> save -> index sequence.
+
+    The in-process mutex serializes threads using the same path, and the
+    adjacent ``<playbook>.yaml.lock`` file is held with ``flock`` so a
+    Drive-watch process and the API process cannot both load an old copy
+    and overwrite one another. Re-entering from the same thread is allowed
+    (``maybe_auto_accept_prs`` saves while the caller already holds it).
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path).expanduser().resolve()
+        self.lock_path = self.path.with_name(self.path.name + ".lock")
+        self._mutex = threading.Lock()
+        self._owner: int | None = None
+        self._depth = 0
+
+    @contextmanager
+    def hold(self) -> Iterator[None]:
+        thread_id = threading.get_ident()
+        if self._owner == thread_id:
+            self._depth += 1
+            try:
+                yield
+            finally:
+                self._depth -= 1
+            return
+        self._mutex.acquire()
+        try:
+            self._owner = thread_id
+            self._depth = 1
+            self.lock_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.lock_path.open("a+", encoding="utf-8") as lock_file:
+                if fcntl is not None:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    if fcntl is not None:
+                        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+        finally:
+            self._owner = None
+            self._depth = 0
+            self._mutex.release()
+
+
+_WRITE_LOCKS: dict[Path, PlaybookWriteLock] = {}
+_WRITE_LOCKS_GUARD = threading.Lock()
+
+
+def playbook_write_lock(path: str | Path) -> PlaybookWriteLock:
+    """Return the process-wide lock object for one Playbook path."""
+    key = Path(path).expanduser().resolve()
+    with _WRITE_LOCKS_GUARD:
+        lock = _WRITE_LOCKS.get(key)
+        if lock is None:
+            lock = PlaybookWriteLock(key)
+            _WRITE_LOCKS[key] = lock
+    return lock
 
 
 SCHEMA_VERSION = 1
@@ -248,6 +316,12 @@ class RulebookDB:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.row_factory = sqlite3.Row
+        # WAL allows readers to proceed during a write, and busy_timeout waits
+        # up to 5s for a competing writer instead of failing immediately. On
+        # ':memory:' databases the journal_mode pragma harmlessly returns
+        # 'memory'.
+        self.conn.execute("PRAGMA busy_timeout = 5000")
+        self.conn.execute("PRAGMA journal_mode = WAL").fetchone()
         self._init_schema()
 
     def close(self) -> None:
@@ -310,8 +384,20 @@ class RulebookDB:
                 continue
             applied_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
             try:
-                if not self.conn.in_transaction:
-                    self.conn.execute("BEGIN")
+                # Concurrent first requests can open fresh connections and
+                # try to migrate at the same time. Take the write lock up
+                # front, then re-check the ledger inside the transaction so
+                # only one connection applies each migration.
+                if self.conn.in_transaction:
+                    self.conn.commit()
+                self.conn.execute("BEGIN IMMEDIATE")
+                already = self.conn.execute(
+                    "SELECT 1 FROM schema_migrations WHERE version = ?", (version,)
+                ).fetchone()
+                if already is not None:
+                    self.conn.rollback()
+                    applied.add(version)
+                    continue
                 migrate(self.conn)
                 self.conn.execute(
                     "INSERT INTO schema_migrations (version, description, applied_at) "
@@ -442,6 +528,12 @@ class RulebookDB:
             "SELECT manifest_json FROM review_runs ORDER BY created_at DESC"
         ).fetchall()
         return [ReviewManifest.model_validate_json(r["manifest_json"]) for r in rows]
+
+    def delete_manifest(self, run_id: str) -> bool:
+        cur = self.conn.cursor()
+        cur.execute("DELETE FROM review_runs WHERE run_id = ?", (run_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
 
     def record_feedback(self, items: list[FeedbackItem], *, run_id: str = "") -> list[FeedbackItem]:
         cur = self.conn.cursor()
@@ -801,6 +893,12 @@ class RulebookDB:
         ).fetchone()
         return str(r["value"]) if r else default
 
+    def delete_sync_meta(self, key: str) -> bool:
+        cur = self.conn.cursor()
+        cur.execute("DELETE FROM drive_sync_meta WHERE key = ?", (key,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
     def save_company_profile(self, profile: CompanyProfile) -> None:
         cur = self.conn.cursor()
         now = profile.updated_at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -862,6 +960,23 @@ class RulebookDB:
             )
             for r in rows
         ]
+
+    def get_onboarding_doc(self, doc_id: str) -> OnboardingDocument | None:
+        cur = self.conn.cursor()
+        r = cur.execute("SELECT * FROM onboarding_docs WHERE doc_id = ?", (doc_id,)).fetchone()
+        if r is None:
+            return None
+        return OnboardingDocument(
+            doc_id=r["doc_id"],
+            filename=r["filename"],
+            doc_kind=r["doc_kind"],
+            local_path=r["local_path"],
+            deal_name=r["deal_name"],
+            parsed_date=r["parsed_date"],
+            clause_count=r["clause_count"],
+            tracked_changes=r["tracked_changes"],
+            created_at=r["created_at"],
+        )
 
     def delete_onboarding_doc(self, doc_id: str) -> bool:
         cur = self.conn.cursor()

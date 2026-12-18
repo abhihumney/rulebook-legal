@@ -62,7 +62,7 @@ Needs `pipx install "rulebook-legal[drive]"` or
 | `drive init` | Discover or create the 6 watched workflow folders |
 | `drive status` | Show folder sync state, synced items, templates, and pending PRs |
 | `drive sync` | Run one incremental sync cycle across all 6 folders |
-| `drive watch` | Continuously watch folders and trigger sync cycles, with `--max-files-per-cycle` and `--max-spend-usd` guardrails |
+| `drive watch` | Continuously watch folders and trigger sync cycles, with `--max-files-per-cycle` guardrail |
 
 ## Worked example
 
