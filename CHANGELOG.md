@@ -31,6 +31,11 @@ version heading with the release date. See `docs/RELEASING.md`.
   passed; GitHub `user-attachments` and localhost URLs are skipped. The
   check is optional locally (`python3 scripts/check_links.py`) and is not a
   required PR status check.
+- Landed the recovered getrulebook.com marketing site source (`website/`,
+  Vite 8) and brand assets (`brand/`) in the main repository, plus a
+  self-contained branded `website/public/404.html` and a path-filtered
+  `Website` workflow that builds the site, checks the built nav
+  `backdrop-filter`, and uploads `website/dist` as an artifact (no deploy).
 
 ### Changed
 
@@ -67,6 +72,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- Fixed the marketing site nav backdrop-filter by authoring only the
+  standard property so Vite/Lightning CSS emits both the prefixed and
+  standard forms, raised the pinned nav background alpha fallbacks to 0.92
+  (paper) and 0.88 (ink), shortened the chapter strip label to "Word add-in"
+  with single-line labels at 1598, 1280, 1024 and 390 px, added
+  `og:image:alt` and `twitter:image:alt`, and updated the Open Graph
+  description to drop the numeric price claim.
 - `docs/PRIVACY_AND_SECURITY.md` now documents per-review deletion through
   `DELETE /api/reviews/{run_id}` and the dashboard Delete review button
   instead of the stale manual-purge wording, and keeps the full local-data
