@@ -114,6 +114,14 @@ controls that machine, its `.env` file, or its backups.
   waits instead of failing immediately. Recent writes may sit in
   `rulebook.db-wal` until checkpointed; stop the backend before copying
   the database file or its `-wal`/`-shm` sidecars.
+- **Web security headers (P1-8).** The Next.js app sends
+  `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, and
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()` on every
+  route. `X-Frame-Options` and `Content-Security-Policy` `frame-ancestors`
+  are deliberately not set yet because the Word taskpane is iframed by
+  Office hosts and needs a tested allowlist; HSTS belongs at the TLS
+  terminator.
 - **Local-only defaults.** The CLI server binds `127.0.0.1`, and Docker
   Compose binds all ports to `127.0.0.1`. Loopback binding remains the
   default control; when a key is set, the shipped Compose stack

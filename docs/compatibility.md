@@ -21,8 +21,9 @@ Status words used in the tables:
 | :--- | :--- | :--- | :--- |
 | Python | 3.12 | CI-verified | `requires-python = ">=3.12"` in `pyproject.toml`; the Python 3.12 CI leg runs the full test suite and coverage floor, the lint job runs on 3.12, and the backend Docker image is `python:3.12-slim` |
 | Python | 3.13 | CI-verified | The Python 3.13 CI leg runs the same test suite and coverage floor. It is not in the Docker image (Docker stays on 3.12), and Ruff, format, and mypy run on 3.12 only |
+| Python | 3.14 | CI-verified | The Python 3.14 CI leg runs the full test suite and coverage floor. It is not in the Docker image (Docker stays on 3.12), and Ruff, format, and mypy run on 3.12 only |
 | Python | below 3.12 | Not supported | Blocked by `requires-python` |
-| Python | 3.14 and later | Untested | No CI matrix leg exists for it yet |
+| Python | 3.15 and later | Untested | No CI matrix leg exists for it yet |
 | Node.js | 22 | CI-verified | The Web CI job sets `node-version: "22"`, the web Docker image is `node:22-alpine`, and `@types/node` is `^22` in `web/package.json` |
 | Node.js | other versions | Untested | Only 22 is pinned in CI and Docker. The [Quickstart](quickstart.md) says "Node 22+", which is install guidance, not a verification claim |
 | pnpm | 11.24.0 | CI-verified | Pinned by `version: 11.24.0` in the Web CI job, with `pnpm install --frozen-lockfile` against `web/pnpm-lock.yaml` |

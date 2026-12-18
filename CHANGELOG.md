@@ -17,6 +17,10 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Added
 
+- Python 3.14 is now a CI-verified runtime alongside 3.12 and 3.13: the
+  Python matrix runs the full test suite and coverage floor on 3.14, and the
+  package classifiers and compatibility page list it. The Docker image,
+  Ruff, format, and mypy remain on Python 3.12.
 - `DELETE /api/reviews/{run_id}` and a dashboard Delete review button with a
   confirmation dialog remove a review's uploaded contract, generated files,
   manifest, ready-doc copies, and feedback upload folder inside the uploads
@@ -24,6 +28,13 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Changed
 
+- The Next.js app now sends `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, and
+  `Permissions-Policy: camera=(), microphone=(), geolocation=()` on every
+  route. `X-Frame-Options` and a `Content-Security-Policy` `frame-ancestors`
+  rule are deliberately not set yet because the Word taskpane is framed by
+  Office hosts and needs a tested allowlist; HSTS belongs at the TLS
+  terminator.
 - Replaced the expanded 20-agreement benchmark chart with a deterministic
   offline D3 editorial plate generated from a tracked counts-only dataset in
   `charts/`, with `README.md` and `docs/EVALUATION_RESULTS.md` pointing at the
