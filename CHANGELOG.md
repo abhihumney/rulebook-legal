@@ -34,6 +34,14 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Changed
 
+- Rewrote `README.md` for legal readers: the demo video stays at the top,
+  followed by a plain-English pitch, five outcome bullets, the compact SEC
+  benchmark table with its caveat, a 4-row competitor comparison, a short
+  legal and privacy section, one Docker quickstart with a link table, and a
+  docs/community footer. Detailed provider, storage, deletion, and
+  invariant-policy notes moved to `docs/providers-and-privacy.md`, container
+  upgrade notes to `docs/deployment.md`, and the full paid legal-AI
+  comparison table to `docs/EVALUATION.md`.
 - The Next.js app now sends `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin`, and
   `Permissions-Policy: camera=(), microphone=(), geolocation=()` on every

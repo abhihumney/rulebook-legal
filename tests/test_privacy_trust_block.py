@@ -1,11 +1,12 @@
-"""WC-23/WC-25: the README trust block and the privacy threat model.
+"""WC-23/WC-25: the README trust section, provider/privacy docs, threat model.
 
-The README carries a short legal and privacy trust block near the top, and
-``docs/PRIVACY_AND_SECURITY.md`` is the fuller threat model it links to.
-These guards keep the required disclosures (not legal advice, per-provider
-destinations, local storage and deletion, no-auth localhost warning) from
-being edited away, and keep the relative links between the two documents
-resolving to files that exist.
+The README keeps a short legal and privacy section near the top that links
+to the fuller pages. Detailed disclosures (per-provider destinations,
+local storage and deletion, invariant policy) live in
+``docs/providers-and-privacy.md``, and the threat model lives in
+``docs/PRIVACY_AND_SECURITY.md``. These guards keep the disclosures from
+being edited away, and keep the relative links resolving to files that
+exist.
 """
 
 from __future__ import annotations
@@ -16,6 +17,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 README = REPO_ROOT / "README.md"
 PRIVACY_DOC = REPO_ROOT / "docs" / "PRIVACY_AND_SECURITY.md"
+PROVIDERS_DOC = REPO_ROOT / "docs" / "providers-and-privacy.md"
+EVALUATION_DOC = REPO_ROOT / "docs" / "EVALUATION.md"
+DEPLOYMENT_DOC = REPO_ROOT / "docs" / "deployment.md"
 
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 
@@ -26,16 +30,16 @@ def _readme() -> str:
 
 def _trust_block() -> str:
     readme = _readme()
-    start = readme.index("## Legal and privacy: read this first")
-    end = readme.index("## Why Rulebook?")
+    start = readme.index("## Legal and privacy")
+    end = readme.index("## Try it in 5 minutes")
     return readme[start:end]
 
 
 def test_trust_block_sits_near_top_of_readme() -> None:
     readme = _readme()
-    block_at = readme.index("## Legal and privacy: read this first")
-    assert block_at < readme.index("## Why Rulebook?")
-    assert block_at < readme.index("## 4-Step Getting Started")
+    block_at = readme.index("## Legal and privacy")
+    assert readme.index("## Tested on real public SEC filings") < block_at
+    assert block_at < readme.index("## Try it in 5 minutes")
 
 
 def test_trust_block_states_not_legal_advice_and_lawyer_review() -> None:
@@ -44,30 +48,19 @@ def test_trust_block_states_not_legal_advice_and_lawyer_review() -> None:
     assert "lawyer must review every redline" in block
 
 
-def test_trust_block_covers_each_provider_destination() -> None:
+def test_trust_block_summarizes_local_storage_providers_and_no_auth() -> None:
     block = _trust_block()
     for needle in (
+        "Documents stay on your machine",
+        "Delete review",
+        "docker compose down -v",
         "OPENROUTER_ZDR=true",
-        "OPENROUTER_ZDR=false",
-        "data_collection",
         "Anthropic",
         "OpenAI",
         "Gemini",
-        "OLLAMA_BASE_URL",
-        "http://localhost:11434",
-    ):
-        assert needle in block, needle
-    assert "fully local only if" in block
-
-
-def test_trust_block_covers_storage_deletion_and_no_auth() -> None:
-    block = _trust_block()
-    for needle in (
-        "runs/rulebook.db",
-        "runs/web_uploads",
-        "playbook.yaml",
-        "/data/rulebook.db",
-        "docker compose down -v",
+        "Meta",
+        "Ollama",
+        "No per-user login yet",
         "no built-in per-user authentication",
         "RULEBOOK_API_KEY",
         "127.0.0.1",
@@ -75,9 +68,55 @@ def test_trust_block_covers_storage_deletion_and_no_auth() -> None:
         assert needle in block, needle
 
 
+def test_providers_and_privacy_covers_each_provider_destination() -> None:
+    text = PROVIDERS_DOC.read_text(encoding="utf-8")
+    for needle in (
+        "OPENROUTER_ZDR=true",
+        "OPENROUTER_ZDR=false",
+        "data_collection",
+        "api.meta.ai",
+        "META_API_KEY",
+        "OLLAMA_BASE_URL",
+        "http://localhost:11434",
+    ):
+        assert needle in text, needle
+    lower = text.lower()
+    for name in ("anthropic", "openai", "gemini", "meta"):
+        assert name in lower, name
+    assert "fully local only if" in " ".join(text.split()).lower()
+
+
+def test_providers_and_privacy_covers_storage_deletion_and_invariants() -> None:
+    text = PROVIDERS_DOC.read_text(encoding="utf-8")
+    for needle in (
+        "runs/rulebook.db",
+        "runs/web_uploads",
+        "playbook.yaml",
+        "/data/rulebook.db",
+        "/data/playbook.yaml",
+        "/data/web_uploads",
+        "docker compose down -v",
+        "RULEBOOK_INVARIANT_POLICY",
+        "-wal",
+        "gitignored",
+    ):
+        assert needle in text, needle
+    normalized = " ".join(text.split())
+    assert "Delete review" in normalized
+    assert "learned Playbook updates derived from that review stay" in normalized
+
+
 def test_readme_links_privacy_doc_and_it_exists() -> None:
     assert "docs/PRIVACY_AND_SECURITY.md" in _readme()
     assert PRIVACY_DOC.exists()
+
+
+def test_readme_links_providers_and_evaluation_docs() -> None:
+    readme = _readme()
+    for target in ("docs/providers-and-privacy.md", "docs/EVALUATION.md"):
+        assert target in readme, target
+    assert PROVIDERS_DOC.exists()
+    assert EVALUATION_DOC.exists()
 
 
 def test_privacy_doc_covers_assets_boundaries_controls_and_gaps() -> None:
@@ -114,7 +153,7 @@ def test_privacy_doc_documents_review_deletion() -> None:
 
 
 def test_relative_markdown_links_in_trust_docs_resolve() -> None:
-    for source in (README, PRIVACY_DOC):
+    for source in (README, PRIVACY_DOC, PROVIDERS_DOC, EVALUATION_DOC, DEPLOYMENT_DOC):
         text = source.read_text(encoding="utf-8")
         for target in LINK_RE.findall(text):
             if target.startswith(("http://", "https://", "#")):
@@ -127,5 +166,5 @@ def test_relative_markdown_links_in_trust_docs_resolve() -> None:
 
 
 def test_trust_docs_have_no_em_dash() -> None:
-    for source in (README, PRIVACY_DOC):
+    for source in (README, PRIVACY_DOC, PROVIDERS_DOC, EVALUATION_DOC, DEPLOYMENT_DOC):
         assert "\u2014" not in source.read_text(encoding="utf-8"), source.name

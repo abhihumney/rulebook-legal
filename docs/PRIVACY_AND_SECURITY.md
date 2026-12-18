@@ -1,7 +1,7 @@
 # Privacy and security
 
-This page is the short threat model behind the trust block near the top of
-the [README](https://github.com/abhihumney/rulebook-legal/blob/main/README.md).
+This page is the short threat model behind the legal and privacy
+section of the [README](https://github.com/abhihumney/rulebook-legal/blob/main/README.md).
 It describes what Rulebook stores, where data can leave the machine, which
 controls exist today, and which gaps are still open. For reporting a
 vulnerability, use the private process in
@@ -32,7 +32,7 @@ access control on the machine.
 | :--- | :--- |
 | Browser and Word taskpane to the local API | Uploaded `.docx` files, feedback files, and settings travel from the web dashboard or the Word taskpane to the FastAPI backend. In the default setup both stay on `127.0.0.1`. |
 | Local API and CLI to local storage | The backend and CLI write the Playbook YAML, the SQLite database, and the uploads folder on the machine running Rulebook. Anyone who can read those files (or use the machine) can read the contracts. |
-| Local machine to the configured LLM provider | When a live provider is configured, review prompt text (selected clauses plus Playbook and precedent context) is sent to that provider. See the provider table in the README trust block for the exact destination and the retention control that applies per provider. The default Ollama URL is local; a remote Ollama URL crosses this boundary too. |
+| Local machine to the configured LLM provider | When a live provider is configured, review prompt text (selected clauses plus Playbook and precedent context) is sent to that provider. See the provider table in [Providers and privacy](providers-and-privacy.md) for the exact destination and the retention control that applies per provider. The default Ollama URL is local; a remote Ollama URL crosses this boundary too. |
 | Local machine to Google Drive | Only if Drive sync is enabled: file metadata and downloaded documents cross to and from Google Drive over the Drive API, using your OAuth token or service account. Downloads are cached locally under `runs/drive_cache` by default. |
 | Operator to the public internet | The default deployment does not expose the API: `docker-compose.yml` binds `3000`, `8000`, and `3443` to `127.0.0.1`, and the CLI server defaults to `127.0.0.1`. Exposing the ports on a shared network crosses the boundary this design assumes. |
 
@@ -209,11 +209,12 @@ controls that machine, its `.env` file, or its backups.
   (`DELETE /api/reviews/{run_id}`) removes that review's uploaded
   contract, generated files, manifest row, ready-doc copies, and
   `feedback_<run_id>` upload folder inside the uploads root, while
-  learned `feedback_items` and Playbook PRs stay. There is still no
-  single in-app purge for all local data. Stop the backend, then delete
-  the Playbook YAML, the SQLite file
-  (plus any `-wal`/`-shm` sidecars), the uploads folder, and any Drive
-  token and cache at the paths you configured. With Docker Compose,
+  learned `feedback_items` and Playbook PRs stay. Per-document
+  onboarding and template removal deletes the stored file, but there
+  is still no single in-app purge for all local data. Stop the backend,
+  then delete the Playbook YAML, the SQLite file (plus any
+  `-wal`/`-shm` sidecars), the uploads folder, and any Drive token and
+  cache at the paths you configured. With Docker Compose,
   `docker compose down -v` removes the `rulebook_data` volume; back up
   first if you need the data.
 
