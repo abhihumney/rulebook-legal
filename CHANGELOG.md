@@ -37,6 +37,14 @@ version heading with the release date. See `docs/RELEASING.md`.
   self-contained branded `website/public/404.html` and a path-filtered
   `Website` workflow that builds the site, checks the built nav
   `backdrop-filter`, and uploads `website/dist` as an artifact (no deploy).
+- Added the tracked `site-edge/` Cloudflare Worker package and launch pipeline
+  for getrulebook.com: Worker with a `www` 301 for every route, HSTS,
+  `X-Frame-Options: DENY`, CSP Report-Only, branded 404 handling, byte-range
+  media with a 1-day `must-revalidate` cache, hardened `/api/waitlist` (4 KB
+  body cap, honeypot, `Retry-After: 60`, no raw IP logging), the D1 migration,
+  `sync-dist.mjs`, the `_headers` sync check, the `Site CI` pull-request
+  workflow, the `Site deploy` workflow with protected `production` environment
+  setup docs, and updated website deployment docs.
 
 ### Changed
 

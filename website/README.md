@@ -38,22 +38,28 @@ Run from `website/` (Node 22+, pnpm):
 (`./assets/...`, `./brand/...`, `./media/...`).
 
 Production lives at **https://getrulebook.com** on Cloudflare, served by the
-`getrulebook-site` Worker defined in the sibling project
-`~/Antigravity/getrulebook-web` (`wrangler.jsonc` + `src/worker.ts`). The Worker adds
-security headers, 301s `www.getrulebook.com` to the apex, keeps the legacy
-`/api/waitlist` D1 endpoint alive, and streams `/media/*` with byte-range support.
-Static assets come from that project's `dist/` directory.
+`getrulebook-site` Worker defined in `../site-edge/` (`wrangler.jsonc` +
+`src/worker.ts`). The Worker adds security headers (HSTS, `X-Frame-Options`, CSP
+Report-Only), 301s `www.getrulebook.com` to the apex on every route, keeps the
+`/api/waitlist` D1 endpoint with rate limiting and a honeypot, serves the branded
+404 page, and streams `/media/*` with byte-range support and a 1-day
+`must-revalidate` cache. Static assets come from `site-edge/dist/`, synced from
+`website/dist/`.
 
-To publish this site:
+To publish this site, use the protected `Site deploy` workflow
+(`.github/workflows/site-deploy.yml`) or the local commands from
+[`../site-edge/README.md`](../site-edge/README.md):
 
-1. From `website/`, run `pnpm build`.
-2. Replace the contents of `~/Antigravity/getrulebook-web/dist/` with this build:
-   `rsync -a --delete dist/ ~/Antigravity/getrulebook-web/dist/`. The build carries
-   `_headers` from `public/_headers` (immutable caching for `/assets/*`, long cache
-   for `/media/*`, security headers site-wide).
-3. From `~/Antigravity/getrulebook-web/`, run `./node_modules/.bin/wrangler deploy`.
-   If the OAuth session has expired, run `wrangler login --browser=false`, open the
-   printed link in a browser logged into Cloudflare and approve it.
+1. `pnpm --dir website install --frozen-lockfile && pnpm --dir website build`
+2. `node site-edge/scripts/sync-dist.mjs`
+3. `pnpm --dir site-edge install --frozen-lockfile`
+4. `pnpm --dir site-edge test && pnpm --dir site-edge exec tsc --noEmit`
+5. `pnpm --dir site-edge exec wrangler deploy --dry-run`
+
+Production deploys require the protected GitHub `production` environment and a
+maintainer approval; see `../site-edge/README.md` for the one-time environment
+and Cloudflare API token setup. The archived `~/Antigravity/getrulebook-web`
+folder is not a deploy path and its scripts refuse to run.
 
 Absolute social meta tags (`<link rel="canonical">`, `og:url`, `og:image`,
 `twitter:image`) are injected at build time by `vite.config.js`. The default origin is
@@ -133,8 +139,9 @@ GitHub.
   synthetic placeholder text.
 - Three.js is one intentional ~620 kB chunk (~160 kB gzip); `chunkSizeWarningLimit` in
   `vite.config.js` reflects that.
-- Fonts and every script and stylesheet are self-hosted and bundled. The page makes no
-  third-party network requests at runtime.
+- Fonts and every script and stylesheet are self-hosted and bundled. The page itself
+  makes no third-party network requests at runtime; Cloudflare may inject its
+  cookieless Web Analytics beacon at the edge.
 
 ## QA checklist
 
