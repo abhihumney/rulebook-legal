@@ -174,17 +174,25 @@
               <span class="screen-meta">
                 <span class="screen-state mono"><i class="pulse-dot" aria-hidden="true"></i><span data-video-state>Ready</span></span>
                 <span class="screen-time mono" data-video-time aria-hidden="true">00:00 / 01:45</span>
+                <button class="screen-fs" type="button" data-video-fs aria-label="Watch the demo full screen" hidden>
+                  <svg class="ico ico-sm screen-fs-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path class="fs-expand" d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4"/>
+                    <path class="fs-collapse" d="M8 4v4H4M16 8h-4V4M12 16v-4h4M4 12h4v4"/>
+                  </svg>
+                  <span class="screen-fs-label mono" data-fs-label>Full screen</span>
+                </button>
               </span>
             </div>
             <div class="screen-view">
-              <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1920" height="1080" aria-label="Rulebook 1 minute 45 second walkthrough at 1.2x speed, with sound and captions: cold-start onboarding, deal review and safety gates, native Microsoft Word track changes, and the Living Playbook. The v0.3.0-beta.1 demo overlay shows &quot;7 Blocking Invariants&quot;; current code has eight invariant check kinds, five of which can block an edit in block mode (default warn mode flags them on the manifest), and the benchmark uses four published gates.">
+              <video id="demo-video" class="demo-video" controls playsinline preload="metadata" poster="./media/demo-poster.jpg" width="1920" height="1080" aria-describedby="demo-transcript" aria-label="Rulebook 1 minute 45 second walkthrough at 1.2x speed, with sound and captions: cold-start onboarding, deal review and safety gates, native Microsoft Word track changes, and the Living Playbook. The v0.3.0-beta.1 demo overlay shows &quot;7 Blocking Invariants&quot;; current code has eight invariant check kinds, five of which can block an edit in block mode (default warn mode flags them on the manifest), and the benchmark uses four published gates.">
                 <source src="./media/demo.mp4" type="video/mp4">
                 Your browser cannot play this video inline. <a href="./media/demo.mp4">Download the MP4</a>.
               </video>
-              <button class="screen-play" type="button" data-video-play aria-label="Play the 1 minute 45 second Rulebook walkthrough with sound">
+              <button class="screen-play" type="button" data-video-play aria-label="Play the 1 minute 45 second Rulebook walkthrough with sound" aria-describedby="demo-transcript-hint">
                 <span class="play-ring" aria-hidden="true"><svg viewBox="0 0 20 20"><use href="#i-play"/></svg></span>
                 <span class="play-label mono" data-play-label>Play &middot; 1:45 &middot; sound on</span>
               </button>
+              <p class="sr-only" id="demo-transcript-hint">A written transcript of the demo is available below the player.</p>
             </div>
             <div class="chapters" role="group" aria-label="Jump to a chapter">
               <button class="chapter" type="button" data-seek="0"><span class="chapter-time mono">00:00</span><span class="chapter-name">Cold-start onboarding</span></button>
@@ -193,6 +201,30 @@
               <button class="chapter" type="button" data-seek="82"><span class="chapter-time mono">01:22</span><span class="chapter-name">Living Playbook</span></button>
             </div>
           </figure>
+          <details class="transcript" id="demo-transcript">
+            <summary>Read the demo transcript (1:45)</summary>
+            <div class="transcript-body">
+              <p class="transcript-note">Spoken dialogue from the 1:45 demo video, in order.</p>
+              <ol class="transcript-cues">
+                <li><span class="c-time mono">00:00</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>Another customer-paper enterprise agreement just landed, and sales wants redlines before 5:00!</p></div></li>
+                <li><span class="c-time mono">00:04</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Normally that's three hours of hunting through old folders. Let me show you how we run it in Rulebook!</p></div></li>
+                <li><span class="c-time mono">00:10</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>Wait... you don't even need a folder of past deals to get started?</p></div></li>
+                <li><span class="c-time mono">00:15</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Nope! 5 minutes in the onboarding wizard gives you a full 20-clause commercial playbook tuned to your positions.</p></div></li>
+                <li><span class="c-time mono">00:22</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Drop in the customer's Word file, pick the deal size ($250k), and see the exact cost before a single clause runs.</p></div></li>
+                <li><span class="c-time mono">00:27</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>Everything stays right on your machine, with deterministic safety gates blocking bad edits like capped fraud carve-outs.</p></div></li>
+                <li><span class="c-time mono">00:35</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Inside Microsoft Word, Rulebook splits Needs Lawyer Decision from routine cleanup, and leaves favorable clauses untouched.</p></div></li>
+                <li><span class="c-time mono">00:43</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Hit Locate to jump straight to the clause. Click Apply, and real native Track Changes land in the margin with clear rationale.</p></div></li>
+                <li><span class="c-time mono">00:52</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>Wait, even the SLA and insurance tables in Exhibit A get redlined right inside the cells?</p></div></li>
+                <li><span class="c-time mono">00:59</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Every single cell! While favorable clauses like Mutual Confidentiality &amp; Delaware Governing Law stay completely untouched.</p></div></li>
+                <li><span class="c-time mono">01:08</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>And when you tweak a single phrase yourself, it actually notices?</p></div></li>
+                <li><span class="c-time mono">01:12</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Right in the flow! One click captures your preference, and Ready for Customer strips every internal note before sending.</p></div></li>
+                <li><span class="c-time mono">01:21</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>So if your team makes the same compromise across three different deals, the playbook updates itself?</p></div></li>
+                <li><span class="c-time mono">01:26</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>It updates automatically, with 1-click Undo! And core red lines, like IP ownership, stay locked.</p></div></li>
+                <li><span class="c-time mono">01:35</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Open source, runs locally, and built for how commercial lawyers actually work!</p></div></li>
+                <li><span class="c-time mono">01:40</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>Clone Rulebook on GitHub and run your first review in five minutes!</p></div></li>
+              </ol>
+            </div>
+          </details>
         </div>
       </div>
       <div class="container hero-foot">
@@ -266,12 +298,13 @@
             <article class="method-step" data-step="2">
               <span class="step-no mono">03</span>
               <h3>Learn</h3>
-              <p>Your lawyers' edits become plain-English Playbook PRs. Seen across three distinct deals, a pattern applies itself. Locked rules stay locked.</p>
+              <p>Your lawyers' edits become plain-English Playbook PR (proposal) entries. When the same edit is seen across three distinct deals, it auto-applies (with one-click undo). Locked rules never auto-apply.</p>
               <ul class="chips">
-                <li>Seen 3&times; auto-accept</li>
+                <li>Seen 3&times; auto-apply</li>
                 <li>One-click undo</li>
                 <li>Learn from final docs</li>
               </ul>
+              <p class="method-governance">Auto-applied patterns can be reverted with one-click undo; keep the Playbook on a machine your firm controls.</p>
             </article>
           </div>
 
@@ -341,7 +374,7 @@
                     <ul class="learn-points">
                       <li><span class="mono">01</span>You edit in Word the way you always do.</li>
                       <li><span class="mono">02</span>Rulebook clusters the change into a plain-English PR.</li>
-                      <li><span class="mono">03</span>Seen 3&times;: it applies itself, with one-click undo.</li>
+                      <li><span class="mono">03</span>Seen 3&times; across distinct deals: auto-applies, with one-click undo.</li>
                     </ul>
                   </div>
                 </div>
@@ -532,7 +565,7 @@
                 <span class="node-sub" data-llm-sub>Zero-data-retention routing requested</span>
               </div>
             </div>
-            <p class="flow-note" data-flow-note>Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. ZDR is requested from OpenRouter, not guaranteed by Rulebook. Confirm the model and provider terms in your own OpenRouter account.</p>
+            <p class="flow-note" data-flow-note>For OpenRouter, Rulebook asks for zero-data-retention routing by adding <code>provider: {"data_collection": "deny"}</code> to the request. ZDR is requested from OpenRouter, not guaranteed by Rulebook. Confirm the model and provider terms in your own OpenRouter account.</p>
             <div class="provider-chips" role="group" aria-label="Choose a model provider">
               <button type="button" aria-pressed="true" data-provider="openrouter">OpenRouter ZDR</button>
               <button type="button" aria-pressed="false" data-provider="anthropic">Anthropic</button>
@@ -573,6 +606,52 @@
               <li>Benchmark grades are single-agent simulated checks, not lawyer verdicts.</li>
             </ul>
             <p>Details: <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">privacy and security threat model</a>, <a href="https://abhihumney.github.io/rulebook-legal/faq/" target="_blank" rel="noopener">FAQ</a> and <a href="/legal/#security">site security and reporting</a>.</p>
+          </details>
+
+          <details class="glossary" data-reveal>
+            <summary>Plain-English glossary</summary>
+            <dl>
+              <div>
+                <dt>Living Playbook</dt>
+                <dd>A Git-versioned YAML playbook of your firm's standard positions that Rulebook updates from lawyer edits.</dd>
+              </div>
+              <div>
+                <dt>Self-hosted</dt>
+                <dd>The software runs on your own machine or infrastructure, not on a Rulebook-hosted service.</dd>
+              </div>
+              <div>
+                <dt>Localhost / 127.0.0.1</dt>
+                <dd>The local address your browser uses to reach Rulebook running on your own computer.</dd>
+              </div>
+              <div>
+                <dt>Model provider</dt>
+                <dd>The service or local runtime that drafts redlines, such as OpenRouter, Anthropic, OpenAI, Gemini, Meta or Ollama.</dd>
+              </div>
+              <div>
+                <dt>ZDR</dt>
+                <dd>Zero data retention: a provider setting Rulebook requests so prompts are not retained. It is requested from OpenRouter, not guaranteed by Rulebook.</dd>
+              </div>
+              <div>
+                <dt>Ollama</dt>
+                <dd>A local or private-network model runtime that keeps the contract, playbook and model on your machine.</dd>
+              </div>
+              <div>
+                <dt>Sideload</dt>
+                <dd>Installing the Word add-in manually from a manifest file instead of an app store.</dd>
+              </div>
+              <div>
+                <dt>Native Word track changes</dt>
+                <dd>Real Word tracked insertions and deletions (<code>&lt;w:ins&gt;</code> and <code>&lt;w:del&gt;</code>) written into the <code>.docx</code>.</dd>
+              </div>
+              <div>
+                <dt>Simulated benchmark grading</dt>
+                <dd>Automated grade labels from the 2026-12-12 benchmark run, not lawyer verdicts.</dd>
+              </div>
+              <div>
+                <dt>Invariant checks</dt>
+                <dd>Deterministic checks in code that flag or block edits that would break document structure or playbook rules; eight kinds exist, five can block in block mode.</dd>
+              </div>
+            </dl>
           </details>
         </div>
       </div>
@@ -618,6 +697,38 @@
               <a class="btn btn-line" href="#demo" data-play-demo>Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
             </div>
           </aside>
+        </div>
+
+        <div class="pilot" id="pilot" data-reveal>
+          <div class="pilot-copy">
+            <h3>Evaluating Rulebook for a legal team?</h3>
+            <p class="pilot-lede">Run a shadow-mode pilot on closed deals. Drafts are generated and graded, never sent.</p>
+            <div class="pilot-actions">
+              <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/PILOT_PROTOCOL/" target="_blank" rel="noopener">Read the pilot protocol <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a class="btn btn-line" href="mailto:abhishek@getrulebook.com">Email us <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/word-addin/" target="_blank" rel="noopener">Sideload guide <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+            </div>
+          </div>
+          <form class="pilot-form" data-pilot-form action="/api/waitlist" method="post">
+            <div class="pilot-field">
+              <label for="pilot-email">Work email</label>
+              <input id="pilot-email" name="email" type="email" autocomplete="email" inputmode="email" required>
+            </div>
+            <div class="pilot-field">
+              <label for="pilot-company">Firm or company <span class="pilot-optional">(optional)</span></label>
+              <input id="pilot-company" name="company" type="text" autocomplete="organization" maxlength="120">
+            </div>
+            <div class="hp-field" aria-hidden="true">
+              <label for="pilot-website">Leave this field empty</label>
+              <input id="pilot-website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+            </div>
+            <div class="pilot-consent">
+              <input id="pilot-consent" name="consent" type="checkbox" required>
+              <label for="pilot-consent">I agree to the <a href="/legal/#privacy">Privacy Notice</a>. Rulebook will only email about pilots and launches.</label>
+            </div>
+            <button class="pilot-submit" type="submit" data-pilot-submit><span data-pilot-submit-label>Request a pilot briefing</span> <svg class="ico ico-sm" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <p class="pilot-status" id="pilot-status" data-pilot-status role="status" aria-live="polite"></p>
+          </form>
         </div>
       </div>
     </section>
