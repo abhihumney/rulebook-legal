@@ -39,6 +39,7 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Changed
 
+- Aligned the getrulebook.com marketing site claims with the verified 2026-12-12 dataset and code: the hero CTA and Start heading say four commands, the hero spec says "$0.18 model cost / agreement", Method 02 and the deterministic gates bullet state eight invariant check kinds in code with five blocking kinds in block mode (default warn mode flags them on the manifest), the Proof section lists all six failing agreements and the single Harmful edit in NACR against four published benchmark gates, Local first describes in-app review deletion plus manual full purge, a Known limits disclosure covers accounts, encryption at rest, Drive sync, sideloading and simulated grading, Start links to the Word add-in sideload guide and manifest.xml, and the provider notes qualify Ollama's local or private-network requirement and say ZDR is requested from OpenRouter, not guaranteed by Rulebook. The video aria-label and docs home caption explain that the v0.3.0-beta.1 demo's "7 Blocking Invariants" overlay is historical and state the current counts.
 - Rewrote `README.md` for legal readers: the demo video stays at the top,
   followed by a plain-English pitch, five outcome bullets, D3 editorial plates
   for the three-agreement Fortune 500 SEC benchmark and the paid-suite
