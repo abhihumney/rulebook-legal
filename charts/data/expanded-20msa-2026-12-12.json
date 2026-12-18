@@ -1,0 +1,566 @@
+{
+  "schema_version": 1,
+  "id": "expanded-20msa-2026-12-12",
+  "run_date": "2026-12-12",
+  "provenance": {
+    "provider": "meta",
+    "model": "muse-ember-1.1",
+    "reasoning_effort": "max",
+    "playbook": "cold-start baseline (build_cold_start_playbook, default company profile)",
+    "playbook_sha256_prefix": "a250a1f27702950c",
+    "corpus": "20 public SEC EDGAR exhibits converted to .docx (10 vendor-paper SaaS/cloud, 10 customer-paper services)",
+    "grading": "simulated single-agent vendor-GC grading against the playbook; not lawyer verdicts; not an independent panel",
+    "pricing": "Meta list pricing: $0.07 input, $0.002 cached input, $0.35 output per 1M tokens; actual billed amount depends on account promotion status",
+    "source_run_files": [
+      "runs/batch/launch_pack.json",
+      "runs/batch/scorecard.json"
+    ],
+    "source_run_files_sha256": {
+      "runs/batch/launch_pack.json": "0346d47eaef7e3e5eb745fc9daefc03372bccc28cc03356841f7f5c32c548336",
+      "runs/batch/scorecard.json": "7bc35cdc511b6d0b3be9dfa51a77cd16db6040537cfd8da88452c8b3801e7fb4"
+    },
+    "source_docs": [
+      "docs/EVALUATION_RESULTS.md",
+      "docs/EVALUATION.md"
+    ]
+  },
+  "grades": [
+    "Good",
+    "Okay",
+    "Bad",
+    "Harmful"
+  ],
+  "verdicts": [
+    "Send after fixes",
+    "Rework",
+    "Send after verification",
+    "Send as-is"
+  ],
+  "totals": {
+    "agreements": 20,
+    "words": 476953,
+    "edits": 1519,
+    "favourable_untouched": 2787,
+    "batches_completed": 929,
+    "batches_total": 930,
+    "all_invariants_pass_agreements": 14,
+    "edits_per_10k_words": 31.8,
+    "list_cost_usd": 3.5529,
+    "list_cost_per_agreement_usd": 0.1776,
+    "list_cost_per_10k_words_usd": 0.0745,
+    "grade_counts": {
+      "Good": 1052,
+      "Okay": 349,
+      "Bad": 117,
+      "Harmful": 1
+    },
+    "verdict_counts": {
+      "Send after fixes": 15,
+      "Rework": 4,
+      "Send after verification": 1,
+      "Send as-is": 0
+    }
+  },
+  "agreements": [
+    {
+      "slug": "sabre-dxc-2020",
+      "label": "Sabre/DXC",
+      "full_name": "Sabre/DXC MSA (2020)",
+      "words": 61542,
+      "edits": 238,
+      "edits_per_10k_words": 38.7,
+      "favourable_untouched": 196,
+      "batches_completed": 96,
+      "batches_total": 96,
+      "list_cost_usd": 0.454902,
+      "verdict": "Rework",
+      "grade_counts": {
+        "Good": 181,
+        "Okay": 50,
+        "Bad": 7,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": false,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "vendor-customer-msa-1074760",
+      "label": "Sun Life",
+      "full_name": "Sun Life MSA (2013)",
+      "words": 46871,
+      "edits": 134,
+      "edits_per_10k_words": 28.6,
+      "favourable_untouched": 287,
+      "batches_completed": 93,
+      "batches_total": 93,
+      "list_cost_usd": 0.341496,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 88,
+        "Okay": 34,
+        "Bad": 12,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "broadridge-penson",
+      "label": "Broadridge/Penson",
+      "full_name": "Broadridge/Penson MSA",
+      "words": 41960,
+      "edits": 103,
+      "edits_per_10k_words": 24.5,
+      "favourable_untouched": 258,
+      "batches_completed": 66,
+      "batches_total": 66,
+      "list_cost_usd": 0.241713,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 78,
+        "Okay": 21,
+        "Bad": 4,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "ing-cognizant-msa",
+      "label": "ING/Cognizant",
+      "full_name": "ING/Cognizant MSA",
+      "words": 36833,
+      "edits": 145,
+      "edits_per_10k_words": 39.4,
+      "favourable_untouched": 113,
+      "batches_completed": 65,
+      "batches_total": 65,
+      "list_cost_usd": 0.287214,
+      "verdict": "Rework",
+      "grade_counts": {
+        "Good": 96,
+        "Okay": 36,
+        "Bad": 13,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "washington-gas-accenture",
+      "label": "Washington Gas",
+      "full_name": "Washington Gas/Accenture MSA",
+      "words": 33232,
+      "edits": 109,
+      "edits_per_10k_words": 32.8,
+      "favourable_untouched": 142,
+      "batches_completed": 56,
+      "batches_total": 56,
+      "list_cost_usd": 0.24491,
+      "verdict": "Rework",
+      "grade_counts": {
+        "Good": 82,
+        "Okay": 22,
+        "Bad": 5,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "metropcs-incomm",
+      "label": "MetroPCS/InComm",
+      "full_name": "MetroPCS/InComm MSA",
+      "words": 25825,
+      "edits": 87,
+      "edits_per_10k_words": 33.7,
+      "favourable_untouched": 89,
+      "batches_completed": 39,
+      "batches_total": 39,
+      "list_cost_usd": 0.165692,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 66,
+        "Okay": 16,
+        "Bad": 5,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "demandware-msa",
+      "label": "Demandware",
+      "full_name": "Demandware MSA",
+      "words": 25805,
+      "edits": 101,
+      "edits_per_10k_words": 39.1,
+      "favourable_untouched": 235,
+      "batches_completed": 63,
+      "batches_total": 63,
+      "list_cost_usd": 0.24083,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 74,
+        "Okay": 20,
+        "Bad": 7,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "globallogic-msa",
+      "label": "GlobalLogic",
+      "full_name": "GlobalLogic/Motricity MSA",
+      "words": 25636,
+      "edits": 191,
+      "edits_per_10k_words": 74.5,
+      "favourable_untouched": 143,
+      "batches_completed": 62,
+      "batches_total": 62,
+      "list_cost_usd": 0.328215,
+      "verdict": "Rework",
+      "grade_counts": {
+        "Good": 120,
+        "Okay": 48,
+        "Bad": 23,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": false
+      }
+    },
+    {
+      "slug": "covance-galectin-msa",
+      "label": "Covance/Galectin",
+      "full_name": "Covance/Galectin MSA",
+      "words": 24572,
+      "edits": 67,
+      "edits_per_10k_words": 27.3,
+      "favourable_untouched": 242,
+      "batches_completed": 57,
+      "batches_total": 57,
+      "list_cost_usd": 0.173102,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 48,
+        "Okay": 13,
+        "Bad": 6,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "sei-msa-2005",
+      "label": "SEI",
+      "full_name": "SEI MSA (2005)",
+      "words": 22436,
+      "edits": 47,
+      "edits_per_10k_words": 20.9,
+      "favourable_untouched": 189,
+      "batches_completed": 46,
+      "batches_total": 46,
+      "list_cost_usd": 0.13938,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 34,
+        "Okay": 9,
+        "Bad": 4,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "nsb-bootbarn-saas",
+      "label": "NSB/Boot Barn",
+      "full_name": "NSB/Boot Barn SaaS Agreement",
+      "words": 21684,
+      "edits": 34,
+      "edits_per_10k_words": 15.7,
+      "favourable_untouched": 277,
+      "batches_completed": 55,
+      "batches_total": 56,
+      "list_cost_usd": 0.152134,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 24,
+        "Okay": 7,
+        "Bad": 3,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": false,
+        "favorable_untouched": true,
+        "cross_section_contradictions": false
+      }
+    },
+    {
+      "slug": "accenture-msa-2015",
+      "label": "Accenture",
+      "full_name": "Accenture MSA (2015)",
+      "words": 18880,
+      "edits": 58,
+      "edits_per_10k_words": 30.7,
+      "favourable_untouched": 96,
+      "batches_completed": 36,
+      "batches_total": 36,
+      "list_cost_usd": 0.159124,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 40,
+        "Okay": 12,
+        "Bad": 6,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "demandtec",
+      "label": "DemandTec",
+      "full_name": "DemandTec Master Agreement",
+      "words": 18726,
+      "edits": 32,
+      "edits_per_10k_words": 17.1,
+      "favourable_untouched": 54,
+      "batches_completed": 26,
+      "batches_total": 26,
+      "list_cost_usd": 0.096896,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 18,
+        "Okay": 11,
+        "Bad": 3,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "apptech-msa",
+      "label": "AppTech",
+      "full_name": "AppTech MSA",
+      "words": 15614,
+      "edits": 31,
+      "edits_per_10k_words": 19.9,
+      "favourable_untouched": 100,
+      "batches_completed": 29,
+      "batches_total": 29,
+      "list_cost_usd": 0.089655,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 15,
+        "Okay": 13,
+        "Bad": 3,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "palantir-standard-2025",
+      "label": "Palantir terms",
+      "full_name": "Palantir standard terms (2025)",
+      "words": 13566,
+      "edits": 25,
+      "edits_per_10k_words": 18.4,
+      "favourable_untouched": 78,
+      "batches_completed": 25,
+      "batches_total": 25,
+      "list_cost_usd": 0.110781,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 17,
+        "Okay": 6,
+        "Bad": 2,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "crowdengine-msa",
+      "label": "CrowdEngine",
+      "full_name": "CrowdEngine MSA",
+      "words": 10684,
+      "edits": 16,
+      "edits_per_10k_words": 15.0,
+      "favourable_untouched": 67,
+      "batches_completed": 22,
+      "batches_total": 22,
+      "list_cost_usd": 0.070178,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 6,
+        "Okay": 8,
+        "Bad": 2,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": false
+      }
+    },
+    {
+      "slug": "nacr-private-cloud",
+      "label": "NACR",
+      "full_name": "NACR Private Cloud Agreement",
+      "words": 10268,
+      "edits": 27,
+      "edits_per_10k_words": 26.3,
+      "favourable_untouched": 92,
+      "batches_completed": 27,
+      "batches_total": 27,
+      "list_cost_usd": 0.074089,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 17,
+        "Okay": 6,
+        "Bad": 3,
+        "Harmful": 1
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    },
+    {
+      "slug": "evemeta-brag-saas",
+      "label": "EveMeta",
+      "full_name": "EveMeta/Brag House SaaS Agreement",
+      "words": 8510,
+      "edits": 38,
+      "edits_per_10k_words": 44.7,
+      "favourable_untouched": 31,
+      "batches_completed": 22,
+      "batches_total": 22,
+      "list_cost_usd": 0.077337,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 24,
+        "Okay": 8,
+        "Bad": 6,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": false
+      }
+    },
+    {
+      "slug": "coreweave-customer",
+      "label": "CoreWeave",
+      "full_name": "CoreWeave Customer Agreement",
+      "words": 8171,
+      "edits": 18,
+      "edits_per_10k_words": 22.0,
+      "favourable_untouched": 45,
+      "batches_completed": 22,
+      "batches_total": 22,
+      "list_cost_usd": 0.054981,
+      "verdict": "Send after fixes",
+      "grade_counts": {
+        "Good": 10,
+        "Okay": 5,
+        "Bad": 3,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": false
+      }
+    },
+    {
+      "slug": "qad-rxsight-cloud",
+      "label": "QAD/RxSight",
+      "full_name": "QAD/RxSight Cloud Services Agreement",
+      "words": 6138,
+      "edits": 18,
+      "edits_per_10k_words": 29.3,
+      "favourable_untouched": 53,
+      "batches_completed": 22,
+      "batches_total": 22,
+      "list_cost_usd": 0.050304,
+      "verdict": "Send after verification",
+      "grade_counts": {
+        "Good": 14,
+        "Okay": 4,
+        "Bad": 0,
+        "Harmful": 0
+      },
+      "invariant_checks": {
+        "no_corruptions": true,
+        "batch_completion": true,
+        "favorable_untouched": true,
+        "cross_section_contradictions": true
+      }
+    }
+  ]
+}
