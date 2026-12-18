@@ -43,6 +43,13 @@ docker compose run --rm --user root word-proxy \
   chown -R 1000:1000 /home/node/.rulebook-word-certs
 ```
 
+Fresh volumes are owned correctly automatically: `rulebook_data` by the
+API user, and the Word certificate volume at
+`/home/node/.rulebook-word-certs` by `node`. Instead of fixing an old
+root-owned certificate volume, you can remove it
+(`docker volume rm <project>_rulebook_certs`) and let the proxy
+regenerate its self-signed certificate.
+
 ## Optional API key (WC-33)
 
 Set `RULEBOOK_API_KEY` in the server-side `.env` (never commit a real
