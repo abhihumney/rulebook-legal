@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "how-it-compares",
+  "columns": {
+    "rulebook": "Rulebook",
+    "paid": "Paid legal-AI suites (Harvey, Spellbook, Legora class)"
+  },
+  "rows": [
+    {
+      "key": "playbook",
+      "label": "Playbook",
+      "rulebook": "Mined from your negotiation history, or seeded from 0 deals in about 5 minutes",
+      "paid": "Built from your standards, templates, and precedents"
+    },
+    {
+      "key": "word",
+      "label": "Word workflow",
+      "rulebook": "Native Track Changes, lawyer-decision and cleanup queues, one-click internal-note strip",
+      "paid": "Native Word review is core here too"
+    },
+    {
+      "key": "documents",
+      "label": "Where documents live",
+      "rulebook": "Your machine or Docker volume. Only your chosen model provider sees clause text; zero data retention by default, or fully local Ollama",
+      "paid": "Vendor-hosted cloud"
+    },
+    {
+      "key": "price",
+      "label": "Price",
+      "rulebook": "$0 self-hosted. Measured model cost: $0.18 per agreement, about $3.60/month for 20 agreements",
+      "paid": "Quotes only; third-party reports of $99 to $1,200 per seat per month",
+      "price": {
+        "rulebook_figure": "$0.18",
+        "rulebook_unit": "per agreement at list model cost",
+        "rulebook_sub": "$0 self-hosted; about $3.60/month for 20 agreements",
+        "paid_figure": "$99 to $1,200",
+        "paid_unit": "per seat per month, third-party reports",
+        "paid_sub": "Quotes only; no published vendor price"
+      }
+    }
+  ],
+  "caveat": "Competitor details from public product pages and December 2026 reporting; prices are third-party reports, not quotes. Full 10-row comparison: docs/EVALUATION.md."
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "sec-filings-benchmark",
+  "source_note": "Historical maintainer runs; model, playbook, and run date were not recorded when first published.",
+  "agreements": [
+    {
+      "slug": "anthem-castlight",
+      "label": "Anthem, Inc. / Castlight Health",
+      "rank": "Fortune 20",
+      "deal_type": "SaaS MSA",
+      "words": 19058,
+      "size_detail": "35 pages",
+      "edits": 81,
+      "avg_diff": 0.28,
+      "favourable_untouched": 16,
+      "batches_completed": 29,
+      "batches_total": 29,
+      "run_cost_usd": 0.124,
+      "corruptions": 0
+    },
+    {
+      "slug": "capital-one-inspirato",
+      "label": "Capital One Services / Inspirato",
+      "rank": "Fortune 100",
+      "deal_type": "Banking MSA",
+      "words": 17302,
+      "size_detail": "19 articles",
+      "edits": 77,
+      "avg_diff": 0.436,
+      "favourable_untouched": 33,
+      "batches_completed": 36,
+      "batches_total": 36,
+      "run_cost_usd": 0.147,
+      "corruptions": 0
+    },
+    {
+      "slug": "jpmorgan-composecure",
+      "label": "JPMorgan Chase Bank / CompoSecure",
+      "rank": "Fortune 12",
+      "deal_type": "Banking MSA",
+      "words": 12730,
+      "size_detail": "14 articles",
+      "edits": 59,
+      "avg_diff": 0.371,
+      "favourable_untouched": 22,
+      "batches_completed": 24,
+      "batches_total": 24,
+      "run_cost_usd": 0.101,
+      "corruptions": 0
+    }
+  ]
+}
