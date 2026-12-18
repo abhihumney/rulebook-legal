@@ -50,6 +50,10 @@ version heading with the release date. See `docs/RELEASING.md`.
 - Extended the Security scan workflow with a `Charts dependency audit` job
   that runs `pnpm audit` against `charts/pnpm-lock.yaml` and applies the same
   fail-on-critical policy through `scripts/security_audit.py`.
+- Removed the non-functional GitHub Sponsors entry (`.github/FUNDING.yml`)
+  and the pending-enrollment wording from the sustainability and FAQ pages
+  until maintainer GitHub Sponsors enrollment completes; the docs now state
+  that sponsorship is not enabled today.
 
 ### Fixed
 
