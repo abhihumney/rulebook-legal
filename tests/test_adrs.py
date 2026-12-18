@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 from rulebook.config import RulebookSettings
@@ -193,8 +194,10 @@ def test_jobs_and_lock_adrs_match_api_context() -> None:
     assert "jobs_lock: threading.Lock" in context
 
 
-def test_provider_and_zdr_adrs_match_settings_defaults() -> None:
-    settings = RulebookSettings()
+def test_provider_and_zdr_adrs_match_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    for env_var in ("RULEBOOK_PROVIDER", "OPENROUTER_ZDR", "RULEBOOK_API_KEY"):
+        monkeypatch.delenv(env_var, raising=False)
+    settings = RulebookSettings(_env_file=None)
     assert settings.provider == "openrouter"
     assert settings.openrouter_zdr is True
     assert settings.api_key.get_secret_value() == ""

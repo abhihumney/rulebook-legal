@@ -72,10 +72,13 @@ controls that machine, its `.env` file, or its backups.
 - **Contained removal.** Deleting an onboarding document or template
   unlinks its stored file after resolving the path and checking that it
   stays inside the uploads root (symlink escapes included), not just
-  its database row. The API response reports whether a file was
-  removed; review runs are removed with Delete review (or
-  `DELETE /api/reviews/{run_id}`), and full local purge stays manual as
-  below.
+  its database row. `DELETE /api/reviews/{run_id}` (and the dashboard
+  Delete review button) removes that review's uploaded contract,
+  generated files, manifest row, ready-doc copies, and
+  `feedback_<run_id>` upload folder inside the uploads root; learned
+  `feedback_items` and Playbook PRs stay. The API response reports
+  whether files were removed. A full local-data purge remains manual
+  (see Known gaps).
 - **Sanitizer.** The one-click sanitizer strips `[INTERNAL]` notes and the
   internal divider from comments and re-attributes AI edits before a
   document is sent to a customer. Run it, and still inspect the result.
@@ -202,16 +205,18 @@ controls that machine, its `.env` file, or its backups.
   (WC-34) carry run/job/clause IDs, counts, and error types only, and
   contract text must never be written to them. Even so, treat log
   output as sensitive operational data and review it before sharing.
-- **Review deletion is one at a time; full purge is manual.** Delete
-  review in the dashboard removes that review's uploaded contract,
-  generated files, manifest, ready-doc copies, and feedback upload
-  folder; learned Playbook updates derived from that review stay.
-  Per-document onboarding and template removal deletes the stored file.
-  There is no single in-app purge for all local data. Stop the backend,
-  then delete the Playbook YAML, the SQLite file (plus any `-wal`/`-shm`
-  sidecars), the uploads folder, and any Drive token and cache at the
-  paths you configured. With Docker Compose, `docker compose down -v`
-  removes the `rulebook_data` volume; back up first if you need the data.
+- **Full local-data purge is still manual.** Per-review deletion
+  (`DELETE /api/reviews/{run_id}`) removes that review's uploaded
+  contract, generated files, manifest row, ready-doc copies, and
+  `feedback_<run_id>` upload folder inside the uploads root, while
+  learned `feedback_items` and Playbook PRs stay. Per-document
+  onboarding and template removal deletes the stored file, but there
+  is still no single in-app purge for all local data. Stop the backend,
+  then delete the Playbook YAML, the SQLite file (plus any
+  `-wal`/`-shm` sidecars), the uploads folder, and any Drive token and
+  cache at the paths you configured. With Docker Compose,
+  `docker compose down -v` removes the `rulebook_data` volume; back up
+  first if you need the data.
 
 ## Updating this page
 
