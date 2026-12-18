@@ -39,6 +39,21 @@ updates:
           - "minor"
           - "patch"
 
+  # Chart generation dependencies. The charts package uses pnpm
+  # (pnpm-lock.yaml in charts/), which the npm ecosystem updates.
+  - package-ecosystem: "npm"
+    directory: "/charts"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      minor-patch:
+        patterns: ["*"]
+        update-types:
+          - "minor"
+          - "patch"
+
   # Backend container base images (Dockerfile at the repository root).
   - package-ecosystem: "docker"
     directory: "/"

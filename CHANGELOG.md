@@ -15,6 +15,15 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced the expanded 20-agreement benchmark chart with a deterministic
+  offline D3 editorial plate generated from a tracked counts-only dataset in
+  `charts/`, with `README.md` and `docs/EVALUATION_RESULTS.md` pointing at the
+  new PNG and captions describing the edit-quality dot field and the
+  per-agreement ledger. A `Charts` CI job runs `pnpm run check` to catch asset
+  drift.
+
 ## [0.3.0-beta.1] - 2026-12-16
 
 Package version `0.3.0b1`, web version `0.3.0-beta.1`, Word manifest
