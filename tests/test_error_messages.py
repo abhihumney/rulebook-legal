@@ -181,6 +181,17 @@ def _poll_onboarding_job(client: TestClient, job_id: str) -> dict:
     raise AssertionError("onboarding job did not finish")
 
 
+def _wait_no_run_folders(uploads: Path, timeout: float = 2.0) -> list[Path]:
+    """Wait for the background worker's post-failure cleanup to finish."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        leftovers = list(uploads.glob("run_*"))
+        if not leftovers:
+            return []
+        time.sleep(0.02)
+    return list(uploads.glob("run_*"))
+
+
 # ---------------------------------------------------------------------------
 # Unit tests for friendly_error and detail_with_code
 # ---------------------------------------------------------------------------
@@ -349,7 +360,7 @@ def test_async_review_job_failure_sanitises_error_and_sets_code(tmp_path: Path) 
     assert SENTINEL not in error
     assert "RuntimeError" not in error
     assert SENTINEL not in json.dumps(final_job.get("steps", []))
-    assert list((tmp_path / "uploads").glob("run_*")) == []
+    assert _wait_no_run_folders(tmp_path / "uploads") == []
 
 
 def test_review_factory_error_is_sanitised_for_upload_and_start(tmp_path: Path) -> None:
