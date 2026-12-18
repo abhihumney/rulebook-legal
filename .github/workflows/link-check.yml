@@ -1,0 +1,26 @@
+name: Link check
+
+# Weekly and manual link liveness check for README.md and public docs
+# (P1-10). Scheduled checks are deliberately not required status checks
+# and do not run on pull requests, so bot-protected external sites cannot
+# block a merge. Run locally with:
+#   python3 scripts/check_links.py
+#   python3 scripts/check_links.py --strict
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly on Monday at 06:47 UTC (off the top of the hour).
+    - cron: "47 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  link-check:
+    name: Link check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check README and public docs links
+        run: python3 scripts/check_links.py

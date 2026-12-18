@@ -25,6 +25,12 @@ version heading with the release date. See `docs/RELEASING.md`.
   confirmation dialog remove a review's uploaded contract, generated files,
   manifest, ready-doc copies, and feedback upload folder inside the uploads
   root, while learned Playbook updates stay.
+- Added `scripts/check_links.py` and a weekly/manual `Link check` workflow
+  for `README.md` and public docs. 404, 410, and connection errors fail;
+  403, 429, and 5xx warn (bot protection or transient) unless `--strict` is
+  passed; GitHub `user-attachments` and localhost URLs are skipped. The
+  check is optional locally (`python3 scripts/check_links.py`) and is not a
+  required PR status check.
 
 ### Changed
 
