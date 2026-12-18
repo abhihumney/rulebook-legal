@@ -127,8 +127,8 @@ Branch protection on `main` requires a pull request with green CI
    commit `.env`, `runs/`, databases, or real contract data.
 8. **Open and merge the pull request.** Title it with the version,
    for example `chore(release): 0.2.0b1`. Merge with squash only
-   when the five required checks are green (`Python 3.12`,
-   `Python 3.13`, `Lint and types`, `Web`, `Docker`), per WC-10.
+   when the required checks are green (`Python 3.12`, `Python 3.13`,
+   `Python 3.14`, `Lint and types`, `Web`, `Docker`, `Charts`), per WC-10.
 9. **Wait for `main` CI.** Confirm the push build on `main` is green
    before tagging. Never tag a pre-squash branch commit: the tag
    must point at the merged `main` commit.

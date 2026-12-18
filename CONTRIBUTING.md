@@ -85,7 +85,7 @@ mock LLM client, so it spends no API credits.
 | Check | Command | When to run |
 | :--- | :--- | :--- |
 | Python tests | `uv run pytest -q` | On every Python change |
-| Python coverage | `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-report=json:.coverage.json --cov-fail-under=85 && uv run python scripts/check_coverage.py` | On every Python change; CI enforces the 85% total floor plus per-file floors (CLI 85%, benchmark 80%, llm/client 85%) on Python 3.12 and 3.13 (WC-13, raised in WC-15 and WC-45) |
+| Python coverage | `uv run pytest -q --cov=src/rulebook --cov-report=term --cov-report=json:.coverage.json --cov-fail-under=85 && uv run python scripts/check_coverage.py` | On every Python change; CI enforces the 85% total floor plus per-file floors (CLI 85%, benchmark 80%, llm/client 85%) on Python 3.12, 3.13, and 3.14 (WC-13, raised in WC-15 and WC-45) |
 | Lint and format | `uv run ruff check src tests`, `uv run ruff format --check src tests` | On every Python change; runs in CI (WC-11, WC-13) |
 | Type checking | `uv run mypy src/rulebook` | On every Python change; runs in CI (WC-12) |
 | Version consistency | `uv run python scripts/check_versions.py` | On any change touching versions; CI fails on drift |
@@ -149,8 +149,8 @@ Style expectations today:
   `uv run python scripts/check_versions.py` and fix drift the way WC-02 set up.
 
 Ruff configuration and formatting landed in WC-11, and mypy type checking
-landed in WC-12. CI wiring for all of these gates (Python 3.12 and 3.13
-test matrix with the coverage floor, Ruff check and format check, mypy,
+landed in WC-12. CI wiring for all of these gates (Python 3.12, 3.13, and
+3.14 test matrix with the coverage floor, Ruff check and format check, mypy,
 web typecheck and build, and both Docker builds) landed in WC-13. Web
 lint landed in WC-36: ESLint 9 with a flat config (`web/eslint.config.mjs`,
 `next/core-web-vitals` plus `next/typescript`) runs as `pnpm run lint` in
