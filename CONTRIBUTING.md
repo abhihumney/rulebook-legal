@@ -102,6 +102,7 @@ mock LLM client, so it spends no API credits.
 | Chart assets | `cd charts && pnpm install && pnpm run build` (CI runs `cd charts && pnpm run check`) | On any `charts/` or chart data change; regenerates `docs/assets/expanded-benchmarks.svg` and `docs/assets/expanded-benchmarks.png`; see [`charts/README.md`](charts/README.md) and the Charts CI job |
 | Docker build | `docker build -t rulebook:ci .`, `docker build -t rulebook-web:ci -f web/Dockerfile web` | On `Dockerfile` or `web/` changes; CI builds both images on every PR (WC-13) |
 | Docs site build | `uv run --extra docs mkdocs build --strict` | On any `docs/` or `mkdocs.yml` change; CI builds the site on every relevant PR and deploys GitHub Pages from `main` only (WC-32) |
+| Link check (optional) | `python3 scripts/check_links.py` (add `--strict` to fail on warnings) | Optional local check for links in `README.md` and public `docs/**/*.md` (internal maintainer docs are excluded); also runs weekly and on demand in the Link check workflow, not as a required PR check (P1-10) |
 
 Notes:
 
