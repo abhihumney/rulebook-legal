@@ -15,7 +15,14 @@ rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 cpSync(sourceDir, targetDir, { recursive: true });
 
-const required = ["index.html", "404.html", "sitemap.xml", "robots.txt"];
+const required = [
+  "index.html",
+  "404.html",
+  "sitemap.xml",
+  "robots.txt",
+  "legal/index.html",
+  ".well-known/security.txt",
+];
 for (const file of required) {
   if (!existsSync(join(targetDir, file))) {
     console.error(`site-edge/dist is missing required file: ${file}`);
