@@ -11,6 +11,7 @@ imports use.
 
 from __future__ import annotations
 
+import logging
 import os
 import secrets
 from collections.abc import Callable
@@ -36,12 +37,14 @@ from rulebook.api.helpers import (
 from rulebook.api.routers.onboarding import build_onboarding_router
 from rulebook.api.routers.overview import build_overview_router
 from rulebook.api.routers.playbook import build_playbook_router
-from rulebook.api.routers.prs import build_prs_router
+from rulebook.api.routers.prs import build_prs_router, migrate_legacy_prs
 from rulebook.api.routers.reviews import build_reviews_router
 from rulebook.api.routers.templates import build_templates_router
 from rulebook.config import RulebookSettings
 from rulebook.llm.client import LLMClient
 from rulebook.logging_config import configure_logging
+
+logger = logging.getLogger("rulebook.api.server")
 
 
 def create_app(
@@ -127,6 +130,20 @@ def create_app(
             cfg.rate_limit_onboarding, cfg.rate_limit_window_seconds
         ),
     )
+
+    # Legacy PR backlog consolidation runs once at startup instead of on
+    # GET /api/prs, which stays a pure read (P1-1). A migration failure must
+    # never prevent the server from starting; logs carry error_type only.
+    try:
+        migrate_legacy_prs(ctx)
+    except Exception as exc:  # noqa: BLE001 - startup must survive migration failures
+        logger.warning(
+            "Legacy Playbook PR migration failed",
+            extra={
+                "event": "prs_legacy_migration_failed",
+                "error_type": type(exc).__name__,
+            },
+        )
 
     env_origins = [
         o.strip() for o in os.environ.get("RULEBOOK_WEB_ORIGINS", "").split(",") if o.strip()

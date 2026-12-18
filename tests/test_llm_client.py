@@ -231,6 +231,20 @@ def test_openrouter_happy_path_zdr_reasoning_and_usage(
     assert (usage.estimated_cost_usd, usage.cost_source) == (0.0012, "provider_reported")
 
 
+def test_openrouter_referer_header_points_at_the_real_repo(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorder = _Recorder(_chat_response("ok", usage={"prompt_tokens": 1, "completion_tokens": 1}))
+    _install_transport(monkeypatch, recorder)
+    client = HTTPXLLMClient(_settings())
+
+    assert client.complete_text("sys", "user") == "ok"
+
+    referer = recorder.requests[0].headers["http-referer"]
+    assert referer == "https://github.com/abhihumney/rulebook-legal"
+    assert referer != "https://github.com/rulebook-legal/rulebook"
+
+
 def test_openrouter_cache_prefix_zdr_off_and_effort_override(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -398,7 +412,9 @@ def test_gemini_path_joins_parts_and_handles_empty_candidates(
     parsed = urlparse(str(recorder.requests[0].url))
     assert parsed.hostname == "generativelanguage.googleapis.com"
     assert parsed.path.endswith("/models/gemini-2.5-flash:generateContent")
-    assert parse_qs(parsed.query)["key"] == ["synthetic-gemini-key"]
+    assert recorder.requests[0].headers["x-goog-api-key"] == "synthetic-gemini-key"
+    assert "key" not in parse_qs(parsed.query)
+    assert "synthetic-gemini-key" not in str(recorder.requests[0].url)
     after = client.get_usage()
     assert after.calls == 2
     assert (after.prompt_tokens, after.completion_tokens, after.total_tokens) == (22, 12, 36)

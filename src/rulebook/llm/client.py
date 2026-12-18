@@ -418,7 +418,7 @@ class HTTPXLLMClient:
                 headers = {
                     "Authorization": f"Bearer {api_key}",
                     "X-Title": "Rulebook",
-                    "HTTP-Referer": "https://github.com/rulebook-legal/rulebook",
+                    "HTTP-Referer": "https://github.com/abhihumney/rulebook-legal",
                     "Content-Type": "application/json",
                 }
                 if cache_prefix:
@@ -548,16 +548,17 @@ class HTTPXLLMClient:
 
         if provider == "gemini":
             api_key = self._require_key(self.settings.gemini_api_key, "GEMINI_API_KEY")
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}"
-                f":generateContent?key={api_key}"
-            )
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            headers = {
+                "x-goog-api-key": api_key,
+                "Content-Type": "application/json",
+            }
             payload = {
                 "systemInstruction": {"parts": [{"text": system_prompt}]},
                 "contents": [{"role": "user", "parts": [{"text": combined_user}]}],
                 "generationConfig": {"temperature": 0.1},
             }
-            data = self._post_with_retry(url, json_payload=payload)
+            data = self._post_with_retry(url, headers=headers, json_payload=payload)
             self._record_usage(data, provider)
             candidates = data.get("candidates", [])
             if not candidates:

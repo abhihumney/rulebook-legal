@@ -55,6 +55,17 @@ def _build_mock_llm() -> MockLLMClient:
     return MockLLMClient(handler=handler)
 
 
+def _wait_no_run_folders(uploads: Path, timeout: float = 2.0) -> list[Path]:
+    """Wait for the background worker's post-failure cleanup to finish."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        leftovers = list(uploads.glob("run_*"))
+        if not leftovers:
+            return []
+        time.sleep(0.02)
+    return list(uploads.glob("run_*"))
+
+
 def _save_playbook(tmp_path: Path) -> Path:
     pb_path = tmp_path / "playbook.yaml"
     save_playbook(
@@ -252,7 +263,7 @@ def test_async_review_job_failure_cleans_run_folder(tmp_path: Path) -> None:
         final_job = _poll_job()
     assert final_job is not None
     assert final_job["status"] == "failed", final_job
-    assert list(uploads_dir.glob("run_*")) == []
+    assert _wait_no_run_folders(uploads_dir) == []
     assert client.get("/api/reviews").json() == []
 
 

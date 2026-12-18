@@ -91,7 +91,7 @@ do.
 
 | Method and path | Purpose |
 | :--- | :--- |
-| `GET /api/prs` | List proposals (auto-migrates legacy backlog on read) |
+| `GET /api/prs` | List proposals (read-only; legacy backlog migration runs once at app startup) |
 | `POST /api/prs/consolidate` | Semantically deduplicate pending proposals and auto-accept `Seen >= 3` patterns |
 | `POST /api/prs/{pr_id}/approve` | Approve and apply a proposal |
 | `POST /api/prs/{pr_id}/revert` | Surgically revert an applied proposal |

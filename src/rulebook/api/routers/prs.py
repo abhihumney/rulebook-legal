@@ -37,6 +37,34 @@ from rulebook.review.feedback import (
 logger = logging.getLogger("rulebook.api.server")
 
 
+def migrate_legacy_prs(ctx: ApiContext) -> None:
+    """Consolidate legacy pending Playbook PRs once at application startup (P1-1).
+
+    Checks the ``prs_semantic_migrated_v1`` sync meta flag. When the flag is
+    not set and pending PRs from the pre-semantic schema exist (missing theme
+    or a legacy "surgical exemplar" summary), runs ``consolidate_prs`` under
+    the Playbook write lock and records the flag. ``GET /api/prs`` stays a
+    pure read and never performs this migration.
+    """
+    with ctx.open_db() as db:
+        if db.get_sync_meta("prs_semantic_migrated_v1") == "1":
+            return
+        pending = db.list_prs(status="pending")
+        has_legacy = any(
+            (not p.theme) or ("surgical exemplar" in p.summary.lower()) for p in pending
+        )
+        if has_legacy:
+            with ctx.playbook_write():
+                playbook = _load_or_default_playbook(ctx.pb_path)
+                consolidate_prs(
+                    db,
+                    playbook,
+                    playbook_path=ctx.pb_path if ctx.pb_path.exists() else None,
+                    auto_accept_threshold=ctx.cfg.pr_auto_accept_threshold,
+                )
+        db.set_sync_meta("prs_semantic_migrated_v1", "1")
+
+
 def build_prs_router(ctx: ApiContext) -> APIRouter:
     router = APIRouter()
 
@@ -46,21 +74,6 @@ def build_prs_router(ctx: ApiContext) -> APIRouter:
         rule_id: str | None = Query(None),
     ) -> list[dict[str, Any]]:
         with ctx.open_db() as db:
-            if db.get_sync_meta("prs_semantic_migrated_v1") != "1":
-                pending = db.list_prs(status="pending")
-                has_legacy = any(
-                    (not p.theme) or ("surgical exemplar" in p.summary.lower()) for p in pending
-                )
-                if has_legacy:
-                    with ctx.playbook_write():
-                        playbook = _load_or_default_playbook(ctx.pb_path)
-                        consolidate_prs(
-                            db,
-                            playbook,
-                            playbook_path=ctx.pb_path if ctx.pb_path.exists() else None,
-                            auto_accept_threshold=ctx.cfg.pr_auto_accept_threshold,
-                        )
-                db.set_sync_meta("prs_semantic_migrated_v1", "1")
             prs = db.list_prs(
                 status=status if status else None,
                 rule_id=rule_id if rule_id else None,
