@@ -93,6 +93,26 @@ def test_privacy_doc_covers_assets_boundaries_controls_and_gaps() -> None:
         assert needle in doc, needle
 
 
+def test_privacy_doc_documents_review_deletion() -> None:
+    doc = PRIVACY_DOC.read_text(encoding="utf-8")
+    assert "DELETE /api/reviews/{run_id}" in doc
+    assert "need the manual purge below" not in doc
+    assert "Deletion is still manual for review runs" not in doc
+    for needle in (
+        "uploaded contract",
+        "generated files",
+        "manifest row",
+        "ready-doc copies",
+        "feedback_<run_id>",
+        "feedback_items",
+        "Playbook PRs",
+        "-wal",
+        "-shm",
+        "docker compose down -v",
+    ):
+        assert needle in doc, needle
+
+
 def test_relative_markdown_links_in_trust_docs_resolve() -> None:
     for source in (README, PRIVACY_DOC):
         text = source.read_text(encoding="utf-8")

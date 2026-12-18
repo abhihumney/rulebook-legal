@@ -59,6 +59,11 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 ### Fixed
 
+- `docs/PRIVACY_AND_SECURITY.md` now documents per-review deletion through
+  `DELETE /api/reviews/{run_id}` and the dashboard Delete review button
+  instead of the stale manual-purge wording, and keeps the full local-data
+  purge steps (including SQLite `-wal`/`-shm` sidecars and
+  `docker compose down -v`) as the manual path for everything else.
 - Cross-site state-changing browser requests (`POST`, `PUT`, `PATCH`, `DELETE`)
   under `/api/` now return HTTP 403 when `Sec-Fetch-Site` is `cross-site` or
   the `Origin` is outside the allowed dashboard/Word origins and the API's own
