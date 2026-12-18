@@ -1,9 +1,10 @@
 """Step 4: expanded-benchmark chart asset, caption and SVG integration guards.
 
 Locks the committed D3 plate (``docs/assets/expanded-benchmarks.svg`` and
-``.png``) to the tracked counts-only dataset and to the README and
-``docs/EVALUATION_RESULTS.md`` embeds without running Node, pnpm or the
-network, so the suite stays offline and $0.
+``.png``) to the tracked counts-only dataset and to the
+``docs/EVALUATION_RESULTS.md`` embed (the README links the results doc)
+without running Node, pnpm or the network, so the suite stays offline
+and $0.
 """
 
 from __future__ import annotations
@@ -151,30 +152,34 @@ def test_png_signature_dimensions_aspect_ratio_and_size() -> None:
     assert SVG_PATH.stat().st_size <= 450 * 1024
 
 
-def test_readme_and_results_embed_new_png_with_accurate_captions() -> None:
-    for path, src in (
-        (README, "docs/assets/expanded-benchmarks.png"),
-        (RESULTS_DOC, "assets/expanded-benchmarks.png"),
+def test_results_embeds_new_png_with_accurate_captions() -> None:
+    path, src = RESULTS_DOC, "assets/expanded-benchmarks.png"
+    text = path.read_text(encoding="utf-8")
+    assert src in text, path
+    assert OLD_ASSET_NAME not in text, path
+    assert "markup density" not in text.lower(), path
+    alt, caption = _image_alt_and_caption(text, src)
+    combined = f"{alt} {caption}".lower()
+    for phrase in (
+        "edit-quality dot field",
+        "one mark per edit",
+        "ledger",
+        "edits per 10,000 words",
+        "grade mix",
+        "density",
+        "list cost",
+        "verdict",
+        "meta list pricing",
+        CAVEAT,
     ):
-        text = path.read_text(encoding="utf-8")
-        assert src in text, path
-        assert OLD_ASSET_NAME not in text, path
-        assert "markup density" not in text.lower(), path
-        alt, caption = _image_alt_and_caption(text, src)
-        combined = f"{alt} {caption}".lower()
-        for phrase in (
-            "edit-quality dot field",
-            "one mark per edit",
-            "ledger",
-            "edits per 10,000 words",
-            "grade mix",
-            "density",
-            "list cost",
-            "verdict",
-            "meta list pricing",
-            CAVEAT,
-        ):
-            assert phrase in combined, (path, phrase)
+        assert phrase in combined, (path, phrase)
+
+
+def test_readme_links_expanded_results_without_embedding_chart() -> None:
+    text = README.read_text(encoding="utf-8")
+    assert "docs/EVALUATION_RESULTS.md" in text
+    assert "expanded-benchmarks.png" not in text
+    assert OLD_ASSET_NAME not in text
 
 
 def test_svg_text_matches_dataset_labels_and_totals() -> None:
