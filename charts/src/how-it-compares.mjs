@@ -18,7 +18,7 @@ const RIGHT_EDGE = 1528;
 const ROW_TOP = 372;
 
 const LABEL_X = 72;
-const LABEL_WIDTH = 212;
+const LABEL_WIDTH = 232;
 const RULEBOOK_X = 312;
 const RULEBOOK_WIDTH = 552;
 const PAID_X = 888;
@@ -82,6 +82,7 @@ export function renderHowItCompares(data) {
     height: HEIGHT,
     title: 'Rulebook compared with paid legal-AI suites',
     desc,
+    fonts: [FONT_FAMILIES.sans, FONT_FAMILIES.mono],
   });
 
   drawMasthead(root, {
@@ -96,17 +97,13 @@ export function renderHowItCompares(data) {
     .append('text')
     .attr('x', MARGIN)
     .attr('y', 164)
-    .attr('font-family', FONT_FAMILIES.display)
+    .attr('font-family', FONT_FAMILIES.sans)
     .attr('font-size', 64)
     .attr('font-weight', 600)
-    .attr('letter-spacing', -1.2)
+    .attr('letter-spacing', -2)
     .attr('fill', COLORS.ink);
   headline.append('tspan').text('Built for one job, ');
-  headline
-    .append('tspan')
-    .attr('font-style', 'italic')
-    .attr('fill', COLORS.redline)
-    .text('on your infrastructure.');
+  headline.append('tspan').attr('fill', COLORS.redline).text('on your infrastructure.');
 
   addText(
     titleBlock,
@@ -224,7 +221,7 @@ export function renderHowItCompares(data) {
   ROW_SPECS.forEach((spec, index) => {
     const row = byKey.get(spec.key);
     const labelAttrs = {
-      'font-family': FONT_FAMILIES.display,
+      'font-family': FONT_FAMILIES.sans,
       'font-size': 26,
       'font-weight': 600,
       fill: COLORS.ink,
@@ -241,7 +238,7 @@ export function renderHowItCompares(data) {
       },
       String(index + 1).padStart(2, '0'),
     );
-    const labelLines = wrapText(row.label, LABEL_WIDTH, 26, FONT_FAMILIES.display);
+    const labelLines = wrapText(row.label, LABEL_WIDTH, 26, FONT_FAMILIES.sans);
     labelLines.forEach((line, lineIndex) => {
       addText(root, { ...labelAttrs, x: LABEL_X, y: rowTop + 66 + lineIndex * 30 }, line);
     });
