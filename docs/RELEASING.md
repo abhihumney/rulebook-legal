@@ -226,6 +226,11 @@ Notes:
   for a release.
 - Do not run `pnpm build` while `pnpm dev` is on port 3000, and
   delete `web/tsconfig.tsbuildinfo` if `tsc --noEmit` leaves it.
+- Web fonts are tracked Latin-subset WOFF2 assets in `web/src/app/fonts/`
+  loaded by `next/font/local` in `web/src/app/layout.tsx`; the SIL OFL 1.1
+  license texts and provenance stay beside them. Do not reintroduce
+  `next/font/google` or remote font URLs, so the release workflow's Docker
+  web build stays offline-safe for fonts.
 - If dependencies changed since the last release, also run the
   dependency audit gate from `CONTRIBUTING.md` (WC-18) and review
   open Dependabot and CodeQL alerts before tagging.

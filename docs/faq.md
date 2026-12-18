@@ -70,7 +70,8 @@ separate decision tracked as WC-52, informed by pilot data (see the
 ## Which languages does the UI support?
 
 English only today. The web UI declares `lang="en"`, ships no i18n
-library or message catalogs, and loads Latin-subset fonts only. The
+library or message catalogs, and ships local Latin-subset fonts only
+(no remote font fetch at build time). The
 measured hardcoded-string inventory per surface and the lightweight
 approach that would be picked later (`next-intl`, not implemented) are
 on the [Internationalization](internationalization.md) page.

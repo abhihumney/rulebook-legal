@@ -72,6 +72,13 @@ Run the pieces locally as separate terminals:
 > expose the API on a shared network without an authenticated reverse proxy or
 > VPN in front of it.
 
+Web fonts are tracked local assets in `web/src/app/fonts/`: Latin-subset
+Inter and Newsreader WOFF2 files loaded with `next/font/local` through the
+existing `--font-sans` and `--font-serif` CSS variables. Their SIL Open Font
+License 1.1 texts and provenance notes live beside the binaries. Do not add
+`next/font/google` or remote font URLs: `pnpm build` and the Docker web build
+must stay fully offline, with no font network fetch.
+
 The synthetic sample agreement at
 `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx` is the safe file to
 try the dashboard, graph, and review flows with (quote the path in a shell,
