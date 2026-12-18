@@ -1,14 +1,15 @@
 """WC-18 dependency security audit gate for CI.
 
-The security-scan workflow runs two audits and feeds their JSON reports to
-this script, which decides the exit code:
+The security-scan workflow runs three audits and feeds their JSON reports
+to this script, which decides the exit code:
 
 - Python: ``pip-audit`` against a requirements file exported from the
   frozen ``uv.lock`` (``uv export --frozen --all-extras``). pip-audit JSON
   carries no severity, so each unique vulnerability's GHSA alias is looked
   up on the OSV API and ``database_specific.severity`` is used.
-- Web: ``pnpm audit --json`` in ``web/``. The report metadata carries
-  per-severity counts and each advisory carries its own severity.
+- Web and Charts: ``pnpm audit --json`` in ``web/`` and ``charts/``. The
+  report metadata carries per-severity counts and each advisory carries
+  its own severity.
 
 Policy (WC-18): a CRITICAL finding fails the check; findings below
 critical are reported as workflow warnings and do not fail it. A Python
@@ -20,6 +21,7 @@ reports exit 2 so a broken audit fails closed instead of passing.
 Usage:
     uv run python scripts/security_audit.py python pip-audit.json
     uv run python scripts/security_audit.py web pnpm-audit.json
+    uv run python scripts/security_audit.py charts pnpm-audit.json
 """
 
 from __future__ import annotations
@@ -161,7 +163,9 @@ def evaluate_pip_audit(
     return blocking, warnings
 
 
-def evaluate_pnpm_audit(report: dict) -> tuple[list[Finding], list[Finding], dict]:
+def evaluate_pnpm_audit(
+    report: dict, *, ecosystem: str = "web"
+) -> tuple[list[Finding], list[Finding], dict]:
     """Split pnpm audit advisories into (blocking, warnings, metadata)."""
     vulnerabilities = report["metadata"]["vulnerabilities"]
     counts = {
@@ -190,7 +194,7 @@ def evaluate_pnpm_audit(report: dict) -> tuple[list[Finding], list[Finding], dic
     if counts["critical"] > 0 and not blocking:
         # Metadata says critical findings exist but no advisory parsed as
         # critical; fail closed with a synthetic finding.
-        blocking.append(Finding("web dependencies", "", "pnpm audit", "CRITICAL"))
+        blocking.append(Finding(f"{ecosystem} dependencies", "", "pnpm audit", "CRITICAL"))
     return blocking, warnings, counts
 
 
@@ -213,11 +217,11 @@ def _run_python(report_path: Path) -> int:
     return 1 if blocking else 0
 
 
-def _run_web(report_path: Path) -> int:
+def _run_pnpm(kind: str, report_path: Path) -> int:
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    blocking, warnings, counts = evaluate_pnpm_audit(report)
+    blocking, warnings, counts = evaluate_pnpm_audit(report, ecosystem=kind)
     summary = ", ".join(f"{level}={counts[level]}" for level in counts)
-    print(f"Web audit (pnpm): vulnerabilities {summary}")
+    print(f"{kind.capitalize()} audit (pnpm): vulnerabilities {summary}")
     _emit(warnings, "warning")
     _emit(blocking, "error")
     return 1 if blocking else 0
@@ -228,7 +232,8 @@ def main(argv: list[str] | None = None) -> int:
     subparsers = parser.add_subparsers(dest="kind", required=True)
     for kind, help_text in (
         ("python", "pip-audit JSON report to evaluate."),
-        ("web", "pnpm audit JSON report to evaluate."),
+        ("web", "pnpm audit JSON report to evaluate (web/)."),
+        ("charts", "pnpm audit JSON report to evaluate (charts/)."),
     ):
         subparser = subparsers.add_parser(kind, help=help_text)
         subparser.add_argument("report", type=Path, help="Path to the audit JSON report.")
@@ -236,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.kind == "python":
             return _run_python(args.report)
-        return _run_web(args.report)
+        return _run_pnpm(args.kind, args.report)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"error: could not evaluate {args.kind} audit report: {exc}", file=sys.stderr)
         return 2

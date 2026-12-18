@@ -82,3 +82,34 @@ jobs:
           python-version: "3.12"
       - name: Fail on critical web findings (WC-18)
         run: uv run --frozen python scripts/security_audit.py web web/pnpm-audit.json
+
+  charts-audit:
+    name: Charts dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.24.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      # pnpm audit reads charts/pnpm-lock.yaml directly, so no install step
+      # is needed (verified with the pinned pnpm 11.24.0). The default
+      # audit level (low) keeps every advisory in the JSON report. No
+      # pnpm cache is configured on this job for the same reason as the
+      # web-audit job: with no install step the store path may never exist,
+      # and the setup-node post-job cache save then fails the job.
+      - name: Run pnpm audit
+        id: pnpm-audit
+        continue-on-error: true
+        working-directory: charts
+        run: pnpm audit --json > pnpm-audit.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Fail on critical chart findings (WC-18)
+        run: >-
+          uv run --frozen python scripts/security_audit.py charts
+          charts/pnpm-audit.json
