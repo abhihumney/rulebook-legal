@@ -41,8 +41,9 @@ version heading with the release date. See `docs/RELEASING.md`.
 
 - Rewrote `README.md` for legal readers: the demo video stays at the top,
   followed by a plain-English pitch, five outcome bullets, the compact SEC
-  benchmark table with its caveat, a 4-row competitor comparison, a short
-  legal and privacy section, one Docker quickstart with a link table, and a
+  benchmark table with its caveat, the expanded 20-agreement benchmark
+  chart with its caption, a 4-row competitor comparison, a short legal
+  and privacy section, one Docker quickstart with a link table, and a
   docs/community footer. Detailed provider, storage, deletion, and
   invariant-policy notes moved to `docs/providers-and-privacy.md`, container
   upgrade notes to `docs/deployment.md`, and the full paid legal-AI
