@@ -27,9 +27,11 @@ method, capture rule, and claim limits: [EVALUATION.md](EVALUATION.md).
 | Tokens | 9,466,587 prompt (3,628,180 cached), 8,962,826 completion (7,936,216 reasoning) |
 | Cost at list pricing | $3.55 total, $0.18 per agreement, $0.0745 per 10k words (Meta list $0.07 input / $0.002 cached input / $0.35 output per 1M tokens; actual billed amount depends on promotion status of the account) |
 | Sequential model time | 13,980 seconds summed across documents |
-| Deterministic gates | 14 of 20 documents pass all four invariants. Failures: Sabre/DXC paragraph count changed by an inserted paragraph break (2,340 to 2,341), NSB/Boot Barn skipped batch plus 2 split-boundary false alarms, GlobalLogic 6 split-boundary false alarms, CrowdEngine 1 pre-existing source inconsistency flagged by the suspension-period detector |
+| Deterministic gates | 14 of 20 documents pass all four benchmark gates. Failures (6): Sabre/DXC (`no_corruptions`: paragraph count changed by an inserted paragraph break, 2,340 to 2,341), GlobalLogic (`cross_section_contradictions`: 6 split-boundary false alarms), NSB/Boot Barn (`batch_completion` and `cross_section_contradictions`: skipped batch plus 2 split-boundary false alarms), CrowdEngine (`cross_section_contradictions`: 1 pre-existing source inconsistency flagged by the suspension-period detector), EveMeta (`cross_section_contradictions` detector flag, no separate defect note in the counts dataset), and CoreWeave (`cross_section_contradictions` detector flag, no separate defect note in the counts dataset) |
 | Document verdicts (simulated GC) | Send after fixes: 15. Rework: 4 (Sabre/DXC, GlobalLogic, ING/Cognizant, Washington Gas/Accenture, all on over-editing posture). Send after verification: 1 (QAD/RxSight). Send as-is: 0 |
 | Edit grades (simulated GC) | Good 1,052 (69.3%), Okay 349 (23.0%), Bad 117 (7.7%), Harmful 1 (0.1%) |
+
+The single Harmful grade is in NACR Private Cloud Agreement (17 Good, 6 Okay, 3 Bad, 1 Harmful). The counts-only dataset in `charts/data/expanded-20msa-2026-12-12.json` records per-agreement grade counts but not individual edit text or the grader's rationale, so the specific Harmful edit cannot be identified from the data in this repo.
 
 ![Expanded 20-agreement benchmark: left edit-quality dot field with one mark per edit by simulated grade; right per-agreement ledger sorted by edits per 10,000 words showing grade mix, edits, density, list cost and verdict; simulated single-agent grading, not lawyer verdicts](assets/expanded-benchmarks.png)
 
@@ -86,3 +88,28 @@ method, capture rule, and claim limits: [EVALUATION.md](EVALUATION.md).
 - Costs are list-price estimates from token counts (cached input at
   the cached rate). Actual billed amounts depend on the account's
   promotion status.
+
+## Counts used on this page
+
+- Invariant checks in code: 8 kinds (`inverted_super_cap`,
+  `assignment_merger_contradiction`, `suspension_days_mismatch`,
+  `split_boundary_orphan`, `protected_exception_removed`,
+  `protected_exception_capped`, `breach_refund_stripped`,
+  `redacted_span_replaced`) in
+  `src/rulebook/review/redline_invariants.py`.
+- Blocking kinds in block mode: 5 kinds (`inverted_super_cap`,
+  `protected_exception_capped`, `protected_exception_removed`,
+  `breach_refund_stripped`, `redacted_span_replaced`) in
+  `_BLOCKING_INVARIANT_KINDS` in
+  `src/rulebook/review/redline_agent.py`. The default `warn` mode flags
+  remaining invariant violations on the review manifest and dashboard
+  instead of withholding edits.
+- Published benchmark gates: 4 gates (`no_corruptions`,
+  `batch_completion`, `favorable_untouched`,
+  `cross_section_contradictions`) as defined in
+  [EVALUATION.md](EVALUATION.md).
+- Demo video: the v0.3.0-beta.1 recording's overlay shows "7 Blocking
+  Invariants". The recorded D4 wording uses the code-verified counts
+  above (8 invariant check kinds, 5 blocking kinds in block mode, 4
+  published benchmark gates); no current 7-kind set was identified. The
+  7 is a historical recording artifact, not a current count.
