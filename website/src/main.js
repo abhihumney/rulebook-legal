@@ -91,6 +91,12 @@ function selectTab(buttons, activeBtn) {
   });
 }
 
+function selectPressed(buttons, activeBtn) {
+  buttons.forEach((b) => {
+    b.setAttribute('aria-pressed', String(b === activeBtn));
+  });
+}
+
 /* --------------------------------------------------------------------------
    smooth scrolling (Lenis)
    -------------------------------------------------------------------------- */
@@ -278,6 +284,7 @@ const nav = $('#nav');
 const themeSections = $$('[data-theme]');
 const progressBar = $('.scroll-progress i');
 const menuBtn = $('.menu-btn');
+const menuLabel = menuBtn ? $('span', menuBtn) : null;
 const mobileMenu = $('#mobile-menu');
 let navOnInk = true;
 let menuOpen = false;
@@ -318,6 +325,7 @@ function openMenu() {
   if (menuOpen) return;
   menuOpen = true;
   document.body.classList.add('menu-open');
+  if (menuLabel) menuLabel.textContent = 'Close';
   if (menuBtn) menuBtn.setAttribute('aria-expanded', 'true');
   if (mobileMenu) mobileMenu.setAttribute('aria-hidden', 'false');
   if (lenis) lenis.stop();
@@ -329,6 +337,7 @@ function closeMenu(returnFocus = true) {
   if (!menuOpen) return;
   menuOpen = false;
   document.body.classList.remove('menu-open');
+  if (menuLabel) menuLabel.textContent = 'Menu';
   if (menuBtn) {
     menuBtn.setAttribute('aria-expanded', 'false');
     if (returnFocus) menuBtn.focus({ preventScroll: true });
@@ -598,7 +607,7 @@ if (flowCard) {
   const activateProvider = (key) => {
     const data = PROVIDERS[key];
     if (!data) return;
-    selectTab(chips, chips.find((c) => c.dataset.provider === key));
+    selectPressed(chips, chips.find((c) => c.dataset.provider === key));
     flowCard.classList.toggle('is-local', Boolean(data.local));
     llmKicker.textContent = data.kicker;
     llmName.textContent = data.name;
@@ -616,7 +625,6 @@ if (flowCard) {
   chips.forEach((chip) => {
     chip.addEventListener('click', () => activateProvider(chip.dataset.provider));
   });
-  wireTabKeys(chips, (chip) => activateProvider(chip.dataset.provider));
   activateProvider('openrouter');
 }
 
@@ -626,6 +634,7 @@ if (flowCard) {
 const terminal = $('.terminal');
 if (terminal) {
   const termTabs = $$('[data-term-tab]', terminal);
+  const termPanel = $('#terminal-panel', terminal);
   const termBody = $('[data-term-body] code', terminal);
   const termNote = $('[data-term-note]', terminal);
   const copyBtn = $('[data-copy]', terminal);
@@ -686,6 +695,7 @@ if (terminal) {
   };
   const activateTerm = (btn) => {
     selectTab(termTabs, btn);
+    if (termPanel && btn.id) termPanel.setAttribute('aria-labelledby', btn.id);
     renderTerminal(btn.dataset.termTab);
     if (copyLabel) copyLabel.textContent = 'Copy';
     if (copyBtn) copyBtn.classList.remove('is-copied');

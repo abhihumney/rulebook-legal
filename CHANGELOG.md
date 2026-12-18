@@ -89,6 +89,18 @@ version heading with the release date. See `docs/RELEASING.md`.
 - The withheld-edit warning in the dashboard and Word taskpane now separates
   the violation kind and detail with a plain hyphen.
 
+- Website accessibility and polish: the model provider selector is now a
+  toggle-button group with `aria-pressed` (all buttons stay in the tab order),
+  the terminal install tabs use a complete tablist/tabpanel pattern with
+  `aria-controls` and dynamic `aria-labelledby`, and the mobile menu button
+  label switches between Menu and Close. The type floor raises micro-labels
+  to at least 10px and content-bearing labels (hero specs 11.5px, chapter
+  times, method chips, terminal footer and document metadata 11px) to 11px+,
+  inactive method steps use 0.42 opacity (0.4 on mobile), and
+  `website/scripts/check.mjs` runs in Site CI to guard the built nav blur,
+  banned claim strings, required launch files, `_headers`/Worker header sync,
+  ARIA contracts and the font floor.
+
 ### Fixed
 
 - Fixed the marketing site nav backdrop-filter by authoring only the
