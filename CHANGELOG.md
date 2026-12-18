@@ -45,8 +45,31 @@ version heading with the release date. See `docs/RELEASING.md`.
   `sync-dist.mjs`, the `_headers` sync check, the `Site CI` pull-request
   workflow, the `Site deploy` workflow with protected `production` environment
   setup docs, and updated website deployment docs.
+- Added the getrulebook.com lawyer on-ramp in the Start section: an
+  "Evaluating Rulebook for a legal team?" pilot block with secondary links
+  (pilot protocol, verified `abhishek@getrulebook.com` email, sideload guide),
+  and a pilot request form posting `{ email, company, website }` JSON to
+  `/api/waitlist` (Cloudflare D1) with a consent checkbox linked to
+  `/legal/#privacy`, an offscreen honeypot, a polite status region, a button
+  disabled while submitting, and client states for 200 new/already registered,
+  400, 429 and network errors. Added the 16-cue speaker-labelled demo transcript
+  disclosure ("Read the demo transcript (1:45)", no `<track>`) linked from the
+  video via `aria-describedby` and the play overlay, a fullscreen button with
+  inline expand icon, prefixed and native video fallbacks, label toggle and
+  `hidden` when unsupported, and a 10-term "Plain-English glossary" disclosure.
 
 ### Changed
+
+- Updated the Privacy Notice on `/legal/` to describe the live pilot request
+  form in present tense (work email and optional firm or company, purpose,
+  consent lawful basis, Cloudflare D1, retention and deletion contact) and
+  changed the page and footer `Last updated` date to 2026-12-19. Polished
+  Method 03 copy ("Playbook PR (proposal)", "When the same edit is seen across
+  three distinct deals, it auto-applies (with one-click undo). Locked rules
+  never auto-apply."), added the governance line under the auto-apply chips
+  ("Auto-applied patterns can be reverted with one-click undo; keep the
+  Playbook on a machine your firm controls."), and made the OpenRouter flow
+  note plainer.
 
 - Added the hero disclaimer "Draft assistance, not legal advice. A qualified lawyer reviews every redline." at 13px in `--on-ink-soft`, linked Known limits to `/legal/#security` alongside the threat model, added a fourth footer Legal column at desktop (two columns at mobile) with the mobile menu Legal row, and increased `.footer-legal` to 14px, `.footer-bottom` to 12px and `.f-head` to 11px.
 - Updated `docs/EVALUATION_RESULTS.md` to list all six agreements failing a benchmark gate with each failed gate name matching `charts/data/expanded-20msa-2026-12-12.json` (adding EveMeta and CoreWeave), added the NACR Harmful grade note (the counts-only dataset has no edit text or grader rationale), and added a "Counts used on this page" footnote with 8 invariant check kinds in code, 5 blocking kinds in block mode, 4 published benchmark gates, and the v0.3.0-beta.1 demo's "7 Blocking Invariants" overlay explained as historical.

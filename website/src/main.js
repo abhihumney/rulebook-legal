@@ -565,7 +565,7 @@ if (flowCard) {
       name: 'OpenRouter',
       sub: 'Zero-data-retention routing requested',
       local: false,
-      note: 'Rulebook adds <code>provider: {"data_collection": "deny"}</code> to ask for zero-retention routing. ZDR is requested from OpenRouter, not guaranteed by Rulebook. Confirm the model and provider terms in your own OpenRouter account.',
+      note: 'For OpenRouter, Rulebook asks for zero-data-retention routing by adding <code>provider: {"data_collection": "deny"}</code> to the request. ZDR is requested from OpenRouter, not guaranteed by Rulebook. Confirm the model and provider terms in your own OpenRouter account.',
     },
     anthropic: {
       kicker: '03 \u00b7 Only if you send it',
@@ -745,6 +745,100 @@ if (screening && demoVideo) {
   const FALLBACK_DURATION = 105;
   const PLAY_LABEL = 'Play \u00b7 1:45 \u00b7 sound on';
   const REPLAY_LABEL = 'Replay \u00b7 1:45 \u00b7 sound on';
+  const fsBtn = $('[data-video-fs]', screening);
+  const fsLabel = $('[data-fs-label]', screening);
+  const fsElement = () =>
+    document.fullscreenElement ||
+    document.webkitFullscreenElement ||
+    document.mozFullScreenElement ||
+    document.msFullscreenElement ||
+    null;
+  let nativeVideoFs = false;
+  const fsIn = () => Boolean(fsElement()) || nativeVideoFs;
+  const setFsUi = (active) => {
+    if (!fsBtn) return;
+    fsBtn.classList.toggle('is-fullscreen', active);
+    fsBtn.setAttribute('aria-label', active ? 'Exit full screen' : 'Watch the demo full screen');
+    if (fsLabel) fsLabel.textContent = active ? 'Exit full screen' : 'Full screen';
+  };
+  const syncFs = () => setFsUi(fsIn());
+  const enterFs = () => {
+    const request =
+      screening.requestFullscreen ||
+      screening.webkitRequestFullscreen ||
+      screening.mozRequestFullScreen ||
+      screening.msRequestFullscreen;
+    if (request) {
+      try {
+        const result = request.call(screening);
+        if (result && typeof result.catch === 'function') result.catch(syncFs);
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    if (typeof demoVideo.webkitEnterFullscreen === 'function') {
+      try {
+        demoVideo.webkitEnterFullscreen();
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+  const leaveFs = () => {
+    if (nativeVideoFs) {
+      try {
+        if (typeof demoVideo.webkitExitFullscreen === 'function') demoVideo.webkitExitFullscreen();
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    if (!fsElement()) return;
+    const exit =
+      document.exitFullscreen ||
+      document.webkitExitFullscreen ||
+      document.mozCancelFullScreen ||
+      document.msExitFullscreen;
+    if (!exit) return;
+    try {
+      const result = exit.call(document);
+      if (result && typeof result.catch === 'function') result.catch(syncFs);
+    } catch {
+      /* ignore */
+    }
+  };
+  if (fsBtn) {
+    const fsSupported =
+      Boolean(
+        screening.requestFullscreen ||
+          screening.webkitRequestFullscreen ||
+          screening.mozRequestFullScreen ||
+          screening.msRequestFullscreen,
+      ) || typeof demoVideo.webkitEnterFullscreen === 'function';
+    if (fsSupported) fsBtn.hidden = false;
+    fsBtn.addEventListener('click', () => {
+      if (fsIn()) leaveFs();
+      else enterFs();
+    });
+  }
+  ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach((evt) =>
+    document.addEventListener(evt, syncFs),
+  );
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && fsIn()) {
+      e.preventDefault();
+      leaveFs();
+    }
+  });
+  demoVideo.addEventListener('webkitbeginfullscreen', () => {
+    nativeVideoFs = true;
+    syncFs();
+  });
+  demoVideo.addEventListener('webkitendfullscreen', () => {
+    nativeVideoFs = false;
+    syncFs();
+  });
 
   const fmtTime = (value) => {
     const total = Math.max(0, Math.floor(value || 0));
@@ -988,6 +1082,91 @@ if (cursor && finePointer.matches && !reduced) {
   });
   window.addEventListener('pointerdown', () => cursor.classList.add('is-down'), { passive: true });
   window.addEventListener('pointerup', () => cursor.classList.remove('is-down'), { passive: true });
+}
+
+/* --------------------------------------------------------------------------
+   pilot form: /api/waitlist submission and status states
+   -------------------------------------------------------------------------- */
+const pilotForm = $('[data-pilot-form]');
+if (pilotForm) {
+  const emailInput = $('#pilot-email', pilotForm);
+  const companyInput = $('#pilot-company', pilotForm);
+  const honeypotInput = $('#pilot-website', pilotForm);
+  const submitBtn = $('[data-pilot-submit]', pilotForm);
+  const submitLabel = $('[data-pilot-submit-label]', pilotForm);
+  const statusEl = $('[data-pilot-status]', pilotForm);
+  const DEFAULT_SUBMIT_LABEL = submitLabel ? submitLabel.textContent : 'Request a pilot briefing';
+
+  const setPilotStatus = (message, state = '') => {
+    if (!statusEl) return;
+    statusEl.textContent = message;
+    if (state) statusEl.dataset.state = state;
+    else delete statusEl.dataset.state;
+  };
+
+  pilotForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!emailInput || !submitBtn) return;
+    const email = emailInput.value.trim();
+    const company = companyInput ? companyInput.value.trim() : '';
+    const website = honeypotInput ? honeypotInput.value : '';
+    const wasFocused = document.activeElement === submitBtn;
+    submitBtn.disabled = true;
+    submitBtn.setAttribute('aria-busy', 'true');
+    if (submitLabel) submitLabel.textContent = 'Sending...';
+    setPilotStatus('Sending your request...');
+    try {
+      const response = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, company, website }),
+      });
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+      if (response.status === 200 && data && data.ok) {
+        if (data.alreadyRegistered) {
+          setPilotStatus('You are already on the list. We will email you about pilots and launches.', 'success');
+        } else {
+          setPilotStatus(
+            'Thanks. Your request has been received. We will email you about a pilot briefing.',
+            'success',
+          );
+        }
+        pilotForm.reset();
+      } else if (response.status === 400) {
+        const message =
+          data && typeof data.error === 'string' && data.error.trim()
+            ? data.error
+            : 'Please check the form and try again.';
+        setPilotStatus(message, 'error');
+      } else if (response.status === 429) {
+        setPilotStatus('Too many requests. Please wait a minute and try again.', 'error');
+      } else {
+        const message =
+          data && typeof data.error === 'string' && data.error.trim()
+            ? data.error
+            : 'Something went wrong. Please try again, or email abhishek@getrulebook.com.';
+        setPilotStatus(message, 'error');
+      }
+    } catch {
+      setPilotStatus('Network error. Please try again, or email abhishek@getrulebook.com.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.removeAttribute('aria-busy');
+      if (submitLabel) submitLabel.textContent = DEFAULT_SUBMIT_LABEL;
+      if (wasFocused) {
+        try {
+          submitBtn.focus({ preventScroll: true });
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  });
 }
 
 /* --------------------------------------------------------------------------
