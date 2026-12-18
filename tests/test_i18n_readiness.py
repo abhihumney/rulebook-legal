@@ -146,10 +146,11 @@ def test_no_i18n_library_catalog_or_locale_routing_exists_yet() -> None:
     assert not (REPO_ROOT / "web" / "messages").exists()
     assert not list(WEB_SRC.rglob("messages"))
     assert not list(WEB_SRC.rglob("locales"))
-    # The shipped declaration is generic English with Latin-only fonts.
+    # The shipped declaration is generic English with tracked Latin-only fonts.
     layout = _read("web/src/app/layout.tsx")
     assert '<html lang="en"' in layout
-    assert 'subsets: ["latin"]' in layout
+    assert 'from "next/font/local"' in layout
+    assert "fonts/Inter-latin-variable.woff2" in layout
     # The centralized label maps in format.ts remain the first
     # extraction candidate named on the assessment page.
     assert _copy_literal_count(_read("web/src/lib/format.ts")) >= 20

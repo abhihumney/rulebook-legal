@@ -92,7 +92,7 @@ by omission.
 | Language | Status | Notes |
 | :--- | :--- | :--- |
 | English UI (`lang="en"`) | Documented path | The shipped web UI, CLI help, and API error details are English. The document declares generic `en` in `web/src/app/layout.tsx`; the copy is American English in practice. A few date and number formats inherit the viewing browser's default locale and do not localize UI copy |
-| Any other UI language | Not supported | No i18n library, message catalogs, locale routing, or non-Latin font subsets exist in `web/`. The measured hardcoded-string inventory and the later `next-intl` approach are recorded on the [Internationalization](internationalization.md) page |
+| Any other UI language | Not supported | No i18n library, message catalogs, locale routing, or non-Latin font subsets exist in `web/`; fonts are tracked local Latin-subset Inter and Newsreader WOFF2 assets under `web/src/app/fonts/`. The measured hardcoded-string inventory and the later `next-intl` approach are recorded on the [Internationalization](internationalization.md) page |
 
 ## How a row moves up
 
