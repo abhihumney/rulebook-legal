@@ -20,7 +20,7 @@ rulebook --help
 | `mine` | Mine Initial, Redline Rounds, and Final trajectories into a Living Playbook YAML | `path`, `--out`, `--our-role vendor\|customer`, `--db` |
 | `benchmark` | Benchmark an AI draft against a lawyer's ground-truth redline | original, AI v1, and ground-truth paths, `--json-out` |
 | `graph` | Build and inspect the Contract Dependency Graph (party map, defined terms, cross-references). Fully offline | `docx_path` |
-| `review` | Run the 4-Gate Surgical Redliner on an incoming `.docx` | `docx_path`, `--playbook`, `--out`, `--deal-value`, `--role`, `--paper-type`, `--template`, `--max-clauses`, `--db`, `--manifest` |
+| `review` | Run the surgical redliner (4-gate clause risk classification) on an incoming `.docx` | `docx_path`, `--playbook`, `--out`, `--deal-value`, `--role`, `--paper-type`, `--template`, `--max-clauses`, `--db`, `--manifest` |
 | `sanitize` | Strip `[INTERNAL]` comments and re-attribute AI edits before sending | input, `--out`, `--author` |
 | `feedback` | Diff AI_v1 against Lawyer_v2 and generate Playbook PR proposals | `--original`, `--ai-v1`, `--manifest`, `--lawyer-v2`, `--playbook`, `--db` |
 | `serve` | Start the FastAPI backend for the Web UI | `--playbook`/`-p`, `--db`, `--uploads-dir`, `--host` (default `127.0.0.1`), `--port` |

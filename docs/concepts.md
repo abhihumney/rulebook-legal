@@ -66,12 +66,15 @@ pipeline:
    one plain-English comment per edit (`Why:` and `Past deals:` notes),
    plus a JSON manifest of every edit.
 
-Remaining invariant violations after QA are not hidden: they are carried
-on the manifest and the review API as structured
-`invariant_violation_count` / `invariant_violations` fields and shown as
-an alert banner in the dashboard. The Word comment warnings are kept as
-well. Blocking or auto-repairing edits is a separate, deliberately
-deferred policy decision (WC-52).
+Remaining invariant violations after QA are not hidden: by default
+(`RULEBOOK_INVARIANT_POLICY=warn`), violations across all 8 deterministic
+invariant check kinds are carried on the manifest and the review API as
+structured `invariant_violation_count` / `invariant_violations` fields and
+shown as an alert banner in the dashboard. Word comment warnings are kept as
+well. Opt-in hard-block mode (`RULEBOOK_INVARIANT_POLICY=block`, shipped in
+WC-52) drops edits participating in the 5 highest-severity kinds and records
+them as `dropped_edits` instead of shipping them, while the other 3 kinds stay
+warn-only in both modes.
 
 Your paper versus their paper matters: `paper_type` (`auto`,
 `customer_paper`, `our_paper`) decides whether counterparty markup is
