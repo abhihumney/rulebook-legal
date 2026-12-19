@@ -8,11 +8,13 @@
   <title>Page not found | Rulebook</title>
   <style>
     :root {
-      --ink: #111110;
-      --paper: #f5f0e6;
-      --red: #e8432b;
-      --muted: #a8a296;
-      --rule: rgba(245, 240, 230, 0.13);
+      --ink: #0e0e0d;
+      --paper: #ffffff;
+      --red: #c9311b;
+      --red-hover: #b32814;
+      --red-text: #ff6b54;
+      --muted: #e4e0d8;
+      --rule: rgba(255, 255, 255, 0.22);
     }
     * {
       box-sizing: border-box;
@@ -53,7 +55,7 @@
     }
     .eyebrow {
       margin: 48px 0 12px;
-      color: var(--red);
+      color: var(--red-text);
       font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
       font-size: 12px;
       letter-spacing: 0.12em;
@@ -103,8 +105,8 @@
     }
     .home:hover,
     .home:focus-visible {
-      background: #f25a43;
-      border-color: #f25a43;
+      background: var(--red-hover);
+      border-color: var(--red-hover);
     }
   </style>
 </head>
