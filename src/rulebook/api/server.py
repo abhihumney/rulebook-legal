@@ -38,6 +38,7 @@ from rulebook.api.helpers import (
 )
 from rulebook.api.routers.onboarding import build_onboarding_router
 from rulebook.api.routers.overview import build_overview_router
+from rulebook.api.routers.pilot import build_pilot_router
 from rulebook.api.routers.playbook import build_playbook_router
 from rulebook.api.routers.prs import build_prs_router, migrate_legacy_prs
 from rulebook.api.routers.reviews import build_reviews_router
@@ -237,5 +238,6 @@ def create_app(
     api.include_router(build_templates_router(ctx))
     api.include_router(build_prs_router(ctx))
     api.include_router(build_onboarding_router(ctx))
+    api.include_router(build_pilot_router(ctx))
 
     return api

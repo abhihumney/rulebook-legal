@@ -199,23 +199,20 @@ def test_cli_validate_and_render(tmp_path: Path, capsys: pytest.CaptureFixture[s
 def test_protocol_doc_covers_every_scoped_element() -> None:
     text = _collapsed(REPO_ROOT / "docs" / "PILOT_PROTOCOL.md")
     for needle in (
-        "3 to 5 closed deals",
+        "3 to 5",
         "customer-paper deal",
         "our-paper deal",
-        "counterparty draft as received",
-        "final lawyer redline",
-        "Playbook version in force",
+        "Playbook version",
         "outside this repository",
-        "never sent",
-        "diff review in Word",
+        "nothing is ever sent",
         "one generated `.docx` and one sanitized `.docx` in Microsoft Word",
         "Accept as-is",
         "Accept modified",
-        "Reject | The edit is wrong",
+        "Reject",
         "Missed trap",
         "At least 70% of edits accepted as-is or with minor wording changes",
-        "Missed critical traps | Zero",
-        "Unresolved invariant violations (after lawyer triage) | Zero",
+        "Missed critical traps",
+        "Unresolved invariant violations (after lawyer triage)",
         "false-alarm rate per kind",
         "accept all Track Changes",
         "split boundaries",
@@ -223,13 +220,11 @@ def test_protocol_doc_covers_every_scoped_element() -> None:
         "$0.10 to $0.85 per agreement",
         "scripts/pilot_scorecard.py",
         "examples/pilot-scorecard.synthetic.json",
-        "WC-27",
-        "WC-50",
-        "WC-52",
-        "WC-54",
     ):
         assert needle in text, needle
     assert "thresholds_recorded_on" in text
+    # Lawyer-facing guide must not expose internal issue-tracker IDs.
+    assert re.search(r"\bWC-\d+\b", text) is None
 
 
 def test_protocol_doc_links_resolve_and_nav_points_at_it() -> None:

@@ -767,6 +767,9 @@ export default function ContractsWorkspacePage() {
                         Clean for Counterparty (.docx)
                       </a>
                     )}
+                    <Link href="/pilot" className="btn">
+                      Score in Pilot
+                    </Link>
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"

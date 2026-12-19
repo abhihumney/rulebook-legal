@@ -109,6 +109,15 @@ do.
 | `GET /api/onboarding/docs` | List staged onboarding documents |
 | `DELETE /api/onboarding/docs/{doc_id}` | Remove a staged document and unlink its stored file inside the uploads root |
 
+## Pilot workspace
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/pilot` | Load the guided lawyer pilot workspace, current setup defaults, and available reviews with cached `.docx` word counts and safety flags |
+| `PUT /api/pilot` | Save deal codes, review links, and lawyer grading counts (optimistic concurrency via `If-Match` or `expected_revision`; HTTP 409 on stale updates; no contract text stored) |
+| `DELETE /api/pilot` | Reset the saved pilot workspace without removing any reviewed contracts |
+| `POST /api/pilot/export` | Validate readiness across all 8 safety/formatting checks (including withheld edits) and return the counts-only v1 scorecard JSON, Markdown report, and executive summary |
+
 ## Notes for integrators
 
 - Review jobs are tracked in memory by the API process (single

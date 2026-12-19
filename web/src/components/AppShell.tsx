@@ -67,6 +67,13 @@ export default function AppShell({ children, refreshTrigger = 0, narrow = false 
               {pendingCount > 0 && <span className="nav-badge">{pendingCount}</span>}
             </Link>
             <Link
+              href="/pilot"
+              className="nav-link"
+              aria-current={pathname?.startsWith("/pilot") ? "page" : undefined}
+            >
+              Pilot
+            </Link>
+            <Link
               href="/onboarding"
               className="nav-link"
               aria-current={pathname?.startsWith("/onboarding") ? "page" : undefined}

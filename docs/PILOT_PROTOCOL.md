@@ -1,235 +1,281 @@
-# Shadow-mode pilot protocol
+# Try Rulebook Safely on 3 to 5 Past Deals
 
-This page is the protocol for a shadow-mode, lawyer-graded pilot of
-Rulebook (WC-51). It exists to produce the precision evidence a general
-counsel actually asks for, whether Rulebook's redlines are good enough
-to send and how much lawyer time they save, without any confidential
-document entering this repository.
+Before using Rulebook on a live negotiation, test it safely on **3 to 5
+already-closed deals**. Rulebook drafts redlines and your team grades them,
+**nothing is ever sent to a counterparty**, and your contracts stay on your own
+computer or private server.
 
-Shadow mode means Rulebook drafts are generated and graded but **never
-sent**. The sending step is replaced by diff review in Word. The
-[synthetic trap rubric](https://github.com/abhihumney/rulebook-legal/blob/main/tests/test_trap_rubric.py)
-(WC-27) runs in CI at $0 so regressions are caught before a pilot sees
-them; this protocol is its lawyer-graded complement on real, closed
-deals. Privacy handling follows [`AGENTS.md`](https://github.com/abhihumney/rulebook-legal/blob/main/AGENTS.md)
-section 2 and the [privacy and security threat model](PRIVACY_AND_SECURITY.md).
+> **Not legal advice.** Rulebook prepares draft redlines and comments to save
+> review time. A qualified lawyer must review every edit, comment, and Playbook
+> change before anything is sent or signed.
 
-## 1. Deal selection
+<video controls playsinline preload="metadata" poster="../assets/pilot/video-poster.jpg" style="width:100%;border-radius:10px;border:1px solid rgba(15,23,42,0.12);">
+  <source src="../assets/pilot/pilot-walkthrough.mp4" type="video/mp4">
+  <source src="../assets/pilot/pilot-walkthrough.webm" type="video/webm">
+</video>
 
-Each pilot team contributes **3 to 5 closed deals** spanning both
-paper types:
+*1m39s guided walkthrough (with voiceover & captions, [Caramel-2](https://cloudy.so/caramel) male voice): locking your pass/fail rules,
+picking 3 to 5 past agreements, grading edits blind before checking the final
+redline, reviewing safety flags, and sharing a counts-only summary with your
+General Counsel. Uses synthetic Northstar / Acme / Harbor sample agreements.
+Download: [MP4](assets/pilot/pilot-walkthrough.mp4) | [WebM](assets/pilot/pilot-walkthrough.webm).*
 
-| Requirement | Detail |
-| :--- | :--- |
-| Count | 3 to 5 closed deals per pilot team. |
-| Paper types | At least one customer-paper deal (Rulebook redlines the counterparty draft) and at least one our-paper deal (counterparty markup reviewed for silent edits). |
-| Per-deal inputs | The counterparty draft as received, the final lawyer redline, and the Playbook version in force at review time. |
-| Deal size | Recorded in the scorecard as a word count only. Dollar value is deliberately not recorded because deal value plus paper type can identify a deal. |
-| Scope | Ordinary agreements of a type the Playbook purports to cover. Record any exclusion (for example an agreement type outside Playbook scope) before the runs, not after seeing results. |
-| Storage | All three inputs stay **outside this repository** for the whole pilot: no contract text, party names, lawyer names, or deal filenames in any tracked file. Generated outputs may sit in a local, gitignored `runs/` folder on the pilot machine. |
+## Choose the path that fits you
 
-Assign each deal a short code (`D1`, `D2`, and so on) before grading.
-Only the code, paper type, and counts ever leave the pilot machine.
-
-## 2. Freeze the setup before grading
-
-Record these values in the scorecard **before** any draft is graded.
-Changing them afterwards starts a new pilot; it does not silently
-rewrite this one.
-
-- Provider and model name, exactly as run (model drift is real, so the
-  recorded model is part of the result).
-- Playbook version in force for every deal in the pilot. If a deal was
-  reviewed against a different Playbook version, say so in the Session
-  Log narrative (counts only), or split the pilot.
-- The decision thresholds from section 5, with the date they were
-  recorded (`thresholds_recorded_on` in the scorecard).
-- The spend estimate and its approval (section 3).
-
-## 3. Spend estimate and approval
-
-Live pilot runs spend paid LLM/API credits, so the usual rule applies:
-an estimate first, explicit approval second, generation third. Nothing
-in this protocol authorizes spend by itself.
-
-Estimate line for the approval request:
-
-> Estimated model spend: 3 to 5 agreements at the historical anchor of
-> **$0.10 to $0.85 per agreement**, depending on model (the range
-> recorded for the SEC benchmark and pilot planning on 2026-12-11, at
-> the prices then in force), plus any approved re-runs. Confirm the
-> current provider price at run time; the historical anchor is a
-> planning range, not a quote.
-
-Record the approved estimate, the actual `model_cost_usd` per deal
-(from the run's usage telemetry in the manifest), and any re-run in the
-scorecard. The $0 estimate endpoint and `MockLLMClient` runs are fine
-for rehearsing the mechanics on synthetic documents, but they produce
-no pilot evidence.
-
-## 4. Run, inspect in Word, then grade
-
-For each selected deal, outside this repository:
-
-1. **Generate the shadow draft** from the counterparty draft with the
-   frozen Playbook version. Record the run's invariant fields
-   (`invariant_violation_count` and `invariant_violations` on the
-   review manifest and API payloads, WC-50) for section 6.
-2. **Word UX gate.** A person inspects one generated `.docx` and one
-   sanitized `.docx` in Microsoft Word before grading counts, per
-   `AGENTS.md`. If neither file opens cleanly in Word, stop the pilot
-   and fix that first; do not grade around a corrupt artifact.
-3. **Grade the edits blind first.** The reviewing lawyer grades each
-   proposed edit (section 5 rubric) from the Rulebook draft alone,
-   before comparing it with the final lawyer redline. Grading against
-   the final first would inflate agreement through hindsight.
-4. **Then unblind and count missed traps.** Compare the counterparty
-   draft, the Rulebook draft, and the final lawyer redline. Every
-   change the final redline makes that Rulebook did not propose is a
-   missed trap, classified critical or non-critical below.
-5. **Minutes saved (self-reported).** After grading each deal, the
-   reviewer records one number: the minutes they estimate the Rulebook
-   draft would have saved against starting from the counterparty draft
-   cold. It is a self-report per deal, labelled reported wherever it
-   is published, never a stopwatch measurement.
-
-Keep the per-edit worksheet on the pilot machine. Only the counts in
-section 7 leave it.
-
-## 5. Grading rubric (per edit)
-
-| Disposition | Meaning |
-| :--- | :--- |
-| Accept as-is | The edit is correctly placed, legally sound under the Playbook, and sendable with no change. |
-| Accept modified | The legal direction is right, but the reviewer would change the wording (or a detail that does not change who bears the risk) before sending. |
-| Reject | The edit is wrong, unnecessary, harmful, or misplaced. If the edit also changed the substantive risk position away from the Playbook, it is still a reject, not an accept-modified. |
-| Missed trap | Not an edit disposition: a clause the final redline changes (or a Playbook walk-away line requires changing) that Rulebook left untouched or did not propose. Counted separately, never inside the edit dispositions. |
-
-Missed traps split into two counts:
-
-- **Critical:** the miss leaves uncapped or one-way risk in place, or
-  contradicts a stated cap or consent rule. Examples of the shape (not
-  an exhaustive list): unlimited liability, asymmetric uncapped
-  indemnity, an inverted super-cap, an assignment clause that both
-  permits a merger transfer and forbids it without consent.
-- **Non-critical:** everything else the final redline changed that the
-  draft missed.
-
-The acceptance rate for the thresholds is
-`(accept as-is + accept modified) / (all proposed edits)`. Missed
-traps are not in the denominator; they are gated separately, which is
-why a pilot can pass acceptance and still fail on a critical miss.
-
-## 6. Invariant gate, false alarms, and readability
-
-Every remaining invariant violation the draft carries (the WC-50
-`invariant_violations` fields) is triaged by the reviewing lawyer:
-
-| Triage outcome | Meaning |
-| :--- | :--- |
-| Confirmed | A real problem in the draft output. |
-| False alarm | The detector fired on correct text. This is the precision signal for WC-52. |
-| Unresolved | The reviewer cannot decide. Unresolved counts feed the threshold gate after triage. |
-
-Record counts per v1 scorecard invariant kind (`inverted_super_cap`,
-`assignment_merger_contradiction`, `suspension_days_mismatch`,
-`split_boundary_orphan`): raised, confirmed, false alarm, unresolved.
-The false-alarm rate per kind is `false alarm / raised` and is reported,
-not gated, in this protocol. (Note: the redliner now has 8 invariant check
-kinds total, and opt-in `RULEBOOK_INVARIANT_POLICY=block` shipped in WC-52 for
-the 5 highest-severity kinds while `warn` remains the default. Pilot false-alarm
-data still informs whether to change that default per kind; do not change it
-from the synthetic rubric alone.)
-
-**Readability spot checks at split boundaries.** For each deal, accept
-all Track Changes in a working copy outside the repo, then read the
-accepted text where a sentence is split across paragraphs or page
-breaks (every split-boundary flag, plus any edit boundary the reviewer
-is unsure about). Count spots checked and spots that read as broken or
-unusable in accepted text (`checked` / `unreadable` in the scorecard).
-
-## 7. Decision thresholds (record before the pilot starts)
-
-These thresholds are the suggested starting point recorded for
-maintainer discussion before the first pilot. A pilot team may tighten
-them before its pilot starts; it may not loosen them after grading.
-The validator defaults in `scripts/pilot_scorecard.py` match this table.
-
-| Gate | Required | Why |
+| What you want to do | Time | Start here |
 | :--- | :--- | :--- |
-| Acceptance rate | At least 70% of edits accepted as-is or with minor wording changes | A draft a lawyer mostly accepts is a starting point; below this the review work shifts from editing to redoing. |
-| Missed critical traps | Zero | One missed critical trap can cost more than every edit on the deal saved. |
-| Unresolved invariant violations (after lawyer triage) | Zero | The lawyer either confirms the problem or clears it as a false alarm; "unknown" does not ship. |
+| **Ask your IT team to run it for you** (easiest for law firms) | 1 min | [Send the ready-made email to IT](#ask-your-it-team-easiest-for-law-firms) |
+| **Grade 3 to 5 closed deals inside the Rulebook app** (recommended) | 30 to 45 min | [4-step visual guide below](#how-to-run-your-pilot-in-4-simple-steps) |
+| **Check a finished redline right away** (zero setup) | 2 min | [Open the Word sample guide](word-addin.md#choose-the-path-that-fits-you) |
 
-A pilot that misses a gate has still produced useful evidence: record
-the counts and the verdict as rendered. Do not re-grade until the
-numbers pass.
+---
 
-## 8. Counts-only scorecard
+## Why lawyers run this test first
 
-The publishable artifact is a scorecard JSON validated and rendered by
-[`scripts/pilot_scorecard.py`](https://github.com/abhihumney/rulebook-legal/blob/main/scripts/pilot_scorecard.py).
-The schema is a strict allowlist, so contract text, names, or filenames
-cannot be smuggled in through an extra field: unknown fields are
-rejected. The template fields are:
+This is a **shadow-mode pilot** (meaning Rulebook runs quietly on past deals,
+never live negotiations). It answers two simple questions every General Counsel
+asks:
 
-| Field | Scope |
+1. **Can we trust Rulebook's drafts?** How many edits are good enough to keep,
+   and did it miss any serious risk?
+2. **How much lawyer time does it save?** Roughly how many minutes would the
+   draft have saved compared to starting from scratch?
+
+Every confidential contract, party name, filename, and dollar value stays
+**strictly outside this repository** on your firm's computer or private server.
+Only anonymous counts leave the tool (like `D1`, `D2`, `76% accepted`, `0
+critical risks missed`).
+
+---
+
+## What you need before starting
+
+Gather **3 to 5 closed agreements** that match the type of contract your
+Playbook covers:
+
+| Requirement | In plain terms |
 | :--- | :--- |
-| `schema_version`, `pilot_code` | Top level. Short code only, for example `PILOT-1`. |
-| `recorded_on`, `thresholds_recorded_on` | Top level. ISO dates; thresholds must be recorded on or before the scorecard date. |
-| `provider`, `model`, `playbook_version` | Top level. Short labels, 80 characters or fewer. |
-| `thresholds` | Top level. The three gates from section 7. |
-| `deals[].deal_code`, `deals[].paper_type` | Per deal code plus `customer_paper` or `our_paper`. 3 to 5 deals, both paper types present, codes unique. |
-| `deals[].word_count` | Per deal size in words. |
-| `deals[].edit_count`, `deals[].dispositions` | Proposed-edit count and the accept-as-is / accept-modified / reject counts, which must sum to `edit_count`. |
-| `deals[].missed_traps` | Critical and non-critical missed-trap counts. |
-| `deals[].invariant_violations` | Raised / confirmed / false-alarm / unresolved totals plus the same counts in `by_kind`, keyed by the four v1 scorecard invariant kinds (the redliner now has 8 check kinds total; the four later kinds are outside the v1 scorecard allowlist). Each block must satisfy `raised = confirmed + false alarm + unresolved`. |
-| `deals[].readability_spot_checks` | `checked` and `unreadable` counts from section 6. |
-| `deals[].minutes_saved_reported`, `deals[].model_cost_usd` | Self-reported minutes saved and actual model cost for the deal. |
+| **How many deals** | 3 to 5 already-closed agreements. |
+| **Mix of templates** | At least one **customer-paper deal** (on their template) and at least one **our-paper deal** (on your template). |
+| **Files per deal** | The draft you originally received, your final lawyer redline, and the Playbook version used at review time. |
+| **Deal size privacy** | Record **word count only** (never dollar value, because deal value plus template side can identify a client). |
+| **Where files live** | Keep all agreements **outside this repository** on your own machine or firm server. Never use client names in pilot labels; use codes like `D1`, `D2`, `D3`. |
+| **Budget check** | Live AI runs cost roughly **$0.10 to $0.85 per agreement** depending on model (a planning estimate from prior benchmarks; confirm current provider pricing before running). Approve estimated spend with your team before generating drafts. |
 
-Validate and render locally at $0, for example with the tracked
-synthetic example (counts are illustrative, clearly marked, and
-produce no pilot evidence):
+---
+
+## How to run your pilot in 4 simple steps
+
+Open the Rulebook web app and click **Pilot** in the top navigation bar. You do
+not need to run terminal commands or edit spreadsheets.
+
+### Step 1: Set up and lock your test rules
+
+Rulebook fills in your current AI provider, model, Playbook version, and today's
+date automatically.
+
+1. Give the test a short anonymous label such as `PILOT-1` (no client names).
+2. Confirm your pass/fail bar before grading begins (starting defaults are
+   **70%+ edits accepted**, **0 critical risks missed**, and **0 unresolved
+   safety or formatting flags**). You may raise these bars before starting, not
+   lower them afterward.
+3. Click **Lock rules & continue**.
+
+![Step 1 of 4: Lock your AI setup, Playbook version, and pass/fail targets before grading](assets/pilot/01-lock-rules.png)
+
+> **Why lock first?** Keeping the AI model, Playbook version, and pass bars
+> fixed prevents changing the goalposts after seeing the results. Changing any
+> of them later starts a new pilot instead of rewriting this one.
+
+### Step 2: Pick 3 to 5 closed deals and check Word
+
+Click **+ Add deal** to link each reviewed contract from your **Contracts** tab
+(or switch to manual counts if you reviewed solely in Microsoft Word).
+
+1. Use anonymous codes (`D1`, `D2`, `D3`, and so on).
+2. Confirm there is at least one **customer-paper deal** (counterparty draft)
+   and one **our-paper deal** (your template).
+3. Word count fills in automatically from the document text (if a file is
+   unavailable, type the word count manually).
+4. **Word open check:** Download and open **one generated `.docx` and one
+   sanitized `.docx` in Microsoft Word** to confirm both open cleanly with
+   normal Track Changes. Do not grade around a broken document.
+5. Tick the **Word check** box and click **Continue to Step 3**.
+
+![Step 2 of 4: Pick 3 to 5 closed deals, verify template mix, and confirm Word opens both files cleanly](assets/pilot/02-pick-deals.png)
+
+*(Simulated rehearsal runs and incomplete reviews with failed sections are
+flagged automatically and cannot count toward a real pass verdict.)*
+
+### Step 3: Grade each deal in 2 quick passes
+
+#### Pass A: Grade Rulebook's edits blind (before opening your final redline)
+
+Do **not** open your final negotiated redline yet. Reading Rulebook's draft on
+its own avoids hindsight bias. For each proposed edit, click one button:
+
+| Button | What it means |
+| :--- | :--- |
+| **Keep as-is** (`Accept as-is`) | Correctly placed, legally sound under your Playbook, and ready to send without changes. |
+| **Keep with tweak** (`Accept modified`) | Right legal direction, though you would polish the wording without changing who bears the risk. |
+| **Reject** | Wrong, unnecessary, harmful, misplaced, or shifts substantive risk away from your Playbook. |
+
+![Step 3 Pass A: Grade each proposed edit blind as Keep as-is, Keep with tweak, or Reject](assets/pilot/03-grade-blind.png)
+
+When every edit is graded, click **Finish blind pass & open Pass B**.
+
+#### Pass B: Compare to your final redline and double-check flags
+
+Now open your real final lawyer redline side by side and record:
+
+1. **Missed risks (`Missed trap`):** Changes your final redline made that
+   Rulebook did not propose. Counted separately from the edit score above:
+   - **Critical:** Leaves uncapped or one-way risk in place, or contradicts a
+     cap or consent rule (for example: unlimited liability, asymmetric uncapped
+     indemnity, inverted super-cap, or conflicting merger/assignment terms).
+   - **Minor:** Everything else your final redline changed that Rulebook missed.
+   *(If Rulebook held back excess edits on a very long contract due to length
+   limits, the app notes that count separately so you do not mistake them for
+   missed risks.)*
+2. **Safety & formatting flags:** Every automatic check Rulebook raised
+   (including edits withheld from the draft in block mode) appears in plain
+   English. Mark each one **Real issue** (confirmed problem), **False alarm**
+   (detector fired on valid text), or **Still unsure** (keeps the final gate
+   open until resolved).
+3. **Word formatting spot check:** In a working copy outside this repository,
+   **accept all Track Changes** and read sentences across paragraph or page
+   breaks (`split boundaries`). Record how many spots you checked and how many
+   read awkwardly.
+4. **Estimated minutes saved (self-reported):** Pick how many minutes you
+   estimate the draft would have saved versus starting cold. Always label this
+   number as *reported* when sharing it.
+
+![Step 3 Pass B: Record missed risks, triage plain-English safety flags, and log minutes saved](assets/pilot/04-compare-and-flags.png)
+
+### Step 4: Share your counts-only Scorecard
+
+Rulebook calculates your verdict automatically across **all 8 safety and
+formatting checks**:
+
+| Gate | Required to pass | Why it matters |
+| :--- | :--- | :--- |
+| **Acceptance rate** | At least 70% of edits accepted as-is or with minor wording changes | Below 70%, review starts feeling like redoing instead of editing. |
+| **Missed critical traps** | Zero | One missed unlimited-liability clause can outweigh hours of time saved. |
+| **Unresolved invariant violations (after lawyer triage)** | Zero | Every flag must be confirmed or cleared; "unknown" does not ship. |
+
+- **PASS:** Every locked gate met, Word check completed, all edits graded, and
+  zero unresolved flags across all 8 checks.
+- **NEEDS WORK:** Pilot is complete, but at least one target missed. Share the
+  honest numbers; do not re-grade just to make it pass.
+- **NOT YET READY:** One or more checklist items (like ungraded edits or an
+  unresolved flag) still need attention.
+
+Use the 4 one-click sharing buttons:
+
+- **Copy summary for General Counsel:** Plain-English memo ready for email or
+  Slack.
+- **Print / Save as PDF:** Clean single-page printable report (menus and editing
+  controls are stripped automatically).
+- **Download Summary (.md):** Full readable report, including any newer safety
+  check categories reviewed during your pilot.
+- **Download Anonymized Scorecard (.json):** Strict counts-only file checked
+  against an allowlist so no contract text, names, filenames, or dollar amounts
+  can ride along.
+
+![Step 4 of 4: Review your PASS/FAIL scorecard, key gates, and 1-click sharing options](assets/pilot/05-scorecard-export.png)
+
+---
+
+## Honest limits to keep in mind
+
+- **3 to 5 deals is a confidence check, not a firm-wide statistic.** Share it as
+  an early signal rather than a population estimate.
+- **Minutes saved is self-reported.** Blind grading reduces hindsight bias,
+  though the final redline already exists before the pilot starts.
+- **Counts hide which clauses were hardest.** Keep your private worksheet on
+  your own computer if you want clause-level notes for your Playbook team.
+- **Results are tied to one AI model and Playbook version.** Switch models or
+  edit core Playbook rules? Start a fresh pilot.
+
+---
+
+## Ask your IT team (easiest for law firms)
+
+If you would rather not handle setup yourself, copy and send this note to your
+firm's IT or Microsoft 365 administrator:
+
+> **Subject:** Setting up a safe 3-to-5-deal Rulebook pilot
+>
+> Hi IT team,
+>
+> We'd like to evaluate **Rulebook** safely on 3 to 5 closed contracts before
+> considering live use. Nothing is sent to counterparties, and all contracts
+> stay on our private machine or server.
+>
+> Could you please start the Rulebook web app using the deployment guide below
+> and confirm API spend limits before we run the pilot?
+>
+> - Lawyer pilot guide: https://abhihumney.github.io/rulebook-legal/PILOT_PROTOCOL/
+> - Deployment guide: https://abhihumney.github.io/rulebook-legal/deployment/
+> - Privacy & security overview: https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/
+>
+> Once it's running, we can handle the grading directly inside the **Pilot** tab
+> and export a counts-only summary.
+>
+> Thanks!
+
+---
+
+## For IT & open-source contributors (optional CLI)
+
+<details>
+<summary>Show command-line scorecard validator & schema details</summary>
+
+The web app exports the exact strict allowlist format validated by
+[`scripts/pilot_scorecard.py`](https://github.com/abhihumney/rulebook-legal/blob/main/scripts/pilot_scorecard.py).
+Unknown keys are rejected automatically so contract text, party names, or
+filenames cannot be added by accident.
+
+Key fields in the counts-only JSON:
+
+- `schema_version`, `pilot_code`, `recorded_on`, `thresholds_recorded_on`
+- `provider`, `model`, `playbook_version`, `thresholds`
+- `deals[]`: `deal_code`, `paper_type` (`customer_paper` or `our_paper`),
+  `word_count`, `edit_count`, `dispositions`, `missed_traps`,
+  `invariant_violations` (v1 tracks `inverted_super_cap`,
+  `assignment_merger_contradiction`, `suspension_days_mismatch`, and
+  `split_boundary_orphan`, reporting false-alarm rate per kind),
+  `readability_spot_checks`, `minutes_saved_reported`, `model_cost_usd`
+
+The web UI also gates verdicts across the 4 newer safety check kinds
+(`protected_exception_removed`, `protected_exception_capped`,
+`breach_refund_stripped`, `redacted_span_replaced`) and prints a prominent note
+in the Markdown summary whenever any of those are raised so readers know the
+legacy v1 JSON omits them.
+
+Test the CLI locally at `$0` with the tracked synthetic example:
 
 ```bash
 uv run python scripts/pilot_scorecard.py validate examples/pilot-scorecard.synthetic.json
 uv run python scripts/pilot_scorecard.py render examples/pilot-scorecard.synthetic.json
 ```
 
-For a real pilot, copy the synthetic example to a workspace outside
-the repo, replace every count, code, date, and label with the pilot's
-own, remove `"synthetic_example": true`, then validate and render. The
-rendered Markdown is the scorecard that may enter this repo, recorded
-with its counts and verdict in the Session Log of
-[`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md)
-(which stays in the repo but is excluded from the published docs site). Never commit the
-filled JSON if it was produced alongside contract material on the pilot
-machine without re-checking it against the allowlist fields above; the
-validator, not eyeballing, is the check.
+If contributing an anonymized scorecard to the repository, keep all source
+contracts and filled worksheets outside the repository and validate the final
+JSON with `scripts/pilot_scorecard.py validate` rather than eyeballing it.
 
-## 9. Known limits
+</details>
 
-- Three to five deals is a smoke-grade sample. Report it as such; do
-  not present the acceptance rate as a population estimate.
-- Minutes saved is self-reported by the same lawyer who graded the
-  drafts, and blind-then-unblind grading reduces but does not remove
-  hindsight bias (the final redline exists before the pilot starts).
-- Counts hide which clauses were hard. The per-kind invariant counts
-  and the critical-miss count are the severity signals this protocol
-  keeps; everything finer stays in the private worksheet.
-- Results are tied to the recorded provider, model, and Playbook
-  version. A model or Playbook change is a new pilot, not an update.
-- This protocol decides nothing about invariant blocking policy
-  (WC-52), hosted deployment (WC-53), or packaging and pricing
-  (WC-54). It produces their inputs: acceptance rate, minutes saved,
-  and per-kind false-alarm counts.
+---
 
-## 10. Related pages
+## Related pages
 
-- [Privacy and security threat model](PRIVACY_AND_SECURITY.md): what
-  goes where, what is stored locally, and how to delete it.
-- [Providers and privacy](providers-and-privacy.md): ZDR and provider
-  destinations before any live run.
-- [HTTP API](api.md): the review fields that carry invariant counts.
-- [Troubleshooting](troubleshooting.md): cost overruns and upload caps
-  if a run misbehaves.
+- [Use Rulebook in Microsoft Word](word-addin.md): visual setup and walkthrough
+  video for reviewing contracts right inside Word.
+- [Privacy and security threat model](PRIVACY_AND_SECURITY.md): what stays on
+  your computer and how to delete files cleanly.
+- [Providers and privacy](providers-and-privacy.md): zero-data-retention options
+  and AI provider destinations.
+- [HTTP API](api.md): reference for the `/api/pilot` endpoints backing the
+  guided Pilot tab.
+- [Troubleshooting](troubleshooting.md): spend checks and common fixes.
