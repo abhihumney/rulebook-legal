@@ -29,7 +29,7 @@ Copy `.env.example` to `.env` (never commit `.env`) and set:
 | Variable | Default | Meaning |
 | :--- | :--- | :--- |
 | `RULEBOOK_PROVIDER` | `openrouter` | `openrouter`, `anthropic`, `openai`, `gemini`, `meta`, or `ollama` |
-| `RULEBOOK_MODEL` | `google/gemini-2.5-flash` | Main review model for the provider |
+| `RULEBOOK_MODEL` | `google/gemini-3.5-flash-lite` | Main review model for the provider |
 | `RULEBOOK_TRIAGE_MODEL` | empty | Optional cheaper model for semantic triage; empty falls back to the main model path |
 | `OPENROUTER_API_KEY` | empty | Required for `openrouter` |
 | `OPENROUTER_ZDR` | `true` | Send the zero-retention `data_collection: deny` restriction |
@@ -46,20 +46,21 @@ The 2026-12-12 20-MSA benchmark (`$3.55` total, `$0.18` per agreement at list
 pricing) ran on Meta `muse-ember-1.1` at `reasoning_effort=max` (`$0.07` input,
 `$0.002` cached input, and `$0.35` output per 1M tokens). By contrast,
 `.env.example` ships `RULEBOOK_PROVIDER=openrouter` (`OPENROUTER_ZDR=true`)
-with `RULEBOOK_MODEL=google/gemini-2.5-flash` and
+with `RULEBOOK_MODEL=google/gemini-3.5-flash-lite` and
 `RULEBOOK_REASONING_EFFORT=low`.
 
-On both OpenRouter and Google AI Studio (where `gemini-2.5-flash` auto-routes
-to `gemini-3.5-flash-lite`), standard list pricing as of December 2026 is
+On both OpenRouter and Google AI Studio, standard list pricing for
+`gemini-3.5-flash-lite` as of December 2026 is
 `$0.30` input, `$0.03` cached input, and `$2.50` output per 1M tokens. Actual
 per-contract cost depends heavily on reasoning output: applying those rates to
 the 20-MSA corpus token mix gives roughly `$0.22` per agreement if only
 non-reasoning output tokens were billed and up to `$1.21` per agreement at the
-benchmark's `max` reasoning output (not a measured Gemini run). Note that
-`src/rulebook/llm/client.py`'s local fallback table still lists `$0.15 / $0.60`
-when a provider omits exact cost; OpenRouter responses include provider-reported
-cost when available. Check the pre-run estimate in the dashboard before running
-large batches, and set a spend cap on your key.
+benchmark's `max` reasoning output (not a measured Gemini run).
+`src/rulebook/llm/client.py`'s local fallback table uses `$0.30 / $2.50` for
+`gemini-3.5-flash-lite` (while retaining `$0.15 / $0.60` for legacy
+`gemini-2.5-flash` and `$0.10 / $0.50` for `gpt-6-luna`); OpenRouter responses
+include provider-reported cost when available. Check the pre-run estimate in
+the dashboard before running large batches, and set a spend cap on your key.
 
 Put a spend cap on any dev key you create, and treat keys as secrets:
 they live in the environment or `.env` only, and Rulebook never writes

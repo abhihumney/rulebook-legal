@@ -53,7 +53,7 @@ class _Answer(BaseModel):
     answer: str
 
 
-def _settings(provider: str = "openrouter", model: str = "google/gemini-2.5-flash", **kw):
+def _settings(provider: str = "openrouter", model: str = "google/gemini-3.5-flash-lite", **kw):
     values = {
         "_env_file": None,
         "provider": provider,
@@ -138,6 +138,14 @@ def test_estimate_cost_usd_ollama_unknown_and_longest_match() -> None:
         "openai", "claude-sonnet-4/claude-3-5-haiku", 1_000_000, 1_000_000
     )
     assert (cost, source) == (4.8, "estimated_table")
+    assert estimate_cost_usd("openai", "gpt-6-luna", 1_000_000, 1_000_000) == (
+        0.6,
+        "estimated_table",
+    )
+    assert estimate_cost_usd("gemini", "gemini-3.5-flash-lite", 1_000_000, 1_000_000) == (
+        2.8,
+        "estimated_table",
+    )
 
 
 def test_usage_delta_none_branches() -> None:
@@ -220,7 +228,8 @@ def test_openrouter_happy_path_zdr_reasoning_and_usage(
     assert str(request.url) == "https://openrouter.ai/api/v1/chat/completions"
     assert request.headers["authorization"] == "Bearer synthetic-openrouter-key"
     body = recorder.bodies()[0]
-    assert body["model"] == "google/gemini-2.5-flash"
+    assert body["model"] == "google/gemini-3.5-flash-lite"
+    assert "temperature" not in body
     assert body["provider"] == {"data_collection": "deny"}
     assert body["reasoning"] == {"effort": "low"}
     assert body["max_tokens"] == 8192
@@ -272,7 +281,7 @@ def test_openrouter_cache_prefix_zdr_off_and_effort_override(
     # No provider cost in the recorded payload: table estimate for the model.
     usage = client.get_usage()
     assert usage.cost_source == "estimated_table"
-    assert usage.estimated_cost_usd == pytest.approx(100 / 1e6 * 0.15 + 100 / 1e6 * 0.60)
+    assert usage.estimated_cost_usd == pytest.approx(100 / 1e6 * 0.30 + 100 / 1e6 * 2.50)
 
 
 def test_openai_path_uses_combined_user_and_table_cost(
@@ -296,9 +305,41 @@ def test_openai_path_uses_combined_user_and_table_cost(
     body = recorder.bodies()[0]
     assert body["messages"][1]["content"] == "prefix text\n\nuser"
     assert "provider" not in body and "reasoning" not in body and "max_tokens" not in body
+    assert body["temperature"] == 0.1
+    assert "reasoning_effort" not in body
     usage = client.get_usage()
     assert usage.estimated_cost_usd == pytest.approx(10_000 / 1e6 * 0.15 + 5_000 / 1e6 * 0.60)
     assert usage.cost_source == "estimated_table"
+
+
+def test_openai_reasoning_model_omits_temperature_and_sends_reasoning_effort(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recorder = _Recorder(
+        _chat_response(
+            "luna reply",
+            usage={"prompt_tokens": 1_000_000, "completion_tokens": 1_000_000},
+        ),
+        _chat_response(
+            "luna override",
+            usage={"prompt_tokens": 100, "completion_tokens": 100},
+        ),
+    )
+    _install_transport(monkeypatch, recorder)
+    client = HTTPXLLMClient(_settings(provider="openai", model="gpt-6-luna"))
+
+    assert client.complete_text("sys", "user") == "luna reply"
+    assert client.complete_text("sys", "user", reasoning_effort="medium") == "luna override"
+
+    first_body, second_body = recorder.bodies()
+    assert first_body["model"] == "gpt-6-luna"
+    assert "temperature" not in first_body
+    assert "reasoning" not in first_body
+    assert first_body["reasoning_effort"] == "low"
+    assert second_body["reasoning_effort"] == "medium"
+    usage = client.get_usage()
+    assert usage.cost_source == "estimated_table"
+    assert usage.estimated_cost_usd == pytest.approx(0.60 + 0.00006)
 
 
 def test_meta_path_uses_bearer_reasoning_effort_and_usage(
@@ -404,14 +445,15 @@ def test_gemini_path_joins_parts_and_handles_empty_candidates(
         httpx.Response(200, json={"candidates": [], "usageMetadata": usage}),
     )
     _install_transport(monkeypatch, recorder)
-    client = HTTPXLLMClient(_settings(provider="gemini", model="gemini-2.5-flash"))
+    client = HTTPXLLMClient(_settings(provider="gemini", model="gemini-3.5-flash-lite"))
 
     assert client.complete_text("sys", "user") == "Gemini"
     assert client.complete_text("sys", "user") == ""
 
     parsed = urlparse(str(recorder.requests[0].url))
     assert parsed.hostname == "generativelanguage.googleapis.com"
-    assert parsed.path.endswith("/models/gemini-2.5-flash:generateContent")
+    assert parsed.path.endswith("/models/gemini-3.5-flash-lite:generateContent")
+    assert "generationConfig" not in recorder.bodies()[0]
     assert recorder.requests[0].headers["x-goog-api-key"] == "synthetic-gemini-key"
     assert "key" not in parse_qs(parsed.query)
     assert "synthetic-gemini-key" not in str(recorder.requests[0].url)
@@ -646,7 +688,7 @@ def test_factories_build_clients_from_explicit_settings() -> None:
 
     assert create_triage_llm_client(_settings(triage_model="")) is None
     assert create_triage_llm_client(_settings()) is None
-    same_model = _settings(triage_model="google/gemini-2.5-flash")
+    same_model = _settings(triage_model="google/gemini-3.5-flash-lite")
     assert create_triage_llm_client(same_model) is None
 
     triage = create_triage_llm_client(_settings(triage_model="triage-model-x"))
@@ -690,8 +732,8 @@ def _clear_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
     ("env_var", "expected_provider", "expected_model", "expected_key_env"),
     [
         ("ANTHROPIC_API_KEY", "anthropic", "claude-sonnet-4-6", "ANTHROPIC_API_KEY"),
-        ("OPENAI_API_KEY", "openai", "gpt-4.1-mini", "OPENAI_API_KEY"),
-        ("GEMINI_API_KEY", "gemini", "gemini-2.5-flash", "GEMINI_API_KEY"),
+        ("OPENAI_API_KEY", "openai", "gpt-6-luna", "OPENAI_API_KEY"),
+        ("GEMINI_API_KEY", "gemini", "gemini-3.5-flash-lite", "GEMINI_API_KEY"),
         ("META_API_KEY", "meta", "muse-ember-1.1", "META_API_KEY"),
         ("MODEL_API_KEY", "meta", "muse-ember-1.1", "META_API_KEY"),
     ],
@@ -718,7 +760,7 @@ def test_provider_auto_inferred_with_env_example_defaults_and_whitespace_openrou
 ) -> None:
     _clear_provider_env(monkeypatch)
     monkeypatch.setenv("RULEBOOK_PROVIDER", "openrouter")
-    monkeypatch.setenv("RULEBOOK_MODEL", "google/gemini-2.5-flash")
+    monkeypatch.setenv("RULEBOOK_MODEL", "google/gemini-3.5-flash-lite")
     monkeypatch.setenv("OPENROUTER_API_KEY", "   ")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-ant-key")
     monkeypatch.setenv("OPENAI_API_KEY", "   ")

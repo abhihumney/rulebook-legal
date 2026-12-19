@@ -10,12 +10,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("rulebook.config")
 
-DEFAULT_OPENROUTER_MODEL = "google/gemini-2.5-flash"
+DEFAULT_OPENROUTER_MODEL = "google/gemini-3.5-flash-lite"
 DEFAULT_PROVIDER_MODELS: dict[str, str] = {
     "openrouter": DEFAULT_OPENROUTER_MODEL,
     "anthropic": "claude-sonnet-4-6",
-    "openai": "gpt-4.1-mini",
-    "gemini": "gemini-2.5-flash",
+    "openai": "gpt-6-luna",
+    "gemini": "gemini-3.5-flash-lite",
     "meta": "muse-ember-1.1",
 }
 _DIRECT_PROVIDER_KEYS: tuple[
@@ -276,7 +276,7 @@ class RulebookSettings(BaseSettings):
         """Switch off default OpenRouter when exactly one direct provider key is set.
 
         Users copying ``.env.example`` keep ``RULEBOOK_PROVIDER=openrouter`` and
-        ``RULEBOOK_MODEL=google/gemini-2.5-flash`` until edited. If
+        ``RULEBOOK_MODEL=google/gemini-3.5-flash-lite`` until edited. If
         ``OPENROUTER_API_KEY`` is blank and exactly one direct key is populated,
         switch to that provider and its default model (preserving any custom
         ``RULEBOOK_MODEL``). If multiple direct keys are set, do not guess.
