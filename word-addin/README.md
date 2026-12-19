@@ -37,7 +37,7 @@ cd web && pnpm run word:https
 
 1. Open any `.docx` in [Word for the Web](https://word.cloud.microsoft/).
 2. Click **Home** (or **Insert**) → **Add-ins** → **More Add-ins**.
-3. Switch to the **My Add-ins** tab and click **Upload My Add-in** at the bottom.
+3. Switch to the **MY ADD-INS** tab (ignore the yellow *"Your administrator has not installed Web Add-ins"* banner if shown), click **Manage My Add-ins** near the top right, then click **Upload My Add-in**.
 4. Upload `word-addin/manifest.xml`.
 5. Click **Open Rulebook** in the **Home** ribbon (under the **Rulebook** group).
 
