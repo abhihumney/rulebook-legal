@@ -75,6 +75,8 @@ Your browser opens `http://localhost:3000` automatically. Connect any AI provide
 
 ### Full zero-to-redline walkthrough (5m16s)
 
+https://github.com/user-attachments/assets/f1a2450a-cc1b-45d5-9d99-4a910706ba34
+
 *5m16s end-to-end walkthrough from a clean Mac to a redlined Fortune 500 enterprise SaaS MSA inside Microsoft Word: GitHub clone, Docker Desktop + 1-click start, OpenRouter (single API key + Zero Data Retention), zero-`.env` browser onboarding, uploading past redlined and signed agreements, sideloading the Word add-in, surgical Track Changes, Ready for Customer, and Playbook learning. [Full quality 1080p MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/zero-to-redline-walkthrough.mp4)*
 
 | I want to... | Start here |
