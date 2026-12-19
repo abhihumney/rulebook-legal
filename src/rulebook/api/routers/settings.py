@@ -148,8 +148,7 @@ def _run_ollama_test(base_url: str, model: str) -> dict[str, Any]:
             "zdr_active": False,
             "latency_ms": round((time.monotonic() - started) * 1000),
             "message": (
-                "Timed out reaching Ollama. Confirm Ollama is running and reachable at "
-                f"{base_url}."
+                f"Timed out reaching Ollama. Confirm Ollama is running and reachable at {base_url}."
             ),
             "error_code": "llm_timeout",
         }
@@ -432,7 +431,9 @@ def build_settings_router(ctx: ApiContext) -> APIRouter:
         test_cfg = effective.model_copy(update=updates)
 
         if provider == "ollama":
-            result = await run_in_threadpool(_run_ollama_test, validated_ollama_url, validated_model)
+            result = await run_in_threadpool(
+                _run_ollama_test, validated_ollama_url, validated_model
+            )
         else:
             result = await run_in_threadpool(_run_cloud_test, test_cfg)
 

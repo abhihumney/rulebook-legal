@@ -139,7 +139,9 @@ def test_validate_ollama_base_url_accepts_and_normalizes_valid_urls() -> None:
         validate_ollama_base_url("http://host.docker.internal:11434///")
         == "http://host.docker.internal:11434"
     )
-    assert validate_ollama_base_url("https://ollama.internal:11434") == "https://ollama.internal:11434"
+    assert (
+        validate_ollama_base_url("https://ollama.internal:11434") == "https://ollama.internal:11434"
+    )
 
 
 def test_get_settings_default_unconfigured(tmp_path: Path) -> None:
@@ -387,7 +389,10 @@ def test_connection_test_openrouter_zdr_on_and_off(
         monkeypatch,
         lambda req: httpx.Response(
             200,
-            json={"choices": [{"message": {"content": "OK"}}], "usage": {"prompt_tokens": 2, "completion_tokens": 1}},
+            json={
+                "choices": [{"message": {"content": "OK"}}],
+                "usage": {"prompt_tokens": 2, "completion_tokens": 1},
+            },
         ),
     )
     client, _ = _make_client(tmp_path)
@@ -435,22 +440,31 @@ def test_connection_test_direct_providers_use_compatible_payloads(
         if "anthropic.com" in url:
             body = json.loads(req.content)
             assert "reasoning_effort" not in body
-            return httpx.Response(200, json={"content": [{"type": "text", "text": "OK"}], "usage": {}})
+            return httpx.Response(
+                200, json={"content": [{"type": "text", "text": "OK"}], "usage": {}}
+            )
         if "generativelanguage.googleapis.com" in url:
             body = json.loads(req.content)
             assert "reasoning_effort" not in body
             assert "max_tokens" not in body
             return httpx.Response(
                 200,
-                json={"candidates": [{"content": {"parts": [{"text": "OK"}]}}], "usageMetadata": {}},
+                json={
+                    "candidates": [{"content": {"parts": [{"text": "OK"}]}}],
+                    "usageMetadata": {},
+                },
             )
         if "api.openai.com" in url:
             body = json.loads(req.content)
             assert "max_tokens" not in body
             assert body["reasoning_effort"] == "low"
-            return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}], "usage": {}})
+            return httpx.Response(
+                200, json={"choices": [{"message": {"content": "OK"}}], "usage": {}}
+            )
         if "api.meta.ai" in url:
-            return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}], "usage": {}})
+            return httpx.Response(
+                200, json={"choices": [{"message": {"content": "OK"}}], "usage": {}}
+            )
         raise AssertionError(f"Unexpected URL: {url}")
 
     _install_mock_transport(monkeypatch, _handler)
@@ -514,7 +528,9 @@ def test_connection_test_error_mapping_hides_body_and_key(
         nonlocal index
         status = statuses[index]
         index += 1
-        return httpx.Response(status, json={"error": f"SENSITIVE_UPSTREAM_BODY {SYNTHETIC_OPENROUTER_KEY}"})
+        return httpx.Response(
+            status, json={"error": f"SENSITIVE_UPSTREAM_BODY {SYNTHETIC_OPENROUTER_KEY}"}
+        )
 
     _install_mock_transport(monkeypatch, _handler)
     client, _ = _make_client(tmp_path)
@@ -549,7 +565,12 @@ def test_settings_endpoints_enforce_api_key_and_csrf_guard(tmp_path: Path) -> No
     client, _ = _make_client(tmp_path, env_overrides={"api_key": SHARED_API_KEY})
 
     assert client.get("/api/settings/llm").status_code == 401
-    assert client.put("/api/settings/llm", json={"provider": "ollama", "model": "llama3.1:8b"}).status_code == 401
+    assert (
+        client.put(
+            "/api/settings/llm", json={"provider": "ollama", "model": "llama3.1:8b"}
+        ).status_code
+        == 401
+    )
     assert client.post("/api/settings/llm/test", json={}).status_code == 401
 
     headers = {"X-API-Key": SHARED_API_KEY}
@@ -565,7 +586,10 @@ def test_settings_endpoints_enforce_api_key_and_csrf_guard(tmp_path: Path) -> No
         == 403
     )
     cross_site_headers = {**headers, "Sec-Fetch-Site": "cross-site"}
-    assert client.post("/api/settings/llm/test", headers=cross_site_headers, json={}).status_code == 403
+    assert (
+        client.post("/api/settings/llm/test", headers=cross_site_headers, json={}).status_code
+        == 403
+    )
 
 
 def test_persisted_model_rejects_empty_model() -> None:
