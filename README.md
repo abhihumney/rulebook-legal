@@ -8,6 +8,8 @@ https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
 
 *1m45s walkthrough: onboarding, deal review and safety gates, Word add-in, learning loop. [Full quality MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm)*
 
+**Just want to inspect a redline in Word?** Download the synthetic Northstar SaaS MSA set (12 native Track Changes edits, no setup): [Sample redlined MSA (.docx)](website/public/samples/Northstar_SaaS_MSA_Redlined.docx) · [Original (.docx)](website/public/samples/Northstar_SaaS_MSA_Original.docx) · [Customer-ready copy (.docx)](website/public/samples/Northstar_SaaS_MSA_Customer_Ready.docx) (`[INTERNAL]` notes stripped).
+
 ## What it does for you
 
 - **Playbook from your past deals.** Mines drafts, redlines, and final executed copies into a versioned playbook. Or start from zero in about 5 minutes.
@@ -39,7 +41,7 @@ On 20 more public SEC MSAs (2026-12-12): 1,519 edits, $3.55 total ($0.18 per agr
 
 *Left: edit-quality dot field with one mark per edit across 1,519 edits (Good 1,052, Okay 349, Bad 117, Harmful 1) and document verdict counts. Right: per-agreement ledger sorted by edits per 10,000 words, showing each agreement's grade mix, edits, density, list cost and simulated verdict (NSB/Boot Barn marked † for one skipped batch). Costs are at Meta list pricing; simulated single-agent grading, not lawyer verdicts.*
 
-Sample contract: [`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx)
+Sample contract: [`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx) · [Redlined (.docx)](website/public/samples/Northstar_SaaS_MSA_Redlined.docx) · [Customer-ready (.docx)](website/public/samples/Northstar_SaaS_MSA_Customer_Ready.docx)
 
 ## How it compares
 
