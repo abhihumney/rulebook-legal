@@ -23,7 +23,7 @@ The offline paths below spend nothing.
 No `.env` file editing is required. Clone the repository and run the 1-click launcher:
 
 ```bash
-git clone https://github.com/abhihumney/rulebook-legal.git rulebook
+git clone https://github.com/getrulebook/rulebook-legal.git rulebook
 ```
 
 - **macOS:** double-click `Start-Rulebook.command` inside the `rulebook` folder. (If Docker is missing, it opens the Docker Desktop download page; if Docker is installed but stopped, it starts Docker Desktop or Colima automatically.) Use `Stop-Rulebook.command` to stop cleanly without removing your data.
@@ -69,7 +69,7 @@ Requires **Python 3.12+**, [`uv`](https://docs.astral.sh/uv/), and
 **Node 22+ / `pnpm`**.
 
 ```bash
-git clone https://github.com/abhihumney/rulebook-legal.git rulebook
+git clone https://github.com/getrulebook/rulebook-legal.git rulebook
 cd rulebook
 uv sync --extra dev --extra drive --extra web
 cp .env.example .env

@@ -22,7 +22,7 @@ from rulebook.cli import app
 from rulebook.models import FallbackBand, Playbook, PlaybookRule
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SITE_URL = "https://abhihumney.github.io/rulebook-legal/"
+SITE_URL = "https://getrulebook.github.io/rulebook-legal/"
 INTERNAL_DOCS = ("WORLD_CLASS_PLAN.md", "HANDOVER.md", "IMPLEMENTATION_PLAN.md")
 
 
@@ -69,7 +69,7 @@ def _page(name: str) -> str:
 def test_mkdocs_config_publishes_the_site_root() -> None:
     config = _load_yaml(REPO_ROOT / "mkdocs.yml")
     assert config["site_url"] == SITE_URL
-    assert config["repo_url"] == "https://github.com/abhihumney/rulebook-legal"
+    assert config["repo_url"] == "https://github.com/getrulebook/rulebook-legal"
     assert config["docs_dir"] == "docs"
     assert config["theme"]["name"] == "material"
     excluded = config["exclude_docs"]
@@ -203,7 +203,7 @@ def test_project_urls_documentation_is_the_docs_site() -> None:
     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     urls = pyproject["project"]["urls"]
     assert urls["Documentation"] == SITE_URL
-    assert urls["Repository"] == "https://github.com/abhihumney/rulebook-legal"
+    assert urls["Repository"] == "https://github.com/getrulebook/rulebook-legal"
     docs_extra = pyproject["project"]["optional-dependencies"]["docs"]
     assert any(str(dep).startswith("mkdocs-material") for dep in docs_extra)
 

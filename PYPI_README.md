@@ -48,8 +48,8 @@ can gate `/api/*`): keep it on localhost or a private network.
 ## Learn more
 
 - Full README, quickstart, Docker setup, and demo video:
-  <https://github.com/abhihumney/rulebook-legal#readme>
+  <https://github.com/getrulebook/rulebook-legal#readme>
 - Privacy and security model:
-  <https://github.com/abhihumney/rulebook-legal/blob/main/docs/PRIVACY_AND_SECURITY.md>
+  <https://github.com/getrulebook/rulebook-legal/blob/main/docs/PRIVACY_AND_SECURITY.md>
 - Releases and changelog:
-  <https://github.com/abhihumney/rulebook-legal/releases>
+  <https://github.com/getrulebook/rulebook-legal/releases>

@@ -70,7 +70,7 @@ exactly as they apply to contributor PRs.
 
 At least once a month, and after every release, the maintainers post a
 short update in the
-[Discussions Announcements category](https://github.com/abhihumney/rulebook-legal/discussions).
+[Discussions Announcements category](https://github.com/getrulebook/rulebook-legal/discussions).
 Release posts follow the verification steps in `docs/RELEASING.md`
 section 6. Months without a release still get a post, so the cadence
 does not depend on release timing. Suggested shape:
@@ -93,7 +93,7 @@ does not depend on release timing. Suggested shape:
 ### `good first issue` grooming
 
 The newcomer queue is the live
-[`good first issue` label](https://github.com/abhihumney/rulebook-legal/labels/good%20first%20issue).
+[`good first issue` label](https://github.com/getrulebook/rulebook-legal/labels/good%20first%20issue).
 Monthly grooming means:
 
 - Every issue carrying the label is small, $0, and scoped in its body

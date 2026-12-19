@@ -2,14 +2,14 @@
 
 **Open-source, privacy-first B2B legal contract redlining engine and
 Microsoft Word Add-in.** Licensed under
-[Apache-2.0](https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE).
+[Apache-2.0](https://github.com/getrulebook/rulebook-legal/blob/main/LICENSE).
 
 <video controls playsinline preload="metadata" poster="demo-poster.jpg" style="width:100%;border-radius:10px;">
-  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4" type="video/mp4">
-  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm" type="video/webm">
+  <source src="https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4" type="video/mp4">
+  <source src="https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm" type="video/webm">
 </video>
 
-*1m45s walkthrough (1.2x, 4K-sourced, audio & captions): 5-Minute Onboarding -> Deal Review & Safety Gates -> Native Microsoft Word Add-in -> Living Playbook. The v0.3.0-beta.1 demo overlay shows "7 Blocking Invariants"; current code has 8 invariant check kinds, 5 blocking kinds in block mode (default warn mode flags them on the manifest), and 4 published benchmark gates.* Full 1080p download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm).
+*1m45s walkthrough (1.2x, 4K-sourced, audio & captions): 5-Minute Onboarding -> Deal Review & Safety Gates -> Native Microsoft Word Add-in -> Living Playbook. The v0.3.0-beta.1 demo overlay shows "7 Blocking Invariants"; current code has 8 invariant check kinds, 5 blocking kinds in block mode (default warn mode flags them on the manifest), and 4 published benchmark gates.* Full 1080p download: [MP4](https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm).
 
 Rulebook turns a legal team's historical negotiation folders (*Initial
 Draft, Redline Rounds, Final Executed*) into a transparent, Git-versioned
@@ -71,7 +71,7 @@ directly from your lawyers' real edits.
 
 The README benchmark table is historical maintainer results. The pinned
 script behind the current numbers is
-[`scripts/eval_sec_msas.py`](https://github.com/abhihumney/rulebook-legal/blob/main/scripts/eval_sec_msas.py):
+[`scripts/eval_sec_msas.py`](https://github.com/getrulebook/rulebook-legal/blob/main/scripts/eval_sec_msas.py):
 it downloads three public SEC EDGAR MSAs by accession number, runs the
 review with recorded settings, and asserts the invariants. The mock smoke
 path is free:
@@ -82,5 +82,5 @@ uv run python scripts/eval_sec_msas.py --mock
 
 A live run spends API credits and requires `--live --i-approve-spend`
 after an estimate. A synthetic sample MSA is included at
-[`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](https://github.com/abhihumney/rulebook-legal/blob/main/examples/Sample_Northstar_Enterprise_SaaS_MSA_%24250k.docx)
+[`examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`](https://github.com/getrulebook/rulebook-legal/blob/main/examples/Sample_Northstar_Enterprise_SaaS_MSA_%24250k.docx)
 for immediate offline testing.

@@ -11,7 +11,7 @@
 | Add-in does not appear after admin deployment | Microsoft can take 24 to 72 hours to surface a newly deployed add-in in the ribbon. Check the assignment (Everyone, a group, or Just me) in the admin center first. |
 
 Full steps: [Word add-in](word-addin.md) and
-[`word-addin/README.md`](https://github.com/abhihumney/rulebook-legal/blob/main/word-addin/README.md).
+[`word-addin/README.md`](https://github.com/getrulebook/rulebook-legal/blob/main/word-addin/README.md).
 
 ## Ollama connection problems
 

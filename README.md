@@ -2,11 +2,11 @@
 
 Turn your past deals into a living playbook. Redline incoming counterparty paper in Microsoft Word, with every edit as a tracked change you accept, reject, or rewrite.
 
-[Website](https://getrulebook.com/) · [Docs](https://abhihumney.github.io/rulebook-legal/) · [Try it](#try-it-in-5-minutes) · [Apache-2.0](LICENSE) · [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/abhihumney/rulebook-legal/badge)](https://scorecard.dev/viewer/?uri=github.com/abhihumney/rulebook-legal)
+[Website](https://getrulebook.com/) · [Docs](https://getrulebook.github.io/rulebook-legal/) · [Try it](#try-it-in-5-minutes) · [Apache-2.0](LICENSE) · [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/getrulebook/rulebook-legal/badge)](https://scorecard.dev/viewer/?uri=github.com/getrulebook/rulebook-legal)
 
 https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
 
-*1m45s walkthrough: onboarding, deal review and safety gates, Word add-in, learning loop. [Full quality MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm)*
+*1m45s walkthrough: onboarding, deal review and safety gates, Word add-in, learning loop. [Full quality MP4](https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4) | [WebM](https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm)*
 
 **Just want to inspect a redline in Word?** Download the synthetic Northstar SaaS MSA set (12 native Track Changes edits, no setup): [Sample redlined MSA (.docx)](website/public/samples/Northstar_SaaS_MSA_Redlined.docx) · [Original (.docx)](website/public/samples/Northstar_SaaS_MSA_Original.docx) · [Customer-ready copy (.docx)](website/public/samples/Northstar_SaaS_MSA_Customer_Ready.docx) (`[INTERNAL]` notes stripped).
 
@@ -64,7 +64,7 @@ Details: [Providers and privacy](docs/providers-and-privacy.md), [Privacy and se
 **Zero `.env` editing required.** Clone the repo and double-click the 1-click launcher:
 
 ```bash
-git clone https://github.com/abhihumney/rulebook-legal.git rulebook
+git clone https://github.com/getrulebook/rulebook-legal.git rulebook
 ```
 
 - **macOS:** double-click `Start-Rulebook.command` (stops cleanly with `Stop-Rulebook.command`)
@@ -77,7 +77,7 @@ Your browser opens `http://localhost:3000` automatically. Connect any AI provide
 
 https://github.com/user-attachments/assets/f1a2450a-cc1b-45d5-9d99-4a910706ba34
 
-*5m16s end-to-end walkthrough from a clean Mac to a redlined Fortune 500 enterprise SaaS MSA inside Microsoft Word: GitHub clone, Docker Desktop + 1-click start, OpenRouter (single API key + Zero Data Retention), zero-`.env` browser onboarding, uploading past redlined and signed agreements, sideloading the Word add-in, surgical Track Changes, Ready for Customer, and Playbook learning. [Full quality 1080p MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/zero-to-redline-walkthrough.mp4)*
+*5m16s end-to-end walkthrough from a clean Mac to a redlined Fortune 500 enterprise SaaS MSA inside Microsoft Word: GitHub clone, Docker Desktop + 1-click start, OpenRouter (single API key + Zero Data Retention), zero-`.env` browser onboarding, uploading past redlined and signed agreements, sideloading the Word add-in, surgical Track Changes, Ready for Customer, and Playbook learning. [Full quality 1080p MP4](https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/zero-to-redline-walkthrough.mp4)*
 
 | I want to... | Start here |
 | :--- | :--- |

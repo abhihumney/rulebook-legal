@@ -13,7 +13,7 @@ body:
 
         If this is a suspected security vulnerability, do not open a public
         issue. Use [GitHub private vulnerability
-        reporting](https://github.com/abhihumney/rulebook-legal/security/advisories/new)
+        reporting](https://github.com/getrulebook/rulebook-legal/security/advisories/new)
         instead, following `SECURITY.md`.
   - type: textarea
     id: summary

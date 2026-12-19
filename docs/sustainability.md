@@ -1,7 +1,7 @@
 # Sustainability and support
 
 Rulebook is an open-source project maintained by one person today (see
-[MAINTAINERS](https://github.com/abhihumney/rulebook-legal/blob/main/MAINTAINERS.md)).
+[MAINTAINERS](https://github.com/getrulebook/rulebook-legal/blob/main/MAINTAINERS.md)).
 This page states plainly what support exists, what is not offered, and
 how the project is funded, so a company evaluating Rulebook does not
 mistake community support for a vendor relationship.
@@ -9,7 +9,7 @@ mistake community support for a vendor relationship.
 ## License and no warranty
 
 Rulebook is licensed under the
-[Apache License 2.0](https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE).
+[Apache License 2.0](https://github.com/getrulebook/rulebook-legal/blob/main/LICENSE).
 The license covers the code for anyone, with or without payment.
 
 Sections 7 and 8 of the license are explicit: the software is provided
@@ -26,9 +26,9 @@ for a final document away from the reviewing lawyer.
 | :--- | :--- | :--- |
 | Bugs and feature requests | GitHub issues (see the issue templates) | Best-effort review by the sole maintainer; no response-time guarantee |
 | Questions and ideas | GitHub Discussions | Best-effort answers; no support entitlement |
-| Security vulnerabilities | Private reporting only, per [SECURITY](https://github.com/abhihumney/rulebook-legal/blob/main/SECURITY.md) | Acknowledgement and triage aims stated there (targets, not guarantees, pre-1.0) |
+| Security vulnerabilities | Private reporting only, per [SECURITY](https://github.com/getrulebook/rulebook-legal/blob/main/SECURITY.md) | Acknowledgement and triage aims stated there (targets, not guarantees, pre-1.0) |
 | Supported versions | Latest beta release and `main` | Security fixes land on `main` first and in the next beta; older betas are not supported |
-| Contributions | [CONTRIBUTING](https://github.com/abhihumney/rulebook-legal/blob/main/CONTRIBUTING.md) | Pull requests that follow the $0 gates and privacy boundary are the fastest path |
+| Contributions | [CONTRIBUTING](https://github.com/getrulebook/rulebook-legal/blob/main/CONTRIBUTING.md) | Pull requests that follow the $0 gates and privacy boundary are the fastest path |
 | Documentation errors | GitHub issues or a pull request | Corrections welcome; synthetic examples only |
 
 Community support does not cover:

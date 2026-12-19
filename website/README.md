@@ -70,7 +70,7 @@ SITE_URL=https://rulebook.example pnpm build
 ```
 
 The existing MkDocs Pages workflow (`.github/workflows/docs.yml`) only builds `site/`
-from MkDocs and is untouched; docs remain at https://abhihumney.github.io/rulebook-legal/.
+from MkDocs and is untouched; docs remain at https://getrulebook.github.io/rulebook-legal/.
 
 ## Search appearance (Google)
 

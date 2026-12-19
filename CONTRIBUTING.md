@@ -44,7 +44,7 @@ Node 22 or newer with `pnpm` for the web UI. Use `uv` for all Python commands;
 do not rely on the system `python3`.
 
 ```bash
-git clone https://github.com/abhihumney/rulebook-legal.git
+git clone https://github.com/getrulebook/rulebook-legal.git
 cd rulebook-legal
 uv sync --extra dev --extra drive --extra web
 cp .env.example .env

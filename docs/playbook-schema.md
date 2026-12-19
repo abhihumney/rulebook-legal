@@ -4,7 +4,7 @@ The schema below is derived from the Pydantic v2 models in
 `src/rulebook/models.py` (`Playbook`, `PlaybookRule`, `FallbackBand`,
 `SurgicalExemplar`, `PrecedentRef`, `CompanyProfile`). A tracked,
 synthetic example lives at
-[`examples/sample_playbook.yaml`](https://github.com/abhihumney/rulebook-legal/blob/main/examples/sample_playbook.yaml).
+[`examples/sample_playbook.yaml`](https://github.com/getrulebook/rulebook-legal/blob/main/examples/sample_playbook.yaml).
 Treat the models as authoritative: unknown fields are rejected by the
 store, and the `version` stamp is the package version (WC-02), not a
 hand-edited number.

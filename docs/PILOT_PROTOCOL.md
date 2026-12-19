@@ -215,9 +215,9 @@ firm's IT or Microsoft 365 administrator:
 > Could you please start the Rulebook web app using the deployment guide below
 > and confirm API spend limits before we run the pilot?
 >
-> - Lawyer pilot guide: https://abhihumney.github.io/rulebook-legal/PILOT_PROTOCOL/
-> - Deployment guide: https://abhihumney.github.io/rulebook-legal/deployment/
-> - Privacy & security overview: https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/
+> - Lawyer pilot guide: https://getrulebook.github.io/rulebook-legal/PILOT_PROTOCOL/
+> - Deployment guide: https://getrulebook.github.io/rulebook-legal/deployment/
+> - Privacy & security overview: https://getrulebook.github.io/rulebook-legal/PRIVACY_AND_SECURITY/
 >
 > Once it's running, we can handle the grading directly inside the **Pilot** tab
 > and export a counts-only summary.
@@ -232,7 +232,7 @@ firm's IT or Microsoft 365 administrator:
 <summary>Show command-line scorecard validator & schema details</summary>
 
 The web app exports the exact strict allowlist format validated by
-[`scripts/pilot_scorecard.py`](https://github.com/abhihumney/rulebook-legal/blob/main/scripts/pilot_scorecard.py).
+[`scripts/pilot_scorecard.py`](https://github.com/getrulebook/rulebook-legal/blob/main/scripts/pilot_scorecard.py).
 Unknown keys are rejected automatically so contract text, party names, or
 filenames cannot be added by accident.
 

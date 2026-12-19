@@ -53,7 +53,7 @@ def test_sustainability_page_states_license_and_no_warranty() -> None:
     license_text = _read("LICENSE")
     assert '"AS IS" BASIS' in license_text
     assert "WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND" in license_text
-    assert "abhihumney/rulebook-legal/blob/main/LICENSE" in text
+    assert "getrulebook/rulebook-legal/blob/main/LICENSE" in text
 
 
 def test_sustainability_page_states_community_support_limits() -> None:

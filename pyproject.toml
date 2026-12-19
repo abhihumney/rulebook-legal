@@ -60,10 +60,10 @@ docs = [
 rulebook = "rulebook.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/abhihumney/rulebook-legal"
-Repository = "https://github.com/abhihumney/rulebook-legal"
-"Bug Tracker" = "https://github.com/abhihumney/rulebook-legal/issues"
-Documentation = "https://abhihumney.github.io/rulebook-legal/"
+Homepage = "https://github.com/getrulebook/rulebook-legal"
+Repository = "https://github.com/getrulebook/rulebook-legal"
+"Bug Tracker" = "https://github.com/getrulebook/rulebook-legal/issues"
+Documentation = "https://getrulebook.github.io/rulebook-legal/"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rulebook"]

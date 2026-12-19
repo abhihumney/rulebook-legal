@@ -9,11 +9,11 @@ agreements stay on your computer or your firm's private server.
 > change before anything is sent or signed.
 
 <video controls playsinline preload="metadata" poster="../assets/word-addin/video-poster.jpg" style="width:100%;border-radius:10px;border:1px solid rgba(15,23,42,0.12);">
-  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.mp4" type="video/mp4">
-  <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.webm" type="video/webm">
+  <source src="https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.mp4" type="video/mp4">
+  <source src="https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.webm" type="video/webm">
 </video>
 
-*1m33s guided walkthrough (with voiceover & captions, [Caramel-2](https://cloudy.so/caramel) male voice): adding Rulebook to Word for the Web in 4 clicks, jumping to risky clauses, editing wording inline, applying native Track Changes, and saving edits to your Playbook. Uses the synthetic Northstar Retail Corp. sample agreement. Download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.webm).*
+*1m33s guided walkthrough (with voiceover & captions, [Caramel-2](https://cloudy.so/caramel) male voice): adding Rulebook to Word for the Web in 4 clicks, jumping to risky clauses, editing wording inline, applying native Track Changes, and saving edits to your Playbook. Uses the synthetic Northstar Retail Corp. sample agreement. Download: [MP4](https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.mp4) | [WebM](https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.webm).*
 
 ## Choose the path that fits you
 
@@ -27,9 +27,9 @@ agreements stay on your computer or your firm's private server.
 **Just want to inspect a redline right now?** Download this synthetic sample
 agreement and open it in Word (zero setup, zero risk):
 
-- [Original sample MSA (.docx)](https://github.com/abhihumney/rulebook-legal/raw/main/website/public/samples/Northstar_SaaS_MSA_Original.docx)
-- [Redlined by Rulebook (.docx)](https://github.com/abhihumney/rulebook-legal/raw/main/website/public/samples/Northstar_SaaS_MSA_Redlined.docx) (12 native Track Changes edits + comments)
-- [Customer-ready copy (.docx)](https://github.com/abhihumney/rulebook-legal/raw/main/website/public/samples/Northstar_SaaS_MSA_Customer_Ready.docx) (internal notes stripped)
+- [Original sample MSA (.docx)](https://github.com/getrulebook/rulebook-legal/raw/main/website/public/samples/Northstar_SaaS_MSA_Original.docx)
+- [Redlined by Rulebook (.docx)](https://github.com/getrulebook/rulebook-legal/raw/main/website/public/samples/Northstar_SaaS_MSA_Redlined.docx) (12 native Track Changes edits + comments)
+- [Customer-ready copy (.docx)](https://github.com/getrulebook/rulebook-legal/raw/main/website/public/samples/Northstar_SaaS_MSA_Customer_Ready.docx) (internal notes stripped)
 
 ---
 
@@ -271,9 +271,9 @@ firm's IT or Microsoft 365 administrator:
 > Could you please review the deployment docs here and let us know if we can
 > test it with a small pilot group?
 >
-> - Docs & IT setup guide: https://abhihumney.github.io/rulebook-legal/word-addin/
-> - Admin runbook & manifest generator: https://github.com/abhihumney/rulebook-legal/blob/main/word-addin/README.md
-> - Privacy & security threat model: https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/
+> - Docs & IT setup guide: https://getrulebook.github.io/rulebook-legal/word-addin/
+> - Admin runbook & manifest generator: https://github.com/getrulebook/rulebook-legal/blob/main/word-addin/README.md
+> - Privacy & security threat model: https://getrulebook.github.io/rulebook-legal/PRIVACY_AND_SECURITY/
 >
 > Once you deploy the manifest in Microsoft 365 Admin Center (**Settings ->
 > Integrated apps -> Deploy Add-in**), the **Open Rulebook** button will appear
@@ -315,7 +315,7 @@ Import-Certificate -FilePath ".\.rulebook-word-certs\localhost.crt" -CertStoreLo
 ```
 
 Detailed steps live in sections 1, 2, 3, and 3b of
-[`word-addin/README.md`](https://github.com/abhihumney/rulebook-legal/blob/main/word-addin/README.md).
+[`word-addin/README.md`](https://github.com/getrulebook/rulebook-legal/blob/main/word-addin/README.md).
 
 ### Production manifest (hosted team pilot)
 
@@ -352,13 +352,13 @@ Add-in**, upload the generated production manifest (or its hosted HTTPS URL),
 and assign it to a small pilot group first before widening to Everyone.
 Microsoft notes new add-ins can take 24 to 72 hours to appear on the ribbon.
 See section 5 of
-[`word-addin/README.md`](https://github.com/abhihumney/rulebook-legal/blob/main/word-addin/README.md)
+[`word-addin/README.md`](https://github.com/getrulebook/rulebook-legal/blob/main/word-addin/README.md)
 and [Deployment](deployment.md).
 
 ### AppSource / Microsoft Marketplace & verification status
 
 Section 6 of
-[`word-addin/README.md`](https://github.com/abhihumney/rulebook-legal/blob/main/word-addin/README.md)
+[`word-addin/README.md`](https://github.com/getrulebook/rulebook-legal/blob/main/word-addin/README.md)
 tracks the Partner Center checklist (real support URL, listing assets,
 certification requirements). No Marketplace submission is made by this repo,
 and no real domain is claimed in the checked-in files.
