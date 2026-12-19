@@ -22,9 +22,18 @@ cd web && pnpm install && pnpm dev
 cd web && pnpm run word:https
 ```
 
-Sideloading steps for Word for the Web (free Microsoft account) and for
-Mac desktop Word are in sections 2 and 3 of the repo runbook. If the
-pane will not load, work through
+> **Docker and desktop certificate trust.** With Docker Compose,
+> `word-proxy` bind-mounts `./.rulebook-word-certs` so you can find
+> `localhost.crt` right in the repo folder (gitignored; on Linux run
+> `mkdir -p .rulebook-word-certs` before the first `up`). Mac Word
+> Desktop uses WebKit, not Chrome, so you must trust `localhost.crt` in
+> macOS Keychain Access (**Always Trust** under SSL). On Windows Word
+> Desktop, import `localhost.crt` into **Current User -> Trusted Root
+> Certification Authorities** (see section 3b of the repo runbook).
+
+Sideloading steps for Word for the Web (free Microsoft account), Mac
+desktop Word, and Windows desktop Word are in sections 2, 3, and 3b of
+the repo runbook. If the pane will not load, work through
 [Troubleshooting](troubleshooting.md#word-add-in-sideload-failures).
 
 ## Production manifest

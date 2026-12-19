@@ -18,6 +18,7 @@ Full steps: [Word add-in](word-addin.md) and
 | Symptom | Check |
 | :--- | :--- |
 | Connection refused on every live run | `OLLAMA_BASE_URL` defaults to `http://localhost:11434`. Confirm Ollama is running and serving that URL (`curl http://localhost:11434/api/tags` from the same machine), and that `RULEBOOK_PROVIDER=ollama`. |
+| Connection refused from Docker Compose | Inside the `api` container, `localhost` refers to the container itself. Set `OLLAMA_BASE_URL=http://host.docker.internal:11434` in `.env` (mapped via `host-gateway` in `docker-compose.yml`). On Linux, make sure Ollama accepts connections from the Docker bridge (`OLLAMA_HOST=0.0.0.0`, protected by your firewall). See [Run fully local with Ollama](quickstart.md#run-fully-local-with-ollama). |
 | "Fully local" unexpectedly sends documents off-machine | Ollama is local only when the URL points at your own machine or private network. A remote URL is a remote provider; see [Providers and privacy](providers-and-privacy.md). |
 | Model not found | Set `RULEBOOK_MODEL` to a model you have pulled locally (`ollama pull <model>`), matching the name Ollama reports. |
 

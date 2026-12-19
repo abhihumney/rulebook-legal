@@ -88,6 +88,7 @@ def create_app(
     # run/job IDs bound per request thread in the route groups.
     # Idempotent across create_app calls (for example in tests).
     configure_logging(cfg.log_level)
+    cfg.log_provider_inference()
 
     def _require_api_key(request: Request) -> None:
         """Enforce the optional shared API key (WC-33) as a FastAPI dependency.

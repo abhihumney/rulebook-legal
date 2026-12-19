@@ -2,10 +2,30 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, PrivateAttr, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger("rulebook.config")
+
+DEFAULT_OPENROUTER_MODEL = "google/gemini-2.5-flash"
+DEFAULT_PROVIDER_MODELS: dict[str, str] = {
+    "openrouter": DEFAULT_OPENROUTER_MODEL,
+    "anthropic": "claude-sonnet-4-6",
+    "openai": "gpt-4.1-mini",
+    "gemini": "gemini-2.5-flash",
+    "meta": "muse-ember-1.1",
+}
+_DIRECT_PROVIDER_KEYS: tuple[
+    tuple[Literal["anthropic", "openai", "gemini", "meta"], str, str], ...
+] = (
+    ("anthropic", "anthropic_api_key", "ANTHROPIC_API_KEY"),
+    ("openai", "openai_api_key", "OPENAI_API_KEY"),
+    ("gemini", "gemini_api_key", "GEMINI_API_KEY"),
+    ("meta", "meta_api_key", "META_API_KEY"),
+)
 
 
 class RulebookSettings(BaseSettings):
@@ -23,7 +43,7 @@ class RulebookSettings(BaseSettings):
         validation_alias="RULEBOOK_PROVIDER",
     )
     model: str = Field(
-        default="google/gemini-2.5-flash",
+        default=DEFAULT_OPENROUTER_MODEL,
         validation_alias="RULEBOOK_MODEL",
     )
     triage_model: str = Field(
@@ -214,3 +234,62 @@ class RulebookSettings(BaseSettings):
         validation_alias="RULEBOOK_RATE_LIMIT_ONBOARDING",
         ge=0,
     )
+
+    _inferred_provider_key: str | None = PrivateAttr(default=None)
+
+    def configured_direct_provider_keys(
+        self,
+    ) -> list[tuple[Literal["anthropic", "openai", "gemini", "meta"], str]]:
+        """Return ``(provider, env_name)`` pairs for populated direct provider keys."""
+        configured: list[tuple[Literal["anthropic", "openai", "gemini", "meta"], str]] = []
+        for provider_name, attr_name, env_name in _DIRECT_PROVIDER_KEYS:
+            value = getattr(self, attr_name)
+            if isinstance(value, str) and value.strip():
+                configured.append((provider_name, env_name))
+        return configured
+
+    @property
+    def inferred_provider_key(self) -> str | None:
+        """Env var name used to auto-infer ``provider``, or ``None`` if not inferred."""
+        return self._inferred_provider_key
+
+    def log_provider_inference(self) -> None:
+        """Emit a structured startup log line when the provider was auto-inferred."""
+        if self._inferred_provider_key is None:
+            return
+        logger.info(
+            "Auto-inferred LLM provider '%s' (model '%s') from %s",
+            self.provider,
+            self.model,
+            self._inferred_provider_key,
+            extra={
+                "event": "provider_auto_inferred",
+                "provider": self.provider,
+                "model": self.model,
+                "key_env": self._inferred_provider_key,
+            },
+        )
+
+    @model_validator(mode="after")
+    def _infer_provider_from_single_key(self) -> RulebookSettings:
+        """Switch off default OpenRouter when exactly one direct provider key is set.
+
+        Users copying ``.env.example`` keep ``RULEBOOK_PROVIDER=openrouter`` and
+        ``RULEBOOK_MODEL=google/gemini-2.5-flash`` until edited. If
+        ``OPENROUTER_API_KEY`` is blank and exactly one direct key is populated,
+        switch to that provider and its default model (preserving any custom
+        ``RULEBOOK_MODEL``). If multiple direct keys are set, do not guess.
+        """
+        if self.provider != "openrouter":
+            return self
+        if (self.openrouter_api_key or "").strip():
+            return self
+        configured = self.configured_direct_provider_keys()
+        if len(configured) != 1:
+            return self
+        provider_name, env_name = configured[0]
+        self.provider = provider_name
+        if not self.model.strip() or self.model == DEFAULT_OPENROUTER_MODEL:
+            self.model = DEFAULT_PROVIDER_MODELS[provider_name]
+        self._inferred_provider_key = env_name
+        return self

@@ -663,3 +663,195 @@ def test_factories_default_to_settings_when_none_given(
     assert client.settings.provider == "openrouter"
     triage_none = create_triage_llm_client()
     assert triage_none is None
+
+
+# ---------------------------------------------------------------------------
+# Provider auto-inference and ensure_configured() clarity (Phase 2)
+# ---------------------------------------------------------------------------
+
+_PROVIDER_ENV_VARS = (
+    "RULEBOOK_PROVIDER",
+    "RULEBOOK_MODEL",
+    "OPENROUTER_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
+    "META_API_KEY",
+    "MODEL_API_KEY",
+)
+
+
+def _clear_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in _PROVIDER_ENV_VARS:
+        monkeypatch.delenv(var, raising=False)
+
+
+@pytest.mark.parametrize(
+    ("env_var", "expected_provider", "expected_model", "expected_key_env"),
+    [
+        ("ANTHROPIC_API_KEY", "anthropic", "claude-sonnet-4-6", "ANTHROPIC_API_KEY"),
+        ("OPENAI_API_KEY", "openai", "gpt-4.1-mini", "OPENAI_API_KEY"),
+        ("GEMINI_API_KEY", "gemini", "gemini-2.5-flash", "GEMINI_API_KEY"),
+        ("META_API_KEY", "meta", "muse-ember-1.1", "META_API_KEY"),
+        ("MODEL_API_KEY", "meta", "muse-ember-1.1", "META_API_KEY"),
+    ],
+)
+def test_provider_auto_inferred_from_single_direct_key(
+    monkeypatch: pytest.MonkeyPatch,
+    env_var: str,
+    expected_provider: str,
+    expected_model: str,
+    expected_key_env: str,
+) -> None:
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv(env_var, f"synthetic-{expected_provider}-key")
+
+    settings = RulebookSettings(_env_file=None)
+    assert settings.provider == expected_provider
+    assert settings.model == expected_model
+    expected_attr = "META_API_KEY" if env_var == "MODEL_API_KEY" else expected_key_env
+    assert settings.inferred_provider_key == expected_attr
+
+
+def test_provider_auto_inferred_with_env_example_defaults_and_whitespace_openrouter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("RULEBOOK_PROVIDER", "openrouter")
+    monkeypatch.setenv("RULEBOOK_MODEL", "google/gemini-2.5-flash")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "   ")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-ant-key")
+    monkeypatch.setenv("OPENAI_API_KEY", "   ")
+
+    settings = RulebookSettings(_env_file=None)
+    assert settings.provider == "anthropic"
+    assert settings.model == "claude-sonnet-4-6"
+    assert settings.inferred_provider_key == "ANTHROPIC_API_KEY"
+
+
+def test_provider_auto_inference_preserves_custom_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-openai-key")
+    monkeypatch.setenv("RULEBOOK_MODEL", "gpt-4o-mini")
+
+    settings = RulebookSettings(_env_file=None)
+    assert settings.provider == "openai"
+    assert settings.model == "gpt-4o-mini"
+    assert settings.inferred_provider_key == "OPENAI_API_KEY"
+
+
+def test_explicit_provider_takes_precedence_over_single_direct_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("RULEBOOK_PROVIDER", "openai")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-ant-key")
+
+    openai_cfg = RulebookSettings(_env_file=None)
+    assert openai_cfg.provider == "openai"
+    assert openai_cfg.inferred_provider_key is None
+
+    monkeypatch.setenv("RULEBOOK_PROVIDER", "ollama")
+    ollama_cfg = RulebookSettings(_env_file=None)
+    assert ollama_cfg.provider == "ollama"
+    assert ollama_cfg.inferred_provider_key is None
+
+    monkeypatch.setenv("RULEBOOK_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-openrouter-key")
+    or_cfg = RulebookSettings(_env_file=None)
+    assert or_cfg.provider == "openrouter"
+    assert or_cfg.inferred_provider_key is None
+
+
+def test_multiple_direct_keys_do_not_guess_and_explain_in_ensure_configured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from rulebook.api.errors import is_missing_api_key_error
+
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-ant-key")
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-openai-key")
+
+    settings = RulebookSettings(_env_file=None)
+    assert settings.provider == "openrouter"
+    assert settings.inferred_provider_key is None
+
+    client = HTTPXLLMClient(settings)
+    with pytest.raises(RuntimeError) as exc_info:
+        client.ensure_configured()
+
+    msg = str(exc_info.value)
+    assert is_missing_api_key_error(exc_info.value)
+    assert "ANTHROPIC_API_KEY" in msg
+    assert "OPENAI_API_KEY" in msg
+    assert "RULEBOOK_PROVIDER" in msg
+    assert "RULEBOOK_MODEL" in msg
+    assert "synthetic-ant-key" not in msg
+    assert "synthetic-openai-key" not in msg
+
+
+def test_ensure_configured_missing_key_message_and_happy_paths(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from rulebook.api.errors import is_missing_api_key_error
+
+    _clear_provider_env(monkeypatch)
+
+    blank = RulebookSettings(_env_file=None)
+    with pytest.raises(RuntimeError) as exc_info:
+        HTTPXLLMClient(blank).ensure_configured()
+    msg = str(exc_info.value)
+    assert is_missing_api_key_error(exc_info.value)
+    assert "OPENROUTER_API_KEY" in msg
+    assert "RULEBOOK_PROVIDER" in msg
+    assert "RULEBOOK_MODEL" in msg
+    assert "ollama" in msg
+
+    explicit_missing = RulebookSettings(_env_file=None, provider="openai", openai_api_key="   ")
+    with pytest.raises(RuntimeError) as exc_info_2:
+        HTTPXLLMClient(explicit_missing).ensure_configured()
+    msg_2 = str(exc_info_2.value)
+    assert is_missing_api_key_error(exc_info_2.value)
+    assert "OPENAI_API_KEY" in msg_2
+    assert "RULEBOOK_PROVIDER" in msg_2
+    assert "RULEBOOK_MODEL" in msg_2
+
+    # Configured direct key and Ollama both pass with no error.
+    HTTPXLLMClient(
+        RulebookSettings(_env_file=None, anthropic_api_key="syn-ant")
+    ).ensure_configured()
+    HTTPXLLMClient(RulebookSettings(_env_file=None, provider="ollama")).ensure_configured()
+
+
+def test_create_app_logs_auto_inferred_provider_without_secret(
+    tmp_path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    import logging
+
+    from rulebook.api.server import create_app
+
+    _clear_provider_env(monkeypatch)
+    synthetic_secret = "synthetic-never-log-this-key"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", synthetic_secret)
+    cfg = RulebookSettings(_env_file=None)
+
+    with caplog.at_level(logging.INFO, logger="rulebook.config"):
+        create_app(
+            playbook_path=tmp_path / "playbook.yaml",
+            db_path=tmp_path / "rulebook.db",
+            uploads_dir=tmp_path / "uploads",
+            settings=cfg,
+        )
+
+    matches = [r for r in caplog.records if getattr(r, "event", "") == "provider_auto_inferred"]
+    assert len(matches) == 1
+    rec = matches[0]
+    assert getattr(rec, "provider", "") == "anthropic"
+    assert getattr(rec, "model", "") == "claude-sonnet-4-6"
+    assert getattr(rec, "key_env", "") == "ANTHROPIC_API_KEY"
+    assert synthetic_secret not in rec.getMessage()
+    assert all(synthetic_secret not in str(v) for v in rec.__dict__.values())

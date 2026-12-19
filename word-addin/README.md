@@ -1,6 +1,6 @@
 # Rulebook Microsoft Word Add-in
 
-Run Rulebook's Playbook redlining, **Jump-to-Clause**, native **Track Changes** apply/reject, and **Strip `[INTERNAL]` Comments** directly inside Microsoft Word (**Word for the Web** on a free Microsoft account, or **Mac Word Desktop**).
+Run Rulebook's Playbook redlining, **Jump-to-Clause**, native **Track Changes** apply/reject, and **Strip `[INTERNAL]` Comments** directly inside Microsoft Word (**Word for the Web** on a free Microsoft account, **Mac Word Desktop**, or **Windows Word Desktop**).
 
 Two manifest paths exist, and they must not be mixed up:
 
@@ -26,7 +26,12 @@ cd web && pnpm dev
 cd web && pnpm run word:https
 ```
 
-> **First-Time Browser Trust:** Open `https://localhost:3443/word` once in Chrome (or trust `~/.rulebook-word-certs/localhost.crt` in macOS Keychain) so Word for the Web can load the local HTTPS taskpane iframe without certificate warnings.
+> **First-Time Certificate Trust (Local Dev and Docker):**
+>
+> - **Word for the Web:** Open `https://localhost:3443/word` once in Chrome and accept the self-signed certificate so the taskpane iframe can load without warnings.
+> - **Docker Compose:** `docker-compose.yml` bind-mounts `./.rulebook-word-certs` into the `word-proxy` container, so the generated certificate is directly accessible on your machine at `./.rulebook-word-certs/localhost.crt` (instead of hidden inside a Docker volume). On Linux, run `mkdir -p .rulebook-word-certs` before the first `docker compose up` so the folder is owned by your user rather than `root`.
+> - **Mac Word Desktop (important):** Word for Mac renders the taskpane inside **WebKit**, not Chrome. Clicking "Proceed" in Chrome is **not** enough for Mac Word Desktop. Open **Keychain Access**, import `localhost.crt` (`~/.rulebook-word-certs/localhost.crt` for local dev, or `./.rulebook-word-certs/localhost.crt` for Docker Compose), open its **Trust** section, and set **When using this certificate** (or **Secure Sockets Layer (SSL)**) to **Always Trust**.
+> - **Windows Word Desktop:** See section 3b below to trust `localhost.crt` in Windows **Trusted Root Certification Authorities**.
 
 ## 2. Sideload into Word for the Web (Free Microsoft Account)
 
@@ -44,6 +49,37 @@ cp word-addin/manifest.xml ~/Library/Containers/com.microsoft.Word/Data/Document
 ```
 
 Restart Microsoft Word for Mac, open a document, and go to **Insert → Add-ins → My Add-ins → Rulebook Legal Review** (or **Open Rulebook** on the **Home** tab).
+
+## 3b. Sideload into Windows Word Desktop
+
+### Run the HTTPS proxy on Windows
+
+Pick either option:
+
+- **Docker Compose (easiest, no OpenSSL install needed):** Run `docker compose up --build` from the repo root. The `word-proxy` container generates `localhost.crt` at `.\.rulebook-word-certs\localhost.crt` and serves `https://localhost:3443/word`.
+- **Local Node (`pnpm run word:https`):** Ensure `openssl` is on your `PATH` (for example, Git for Windows includes `C:\Program Files\Git\usr\bin\openssl.exe`, or install OpenSSL with `winget install ShiningLight.OpenSSL.Light`), then run `cd web && pnpm run word:https` alongside the backend and web dev server from section 1. The script writes `localhost.crt` to `%USERPROFILE%\.rulebook-word-certs\localhost.crt` (or reuses `%USERPROFILE%\.office-addin-dev-certs\localhost.crt` if it already exists).
+
+### Trust the local `https://localhost:3443` certificate
+
+Desktop Word on Windows embeds Microsoft Edge WebView2, which checks the Windows certificate store. Clicking past a browser warning alone will not clear the warning inside Word.
+
+- **GUI:** Double-click `localhost.crt` (`.\.rulebook-word-certs\localhost.crt` for Docker Compose, or `%USERPROFILE%\.rulebook-word-certs\localhost.crt` for local dev), click **Install Certificate...**, select **Current User**, choose **Place all certificates in the following store**, browse to **Trusted Root Certification Authorities**, and finish the wizard.
+- **PowerShell (same effect for Current User):**
+
+  ```powershell
+  Import-Certificate -FilePath ".\.rulebook-word-certs\localhost.crt" -CertStoreLocation "Cert:\CurrentUser\Root"
+  ```
+
+To remove this local dev certificate later, open `certmgr.msc`, go to **Trusted Root Certification Authorities -> Certificates**, and delete `localhost`.
+
+### Sideload the manifest into Word on Windows
+
+1. Open any `.docx` in Microsoft Word on Windows.
+2. Go to **Insert -> Add-ins -> Upload My Add-in** (on newer Microsoft 365 builds this may appear under **Home -> Add-ins -> More Add-ins -> My Add-ins -> Upload My Add-in**).
+3. Select `word-addin\manifest.xml` and confirm.
+4. Click **Open Rulebook** on the **Home** tab (under the **Rulebook** group).
+
+For organization-wide deployment without per-user sideloading, a Microsoft 365 admin can deploy the generated production manifest from section 5. Note that specific Microsoft 365 build numbers and Office 2021 / Office 2024 perpetual licenses are documented as unverified in [docs/compatibility.md](../docs/compatibility.md).
 
 ## 4. Build a production manifest
 

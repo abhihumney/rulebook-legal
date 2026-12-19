@@ -55,7 +55,9 @@ def _main_callback(
     """Rulebook command group entry point (version flag only)."""
     # Structured JSON logging (WC-34) for the review and Drive paths;
     # the API entrypoint configures the same handler in create_app.
-    configure_logging(RulebookSettings().log_level)
+    settings = RulebookSettings()
+    configure_logging(settings.log_level)
+    settings.log_provider_inference()
 
 
 register_corpus_commands(app)
