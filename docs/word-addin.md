@@ -13,7 +13,7 @@ agreements stay on your computer or your firm's private server.
   <source src="https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.webm" type="video/webm">
 </video>
 
-*51-second visual guide (no audio needed, captioned): adding Rulebook to Word for the Web in 4 clicks, jumping to risky clauses, editing wording inline, applying native Track Changes, and saving edits to your Playbook. Uses the synthetic Northstar Retail Corp. sample agreement. Download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.webm).*
+*1m33s guided walkthrough (with voiceover & captions, [Caramel-2](https://cloudy.so/caramel) male voice): adding Rulebook to Word for the Web in 4 clicks, jumping to risky clauses, editing wording inline, applying native Track Changes, and saving edits to your Playbook. Uses the synthetic Northstar Retail Corp. sample agreement. Download: [MP4](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.mp4) | [WebM](https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/word-addin-walkthrough.webm).*
 
 ## Choose the path that fits you
 
