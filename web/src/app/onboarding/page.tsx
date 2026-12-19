@@ -898,8 +898,14 @@ export default function OnboardingWizardPage() {
                     Step 2: Historical Agreements (Optional: 0 to 10+ Docs)
                   </h2>
                   <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-                    Upload your standard MSA template and/or recent negotiated or executed deals, or
-                    skip with 0 docs to launch immediately.
+                    Upload your standard MSA template and/or recent deals, or skip with 0 docs to
+                    launch immediately. For the best fallback &amp; rationale extraction (optional),
+                    include the last redlined <code>.docx</code> with Track Changes and comments
+                    alongside clean/executed copies.
+                  </p>
+                  <p className="hint" style={{ margin: "0.3rem 0 0" }}>
+                    Privacy: margin comments stay local in the default $0 mode and are only sent to
+                    your configured LLM provider if you enable Deep AI Fallback Mining below.
                   </p>
                 </div>
                 <span className="badge badge-draft">{tierBadgeLabel(activeTier)}</span>
@@ -952,8 +958,9 @@ export default function OnboardingWizardPage() {
                   Drop .docx or .pdf agreements here
                 </p>
                 <p className="hint" style={{ margin: "0 0 0.85rem" }}>
-                  Standard templates, redlined rounds, or executed agreements (multi-file selection
-                  supported).
+                  Standard templates, redlined <code>.docx</code> rounds with Track Changes &amp;
+                  comments (optional, best signal), or executed agreements. Multi-file selection
+                  supported.
                 </p>
                 <input
                   id={uploadInputId}
@@ -1038,7 +1045,9 @@ export default function OnboardingWizardPage() {
                           <div className="hint">
                             {doc.doc_kind === "template" ? "Template" : `Deal: ${doc.deal_name}`}
                             {doc.parsed_date ? ` · ${doc.parsed_date}` : ""} · {doc.clause_count}{" "}
-                            clauses · {doc.tracked_changes} tracked changes
+                            clauses · {doc.tracked_changes} tracked change
+                            {doc.tracked_changes === 1 ? "" : "s"} · {doc.comment_count ?? 0}{" "}
+                            comment{(doc.comment_count ?? 0) === 1 ? "" : "s"}
                           </div>
                         </div>
                         <button
@@ -1095,10 +1104,10 @@ export default function OnboardingWizardPage() {
                       onChange={(e) => setUseAiMining(e.target.checked)}
                     />
                     <span>
-                      <strong>Deep AI Fallback Mining (Optional · uses LLM credits)</strong>: also
-                      distill conditional fallback bands from uploaded redlines using your
-                      configured LLM provider. Leave unchecked for instant $0 deterministic
-                      extraction.
+                      <strong>Deep AI Fallback Mining (Optional · uses LLM credits)</strong>: sends
+                      extracted redlines and margin comments to your configured LLM provider to
+                      distill conditional fallback bands and rationale. Leave unchecked for instant
+                      $0 local deterministic extraction.
                     </span>
                   </label>
                 </div>
@@ -1199,6 +1208,14 @@ export default function OnboardingWizardPage() {
                     {profile.company_legal_name || "your company"}
                     &apos;s legal notice email, governing law, caps, COI limits, and SLA
                     commitments.
+                    {result && Number(result.stats.comments_detected ?? 0) > 0 && (
+                      <>
+                        {" "}
+                        Detected {String(result.stats.comments_detected)} negotiation comment
+                        {Number(result.stats.comments_detected) === 1 ? "" : "s"} across your
+                        uploaded agreements.
+                      </>
+                    )}
                   </p>
                 </div>
                 {result && (

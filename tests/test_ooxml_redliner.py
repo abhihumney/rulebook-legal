@@ -690,3 +690,84 @@ def test_redliner_normalizes_malformed_rels_namespace_and_styles_content_type(
         == "Customer shall pay within thirty (30) days of receipt."
     )
     assert len(parsed.comments) == 1
+
+
+def test_parse_docx_reads_comments_extended_threading_and_resolved_state(tmp_path: Path) -> None:
+    from rulebook.corpus.trajectory import _format_paragraph_comments
+    from rulebook.ooxml.parser import W14_NS, W15_NS, W_NS
+
+    docx_path = tmp_path / "threaded_comments.docx"
+    build_synthetic_docx(
+        docx_path,
+        [
+            {"text": "9. Limitation of Liability. Cap is 1x 12-month fees."},
+        ],
+    )
+    w14 = f"{{{W14_NS}}}"
+    w15 = f"{{{W15_NS}}}"
+    with zipfile.ZipFile(docx_path, "r") as zin:
+        files = {name: zin.read(name) for name in zin.namelist()}
+
+    # Anchor only the root comment (id=10) in document.xml; reply (id=11) links via paraIdParent.
+    doc_xml = etree.fromstring(files["word/document.xml"])
+    p_el = doc_xml.find(f".//{W}body/{W}p")
+    assert p_el is not None
+    etree.SubElement(p_el, f"{W}commentRangeStart", {f"{W}id": "10"})
+    etree.SubElement(p_el, f"{W}commentRangeEnd", {f"{W}id": "10"})
+    r_el = etree.SubElement(p_el, f"{W}r")
+    etree.SubElement(r_el, f"{W}commentReference", {f"{W}id": "10"})
+    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8")
+
+    comments_xml = etree.Element(f"{W}comments", nsmap={"w": W_NS, "w14": W14_NS})
+    c1 = etree.SubElement(
+        comments_xml, f"{W}comment", {f"{W}id": "10", f"{W}author": "Buyer Counsel"}
+    )
+    c1p = etree.SubElement(c1, f"{W}p", {f"{w14}paraId": "11111111"})
+    etree.SubElement(etree.SubElement(c1p, f"{W}r"), f"{W}t").text = "Please raise cap to 2x fees."
+
+    c2 = etree.SubElement(
+        comments_xml, f"{W}comment", {f"{W}id": "11", f"{W}author": "Alice Counsel"}
+    )
+    c2p = etree.SubElement(c2, f"{W}p", {f"{w14}paraId": "22222222"})
+    etree.SubElement(
+        etree.SubElement(c2p, f"{W}r"), f"{W}t"
+    ).text = "2x super-cap applies to security only; general cap stays 1x."
+
+    files["word/comments.xml"] = etree.tostring(
+        comments_xml, xml_declaration=True, encoding="UTF-8"
+    )
+
+    comments_ex = etree.Element(f"{w15}commentsEx", nsmap={"w15": W15_NS})
+    etree.SubElement(
+        comments_ex, f"{w15}commentEx", {f"{w15}paraId": "11111111", f"{w15}done": "1"}
+    )
+    etree.SubElement(
+        comments_ex,
+        f"{w15}commentEx",
+        {f"{w15}paraId": "22222222", f"{w15}paraIdParent": "11111111", f"{w15}done": "0"},
+    )
+    files["word/commentsExtended.xml"] = etree.tostring(
+        comments_ex, xml_declaration=True, encoding="UTF-8"
+    )
+
+    with zipfile.ZipFile(docx_path, "w") as zout:
+        for name, data in files.items():
+            zout.writestr(name, data)
+
+    parsed = parse_docx(docx_path)
+    assert len(parsed.comments) == 2
+    by_id = {c.id: c for c in parsed.comments}
+    assert by_id["10"].resolved is True
+    assert by_id["10"].parent_comment_id is None
+    assert by_id["10"].paragraph_index == 0
+    assert by_id["11"].resolved is False
+    assert by_id["11"].parent_comment_id == "10"
+    assert by_id["11"].paragraph_index == 0
+    assert len(parsed.paragraphs[0].comments) == 2
+
+    formatted = _format_paragraph_comments(parsed.paragraphs[0].comments)
+    assert "Buyer Counsel: Please raise cap to 2x fees. [resolved]" in formatted
+    assert (
+        "Reply (Alice Counsel): 2x super-cap applies to security only; general cap stays 1x."
+        in formatted
+    )

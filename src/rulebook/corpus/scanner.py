@@ -87,7 +87,11 @@ def _classify_file(
     ):
         return DealFileRole.ADDENDUM
 
-    if "final" in low or ("clean" in low and tracked_count == 0 and "6.9.25" not in low):
+    if (
+        ("final" in low or ("clean" in low and "6.9.25" not in low))
+        and tracked_count == 0
+        and comment_count == 0
+    ):
         return DealFileRole.CLEAN_FINAL
 
     if "internal" in low:

@@ -18,6 +18,7 @@ from rulebook.corpus.templates import (
 )
 from rulebook.llm.client import LLMClient
 from rulebook.models import (
+    CommentNode,
     DealFile,
     DealTriplet,
     DocumentTree,
@@ -440,11 +441,57 @@ def _align_initial_vs_final(
     return deltas
 
 
+def _format_paragraph_comments(comments: list[CommentNode]) -> str:
+    """Format paragraph comments with thread replies, author tags, and resolved flags."""
+    non_empty = [c for c in comments if c.text.strip()]
+    if not non_empty:
+        return ""
+
+    by_id = {c.id: c for c in non_empty}
+    roots: list[CommentNode] = []
+    replies_by_root: dict[str, list[CommentNode]] = {}
+
+    for c in non_empty:
+        root_id = ""
+        cur = c
+        seen = {cur.id}
+        while cur.parent_comment_id and cur.parent_comment_id not in seen:
+            parent = by_id.get(cur.parent_comment_id)
+            if parent is None:
+                break
+            seen.add(parent.id)
+            root_id = parent.id
+            cur = parent
+        if root_id:
+            replies_by_root.setdefault(root_id, []).append(c)
+        else:
+            roots.append(c)
+
+    distinct_authors = {c.author.strip().lower() for c in non_empty if c.author.strip()}
+    show_authors = len(distinct_authors) > 1 or bool(replies_by_root)
+
+    parts: list[str] = []
+    for root in roots:
+        text = root.text.strip()
+        prefix = f"{root.author.strip()}: " if show_authors and root.author.strip() else ""
+        resolved_tag = " [resolved]" if root.resolved else ""
+        parts.append(f"{prefix}{text}{resolved_tag}")
+        for reply in replies_by_root.get(root.id, []):
+            r_text = reply.text.strip()
+            r_author = reply.author.strip()
+            r_prefix = f"Reply ({r_author}): " if r_author else "Reply: "
+            r_resolved = " [resolved]" if reply.resolved else ""
+            parts.append(f"{r_prefix}{r_text}{r_resolved}")
+
+    return " | ".join(parts)
+
+
 def extract_trajectories(
     triplets: Iterable[DealTriplet],
     *,
     our_authors: set[str] | None = None,
     template_doc: DocumentTree | None = None,
+    include_all_comments: bool = False,
 ) -> list[TrajectoryDelta]:
     """Extract paragraph-level pushbacks, redlines, and comments across DealTriplets."""
     deltas: list[TrajectoryDelta] = []
@@ -461,10 +508,26 @@ def extract_trajectories(
         ]
         triplet_date = max(triplet_dates) if triplet_dates else ""
 
-        # 1. Mine native OOXML tracked changes & comments from intermediate negotiation rounds.
-        for rnd in triplet.negotiation_rounds:
-            if rnd.ext != ".docx":
-                continue
+        # 1. Mine native OOXML tracked changes & comments from negotiation rounds, and
+        #    defensively from final_file if a commented/redlined .docx landed there.
+        markup_files: list[DealFile] = []
+        seen_paths: set[str] = set()
+        for candidate in triplet.negotiation_rounds:
+            if candidate.ext == ".docx" and candidate.path not in seen_paths:
+                markup_files.append(candidate)
+                seen_paths.add(candidate.path)
+        if (
+            triplet.final_file is not None
+            and triplet.final_file.ext == ".docx"
+            and triplet.final_file.path not in seen_paths
+            and (
+                triplet.final_file.tracked_change_count > 0 or triplet.final_file.comment_count > 0
+            )
+        ):
+            markup_files.append(triplet.final_file)
+            seen_paths.add(triplet.final_file.path)
+
+        for rnd in markup_files:
             rnd_date = rnd.parsed_date or triplet_date
             doc = parse_document(rnd.path)
             for p in doc.paragraphs:
@@ -478,20 +541,45 @@ def extract_trajectories(
                         c for c in p.comments if c.author.lower() in our_authors_norm
                     ]
                     if not matching_tcs and not matching_comments:
+                        if include_all_comments and p.comments:
+                            comment_txt = _format_paragraph_comments(p.comments)
+                            if comment_txt:
+                                before = p.text_original.strip()
+                                after = p.text_accepted.strip()
+                                deltas.append(
+                                    TrajectoryDelta(
+                                        deal_name=triplet.deal_name,
+                                        section=p.section_number,
+                                        clause_topic=classify_clause_topic(
+                                            after or before,
+                                            p.heading,
+                                            parent_heading=p.parent_heading,
+                                        ),
+                                        before_text=before[:1200],
+                                        after_text=after[:1200],
+                                        diff_ratio=0.0,
+                                        delta_type="comment",
+                                        author=p.comments[0].author,
+                                        comment_text=comment_txt[:600],
+                                        deal_date=rnd_date,
+                                    )
+                                )
                         continue
+                    thread_comments = p.comments
                 else:
                     matching_tcs = p.tracked_changes
                     matching_comments = p.comments
+                    thread_comments = p.comments
 
                 before = p.text_original.strip()
                 after = p.text_accepted.strip()
+                comment_txt = _format_paragraph_comments(thread_comments)
                 if before != after and (before or after):
                     author = (
                         matching_tcs[0].author
                         if matching_tcs
                         else (matching_comments[0].author if matching_comments else "")
                     )
-                    comment_txt = " | ".join(c.text for c in matching_comments if c.text)
                     deltas.append(
                         TrajectoryDelta(
                             deal_name=triplet.deal_name,
@@ -508,20 +596,25 @@ def extract_trajectories(
                             deal_date=rnd_date,
                         )
                     )
-                elif matching_comments:
+                elif thread_comments and comment_txt:
+                    comment_author = (
+                        matching_comments[0].author
+                        if matching_comments
+                        else thread_comments[0].author
+                    )
                     deltas.append(
                         TrajectoryDelta(
                             deal_name=triplet.deal_name,
                             section=p.section_number,
                             clause_topic=classify_clause_topic(
-                                after, p.heading, parent_heading=p.parent_heading
+                                after or before, p.heading, parent_heading=p.parent_heading
                             ),
                             before_text=before[:1200],
                             after_text=after[:1200],
                             diff_ratio=0.0,
                             delta_type="comment",
-                            author=matching_comments[0].author,
-                            comment_text=" | ".join(c.text for c in matching_comments)[:600],
+                            author=comment_author,
+                            comment_text=comment_txt[:600],
                             deal_date=rnd_date,
                         )
                     )
@@ -538,16 +631,24 @@ def extract_trajectories(
                     deal_date=triplet.final_file.parsed_date or triplet_date,
                 )
             )
-        elif template_doc is not None and triplet.paper_type == "our_paper" and triplet.final_file:
-            final_doc = parse_document(triplet.final_file.path)
-            deltas.extend(
-                _align_initial_vs_final(
-                    triplet.deal_name,
-                    template_doc,
-                    final_doc,
-                    deal_date=triplet.final_file.parsed_date or triplet_date,
-                )
+        elif (
+            template_doc is not None
+            and triplet.paper_type == "our_paper"
+            and not triplet.initial_file
+        ):
+            target_final = triplet.final_file or (
+                triplet.negotiation_rounds[-1] if triplet.negotiation_rounds else None
             )
+            if target_final is not None:
+                final_doc = parse_document(target_final.path)
+                deltas.extend(
+                    _align_initial_vs_final(
+                        triplet.deal_name,
+                        template_doc,
+                        final_doc,
+                        deal_date=target_final.parsed_date or triplet_date,
+                    )
+                )
 
     return deltas
 
@@ -761,6 +862,8 @@ def mine_playbook(
     our_authors: set[str] | None = None,
     exclude_deals: set[str] | None = None,
     playbook_name: str = "Rulebook Living Playbook",
+    template_doc: DocumentTree | None = None,
+    include_all_comments: bool = False,
 ) -> Playbook:
     """Distill negotiation trajectories into a structured, human-editable Living Playbook."""
     excluded_norm = {d.strip().lower() for d in exclude_deals} if exclude_deals else set()
@@ -795,7 +898,8 @@ def mine_playbook(
     deltas = extract_trajectories(
         active_triplets,
         our_authors=resolved_authors,
-        template_doc=first_template_doc,
+        template_doc=template_doc or first_template_doc,
+        include_all_comments=include_all_comments,
     )
     if not deltas and template_profiles:
         return seed_playbook_from_template(
@@ -825,6 +929,9 @@ def mine_playbook(
         "- precedents (deal_id, plain-English clause_heading like 'Payment Terms', date like 'Jan 2025', "
         "outcome, 1-sentence plain-English summary of what we pushed back on and where we landed, and short quote - "
         "NEVER use section sign symbols or em-dashes in summaries)\n"
+        "Comments may include threaded replies, [resolved] tags, and both internal and counterparty authors; "
+        "use comment_text and author to distinguish counterparty objections from our approved fallback conditions "
+        "and internal rationale.\n"
         "Return strict JSON matching the schema."
     )
 

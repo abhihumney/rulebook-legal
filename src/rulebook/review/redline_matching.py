@@ -83,6 +83,7 @@ def _format_plain_precedents(precedents: list[PrecedentRef], rule: PlaybookRule)
                 "accepted_fallback": "accepted fallback",
                 "conceded": "conceded on deal",
                 "silent_accept": "accepted as written",
+                "comment_note": "negotiation comment",
             }
             parts.append(
                 f"{' '.join(label_bits)} ({heading}) - {outcome_map.get(pr.outcome, pr.outcome)}"

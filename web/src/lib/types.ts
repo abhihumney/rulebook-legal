@@ -323,6 +323,7 @@ export interface OnboardingDocument {
   parsed_date: string;
   clause_count: number;
   tracked_changes: number;
+  comment_count: number;
   created_at: string;
 }
 

@@ -34,6 +34,8 @@ class CommentNode(BaseModel):
     text: str = ""
     paragraph_index: int | None = None
     is_internal: bool = False
+    parent_comment_id: str | None = None
+    resolved: bool = False
 
 
 class ParagraphNode(BaseModel):
@@ -178,6 +180,7 @@ class OnboardingDocument(BaseModel):
     parsed_date: str = ""
     clause_count: int = 0
     tracked_changes: int = 0
+    comment_count: int = 0
     created_at: str = ""
 
 
@@ -213,9 +216,9 @@ class PrecedentRef(BaseModel):
     date: str = ""
     source_file: str = ""
     deal_tier: str = "standard"
-    outcome: Literal["held_preferred", "accepted_fallback", "conceded", "silent_accept"] = (
-        "held_preferred"
-    )
+    outcome: Literal[
+        "held_preferred", "accepted_fallback", "conceded", "silent_accept", "comment_note"
+    ] = "held_preferred"
     summary: str = ""
     quote: str = ""
 

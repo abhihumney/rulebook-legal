@@ -131,7 +131,7 @@ def playbook_write_lock(path: str | Path) -> PlaybookWriteLock:
     return lock
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 """Current SQLite schema version written by this build (WC-44, ADR-0009)."""
 
 SchemaMigration = Callable[[sqlite3.Connection], None]
@@ -300,11 +300,17 @@ def _migrate_to_v1(conn: sqlite3.Connection) -> None:
     _add_column_if_missing(conn, "precedents", "summary", "TEXT DEFAULT ''")
 
 
+def _migrate_to_v2(conn: sqlite3.Connection) -> None:
+    """Record detected Word comment counts on uploaded onboarding documents."""
+    _add_column_if_missing(conn, "onboarding_docs", "comment_count", "INTEGER DEFAULT 0")
+
+
 # Append-only registry (ADR-0009): never edit a migration after it ships;
 # add the next version, bump SCHEMA_VERSION, and test it against an
 # old-version fixture.
 _MIGRATIONS: tuple[tuple[int, str, SchemaMigration], ...] = (
     (1, "baseline schema, versioned", _migrate_to_v1),
+    (2, "add comment_count to onboarding_docs", _migrate_to_v2),
 )
 
 
@@ -924,8 +930,8 @@ class RulebookDB:
             """
             INSERT OR REPLACE INTO onboarding_docs (
                 doc_id, filename, doc_kind, local_path, deal_name,
-                parsed_date, clause_count, tracked_changes, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                parsed_date, clause_count, tracked_changes, comment_count, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 doc.doc_id,
@@ -936,6 +942,7 @@ class RulebookDB:
                 doc.parsed_date,
                 doc.clause_count,
                 doc.tracked_changes,
+                doc.comment_count,
                 now,
             ),
         )
@@ -956,6 +963,7 @@ class RulebookDB:
                 parsed_date=r["parsed_date"],
                 clause_count=r["clause_count"],
                 tracked_changes=r["tracked_changes"],
+                comment_count=r["comment_count"] if "comment_count" in set(r.keys()) else 0,
                 created_at=r["created_at"],
             )
             for r in rows
@@ -975,6 +983,7 @@ class RulebookDB:
             parsed_date=r["parsed_date"],
             clause_count=r["clause_count"],
             tracked_changes=r["tracked_changes"],
+            comment_count=r["comment_count"] if "comment_count" in set(r.keys()) else 0,
             created_at=r["created_at"],
         )
 

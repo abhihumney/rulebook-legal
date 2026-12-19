@@ -15,6 +15,10 @@ from rulebook.models import CommentNode, DocumentTree, ParagraphNode, TrackedCha
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 W = f"{{{W_NS}}}"
+W14_NS = "http://schemas.microsoft.com/office/word/2010/wordml"
+W14 = f"{{{W14_NS}}}"
+W15_NS = "http://schemas.microsoft.com/office/word/2012/wordml"
+W15 = f"{{{W15_NS}}}"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 
 SECTION_PREFIX_RE = re.compile(
@@ -298,6 +302,7 @@ def parse_docx(
         has_numbering = "word/numbering.xml" in names
 
         comments_raw: dict[str, CommentNode] = {}
+        para_id_to_cid: dict[str, str] = {}
         if "word/comments.xml" in names:
             c_xml = parse_xml_bytes(zf.read("word/comments.xml"))
             for c_el in c_xml.findall(f".//{W}comment"):
@@ -314,6 +319,24 @@ def parse_docx(
                     paragraph_index=None,
                     is_internal=upper_c.startswith(("[INTERNAL]", "--- INTERNAL")),
                 )
+                for p_in_c in c_el.findall(f".//{W}p"):
+                    para_id = p_in_c.attrib.get(f"{W14}paraId", "")
+                    if para_id and cid:
+                        para_id_to_cid[para_id] = cid
+
+        if "word/commentsExtended.xml" in names and comments_raw and para_id_to_cid:
+            c_ex_xml = parse_xml_bytes(zf.read("word/commentsExtended.xml"))
+            for c_ex in c_ex_xml.findall(f".//{W15}commentEx"):
+                para_id = c_ex.attrib.get(f"{W15}paraId", "")
+                cid = para_id_to_cid.get(para_id, "")
+                if not cid or cid not in comments_raw:
+                    continue
+                done_val = c_ex.attrib.get(f"{W15}done", "").strip().lower()
+                comments_raw[cid].resolved = done_val in {"1", "true"}
+                parent_para_id = c_ex.attrib.get(f"{W15}paraIdParent", "")
+                parent_cid = para_id_to_cid.get(parent_para_id, "") if parent_para_id else ""
+                if parent_cid and parent_cid != cid and parent_cid in comments_raw:
+                    comments_raw[cid].parent_comment_id = parent_cid
 
     body = doc_xml.find(f"{W}body")
     if body is None:
@@ -455,6 +478,28 @@ def parse_docx(
                 comments=p_comments,
             )
         )
+
+    # Attach modern Word reply comments that only link via paraIdParent (no range marker).
+    for cnode in comments_raw.values():
+        if cnode.paragraph_index is not None or not cnode.parent_comment_id:
+            continue
+        cur = cnode
+        seen_chain = {cur.id}
+        target_idx: int | None = None
+        while cur.parent_comment_id and cur.parent_comment_id not in seen_chain:
+            parent = comments_raw.get(cur.parent_comment_id)
+            if parent is None:
+                break
+            seen_chain.add(parent.id)
+            if parent.paragraph_index is not None:
+                target_idx = parent.paragraph_index
+                break
+            cur = parent
+        if target_idx is not None and 0 <= target_idx < len(paragraphs):
+            cnode.paragraph_index = target_idx
+            existing_ids = {c.id for c in paragraphs[target_idx].comments}
+            if cnode.id not in existing_ids:
+                paragraphs[target_idx].comments.append(cnode)
 
     for cnode in comments_raw.values():
         if cnode.author:

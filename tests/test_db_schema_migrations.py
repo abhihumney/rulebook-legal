@@ -140,12 +140,15 @@ def test_fresh_database_is_stamped_at_current_schema_version(tmp_path: Path) -> 
     db_path = tmp_path / "fresh.db"
     db = RulebookDB(db_path)
     try:
-        assert SCHEMA_VERSION == 1
+        assert SCHEMA_VERSION == 2
         assert db.schema_version == SCHEMA_VERSION
         rows = db.conn.execute(
             "SELECT version, description, applied_at FROM schema_migrations ORDER BY version"
         ).fetchall()
-        assert [(int(r[0]), r[1]) for r in rows] == [(1, "baseline schema, versioned")]
+        assert [(int(r[0]), r[1]) for r in rows] == [
+            (1, "baseline schema, versioned"),
+            (2, "add comment_count to onboarding_docs"),
+        ]
         assert str(rows[0][2]).endswith("Z")
         for table in (
             *LEGACY_TABLES,
@@ -175,8 +178,10 @@ def test_reopening_a_migrated_database_is_idempotent(tmp_path: Path) -> None:
     reopened = RulebookDB(db_path)
     try:
         assert reopened.schema_version == SCHEMA_VERSION
-        rows = reopened.conn.execute("SELECT version FROM schema_migrations").fetchall()
-        assert [int(r[0]) for r in rows] == [1]
+        rows = reopened.conn.execute(
+            "SELECT version FROM schema_migrations ORDER BY version"
+        ).fetchall()
+        assert [int(r[0]) for r in rows] == [1, 2]
         pr = reopened.get_pr("pr-synthetic-1")
         assert pr is not None
         assert pr.summary == "Synthetic migrated PR."
@@ -279,6 +284,7 @@ def test_failed_migration_rolls_back_without_stamping(tmp_path: Path, monkeypatc
         conn.execute("CREATE TABLE should_not_survive (id INTEGER PRIMARY KEY)")
         raise RuntimeError("synthetic migration failure")
 
+    monkeypatch.setattr(store_module, "SCHEMA_VERSION", 1)
     monkeypatch.setattr(
         store_module,
         "_MIGRATIONS",
@@ -331,6 +337,82 @@ def test_sqlite_uses_wal_mode_and_busy_timeout(tmp_path: Path) -> None:
         assert reopened.schema_version == SCHEMA_VERSION
     finally:
         reopened.close()
+
+
+def test_v1_database_migrates_to_v2_adding_comment_count(tmp_path: Path) -> None:
+    """Explicit v1 fixture without onboarding_docs.comment_count upgrades cleanly to v2."""
+    from rulebook.models import OnboardingDocument
+
+    db_path = tmp_path / "v1.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.execute(
+            """
+            CREATE TABLE schema_migrations (
+                version INTEGER PRIMARY KEY,
+                description TEXT NOT NULL DEFAULT '',
+                applied_at TEXT NOT NULL
+            )
+            """
+        )
+        store_module._migrate_to_v1(conn)
+        conn.execute(
+            "INSERT INTO schema_migrations (version, description, applied_at) VALUES (?, ?, ?)",
+            (1, "baseline schema, versioned", "2026-01-01T00:00:00Z"),
+        )
+        conn.execute(
+            """
+            INSERT INTO onboarding_docs (
+                doc_id, filename, doc_kind, local_path, deal_name,
+                parsed_date, clause_count, tracked_changes, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                "ob-v1",
+                "Synthetic_Deal_v1.docx",
+                "deal",
+                "",
+                "Synthetic Deal",
+                "2026-01-01",
+                5,
+                2,
+                "2026-01-01T00:00:00Z",
+            ),
+        )
+        conn.execute("PRAGMA user_version = 1")
+        conn.commit()
+        assert "comment_count" not in _columns(conn, "onboarding_docs")
+    finally:
+        conn.close()
+
+    db = RulebookDB(db_path)
+    try:
+        assert db.schema_version == 2
+        assert "comment_count" in _columns(db.conn, "onboarding_docs")
+        existing = db.get_onboarding_doc("ob-v1")
+        assert existing is not None
+        assert existing.tracked_changes == 2
+        assert existing.comment_count == 0
+
+        db.save_onboarding_doc(
+            OnboardingDocument(
+                doc_id="ob-v2",
+                filename="Synthetic_Deal_Comments.docx",
+                doc_kind="deal",
+                deal_name="Synthetic Deal",
+                parsed_date="2026-02-01",
+                clause_count=5,
+                tracked_changes=1,
+                comment_count=3,
+                created_at="2026-02-01T00:00:00Z",
+            )
+        )
+        saved = db.get_onboarding_doc("ob-v2")
+        assert saved is not None
+        assert saved.comment_count == 3
+    finally:
+        db.close()
+    assert _user_version(db_path) == 2
 
 
 def _synthetic_pr():

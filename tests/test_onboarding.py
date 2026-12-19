@@ -95,11 +95,14 @@ def test_company_profile_and_onboarding_docs_sqlite_roundtrip(tmp_path: Path) ->
                 deal_name="Gammacorp",
                 parsed_date="2026-02-15",
                 clause_count=15,
+                comment_count=4,
                 created_at="2026-01-01T00:00:00Z",
             )
         )
         docs = db.list_onboarding_docs()
         assert [d.doc_id for d in docs] == ["ob-new", "ob-old"]
+        assert docs[0].comment_count == 4
+        assert docs[1].comment_count == 0
         assert db.delete_onboarding_doc("ob-old") is True
         assert [d.doc_id for d in db.list_onboarding_docs()] == ["ob-new"]
     finally:
@@ -544,3 +547,162 @@ def test_web_api_onboarding_end_to_end(tmp_path: Path) -> None:
     del_res = client.delete(f"/api/onboarding/docs/{doc_id}")
     assert del_res.status_code == 200
     assert del_res.json()["remaining_count"] == 0
+
+
+def test_single_commented_final_doc_preserves_baseline_and_labels_comment_note(
+    tmp_path: Path,
+) -> None:
+    import zipfile
+
+    from lxml import etree
+
+    profile = _sample_profile()
+    base_pb = build_cold_start_playbook(profile)
+    original_pay_lang = next(
+        r.standard_language for r in base_pb.rules if r.clause_id == "payment_terms"
+    )
+
+    doc_path = tmp_path / "SyntheticCo_MSA_FINAL_with_Comments_2026-04-01.docx"
+    build_synthetic_docx(
+        doc_path,
+        [
+            {
+                "text": "2. Payment Terms. Customer agreed to Net 75 only because this deal exceeded $500k ACV."
+            }
+        ],
+    )
+    w_ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    w = f"{{{w_ns}}}"
+    with zipfile.ZipFile(doc_path, "r") as zin:
+        files = {name: zin.read(name) for name in zin.namelist()}
+    doc_xml = etree.fromstring(files["word/document.xml"])
+    p_el = doc_xml.find(f".//{w}body/{w}p")
+    assert p_el is not None
+    etree.SubElement(p_el, f"{w}commentRangeStart", {f"{w}id": "1"})
+    etree.SubElement(p_el, f"{w}commentRangeEnd", {f"{w}id": "1"})
+    r_el = etree.SubElement(p_el, f"{w}r")
+    etree.SubElement(r_el, f"{w}commentReference", {f"{w}id": "1"})
+    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8")
+    comments_xml = etree.Element(f"{w}comments", nsmap={"w": w_ns})
+    c_el = etree.SubElement(
+        comments_xml,
+        f"{w}comment",
+        {f"{w}id": "1", f"{w}author": "Counterparty Counsel", f"{w}date": "2026-04-01T12:00:00Z"},
+    )
+    cp_el = etree.SubElement(c_el, f"{w}p")
+    cr_el = etree.SubElement(cp_el, f"{w}r")
+    ct_el = etree.SubElement(cr_el, f"{w}t")
+    ct_el.text = "Exception approved for Net 75 only above $500k ACV."
+    files["word/comments.xml"] = etree.tostring(
+        comments_xml, xml_declaration=True, encoding="UTF-8"
+    )
+    with zipfile.ZipFile(doc_path, "w") as zout:
+        for name, data in files.items():
+            zout.writestr(name, data)
+
+    db = RulebookDB(tmp_path / "comment_ob.db")
+    try:
+        pb, stats = ingest_onboarding_documents(
+            [(doc_path, doc_path.name, "deal")],
+            base_pb,
+            profile,
+            db,
+        )
+        assert stats["comments_detected"] == 1
+        assert stats["house_style_updated"] == 0
+        docs = db.list_onboarding_docs()
+        assert len(docs) == 1
+        assert docs[0].comment_count == 1
+
+        pay_rule = next(r for r in pb.rules if r.clause_id == "payment_terms")
+        # Baseline standard language must not be overwritten by a negotiated/commented deal.
+        assert pay_rule.standard_language == original_pay_lang
+        comment_precs = [p for p in pay_rule.precedents if p.outcome == "comment_note"]
+        assert len(comment_precs) == 1
+        assert "Exception approved for Net 75" in comment_precs[0].summary
+        assert all(p.outcome != "held_preferred" for p in pay_rule.precedents)
+    finally:
+        db.close()
+
+
+def test_onboarding_ai_mining_receives_template_and_all_comment_authors(tmp_path: Path) -> None:
+    import zipfile
+
+    from lxml import etree
+
+    profile = _sample_profile()
+    base_pb = build_cold_start_playbook(profile)
+
+    tpl_path = tmp_path / "Our_Standard_Template.docx"
+    build_synthetic_docx(
+        tpl_path,
+        [
+            {
+                "text": "2. Payment Terms. Customer shall pay all undisputed invoices within thirty (30) days."
+            }
+        ],
+    )
+    deal_path = tmp_path / "Our_Paper_Deal_2026-05-01.docx"
+    build_synthetic_docx(
+        deal_path,
+        [
+            {
+                "text": "2. Payment Terms. Customer shall pay all undisputed invoices within sixty (60) days."
+            }
+        ],
+    )
+    w_ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    w = f"{{{w_ns}}}"
+    with zipfile.ZipFile(deal_path, "r") as zin:
+        files = {name: zin.read(name) for name in zin.namelist()}
+    doc_xml = etree.fromstring(files["word/document.xml"])
+    p_el = doc_xml.find(f".//{w}body/{w}p")
+    assert p_el is not None
+    etree.SubElement(p_el, f"{w}commentRangeStart", {f"{w}id": "1"})
+    etree.SubElement(p_el, f"{w}commentRangeEnd", {f"{w}id": "1"})
+    r_el = etree.SubElement(p_el, f"{w}r")
+    etree.SubElement(r_el, f"{w}commentReference", {f"{w}id": "1"})
+    files["word/document.xml"] = etree.tostring(doc_xml, xml_declaration=True, encoding="UTF-8")
+    comments_xml = etree.Element(f"{w}comments", nsmap={"w": w_ns})
+    c_el = etree.SubElement(
+        comments_xml,
+        f"{w}comment",
+        {f"{w}id": "1", f"{w}author": "Buyer Counsel", f"{w}date": "2026-05-01T10:00:00Z"},
+    )
+    cp_el = etree.SubElement(c_el, f"{w}p")
+    cr_el = etree.SubElement(cp_el, f"{w}r")
+    ct_el = etree.SubElement(cr_el, f"{w}t")
+    ct_el.text = "Accounts payable runs Net 60 globally."
+    files["word/comments.xml"] = etree.tostring(
+        comments_xml, xml_declaration=True, encoding="UTF-8"
+    )
+    with zipfile.ZipFile(deal_path, "w") as zout:
+        for name, data in files.items():
+            zout.writestr(name, data)
+
+    seen_prompts: list[str] = []
+
+    def _handler(sys_p: str, usr_p: str) -> str:
+        seen_prompts.append(usr_p)
+        return json.dumps({"rules": []})
+
+    db = RulebookDB(tmp_path / "ai_ob.db")
+    try:
+        ingest_onboarding_documents(
+            [
+                (tpl_path, tpl_path.name, "template"),
+                (deal_path, deal_path.name, "deal"),
+            ],
+            base_pb,
+            profile,
+            db,
+            use_ai_mining=True,
+            llm_client=MockLLMClient(handler=_handler),
+        )
+        assert seen_prompts
+        joined = "\n".join(seen_prompts)
+        # Both template diff (thirty -> sixty) and counterparty comment reached mine_playbook.
+        assert "thirty (30) days" in joined
+        assert "Accounts payable runs Net 60 globally." in joined
+    finally:
+        db.close()

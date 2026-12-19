@@ -175,12 +175,17 @@ def _deterministic_merge_deals(
     deal_docs_by_path: dict[str, DocumentTree],
     *,
     single_doc_house_style: bool = False,
+    template_doc: DocumentTree | None = None,
 ) -> tuple[Playbook, dict[str, int]]:
     """Extract tracked-change exemplars and recency-ordered precedents at $0 LLM cost."""
     updated = playbook.model_copy(deep=True)
     rules_by_id = {r.clause_id: r for r in updated.rules}
 
-    deltas = extract_trajectories(triplets)
+    deltas = extract_trajectories(
+        triplets,
+        template_doc=template_doc,
+        include_all_comments=True,
+    )
     # Sort deltas newest-first by deal_date
     deltas.sort(
         key=lambda d: (
@@ -241,8 +246,20 @@ def _deterministic_merge_deals(
             pkey = (delta.deal_name.strip().lower(), quote[:80].lower())
             if pkey not in prec_keys:
                 outcome: Literal[
-                    "held_preferred", "accepted_fallback", "conceded", "silent_accept"
-                ] = "accepted_fallback" if delta.delta_type == "pushback" else "held_preferred"
+                    "held_preferred",
+                    "accepted_fallback",
+                    "conceded",
+                    "silent_accept",
+                    "comment_note",
+                ]
+                if delta.delta_type == "pushback":
+                    outcome = "accepted_fallback"
+                elif delta.delta_type == "concession":
+                    outcome = "conceded"
+                elif delta.delta_type == "comment":
+                    outcome = "comment_note"
+                else:
+                    outcome = "held_preferred"
                 rule.precedents.insert(
                     0,
                     PrecedentRef(
@@ -374,6 +391,7 @@ def ingest_onboarding_documents(
             parsed_date=parsed_date,
             clause_count=clause_count,
             tracked_changes=len(doc_tree.tracked_changes),
+            comment_count=len(doc_tree.comments),
             created_at=_utc_now(),
         )
         db.save_onboarding_doc(ob_doc)
@@ -401,12 +419,24 @@ def ingest_onboarding_documents(
         "house_style_updated": 0,
         "deltas_extracted": 0,
     }
+    comments_detected = sum(len(d.comments) for d in template_docs) + sum(
+        len(d.comments) for _, _, _, d, _ in deal_entries
+    )
+    first_template_doc = template_docs[0] if template_docs else None
+    single_doc_clean = (
+        len(file_specs) == 1
+        and templates_registered == 0
+        and len(deal_entries) == 1
+        and len(deal_entries[0][3].tracked_changes) == 0
+        and len(deal_entries[0][3].comments) == 0
+    )
     if triplets:
         playbook, merge_stats = _deterministic_merge_deals(
             playbook,
             triplets,
             deal_docs_by_path,
-            single_doc_house_style=(len(file_specs) == 1 and templates_registered == 0),
+            single_doc_house_style=single_doc_clean,
+            template_doc=first_template_doc,
         )
 
     ai_mined_rules = 0
@@ -419,6 +449,8 @@ def ingest_onboarding_documents(
                 llm_client,
                 our_role=profile.our_role,
                 our_authors=detected_authors or None,
+                template_doc=first_template_doc,
+                include_all_comments=True,
             )
             ai_mined_rules = len(mined_pb.rules)
             if mined_pb.rules:
@@ -462,6 +494,7 @@ def ingest_onboarding_documents(
         "templates_registered": templates_registered,
         "deals_grouped": len(triplets),
         "ai_mined_rules": ai_mined_rules,
+        "comments_detected": comments_detected,
         "precedent_index_count": precedent_index_count,
         "docs": [d.model_dump(mode="json") for d in saved_docs],
         **merge_stats,
