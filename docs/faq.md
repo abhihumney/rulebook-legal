@@ -17,6 +17,20 @@ Ollama at `OLLAMA_BASE_URL`. The test suite and offline demo use a
 `MockLLMClient` and make no live calls. You supply the key and set any
 spend cap at the provider.
 
+## How much does a review cost, and which model was benchmarked?
+
+The published 2026-12-12 20-MSA benchmark (`$0.18` per agreement, `$3.55` total
+at list pricing) ran on Meta `muse-ember-1.1` at `max` reasoning effort. The
+out-of-the-box `.env.example` default is OpenRouter (with Zero Data Retention
+requested) using `google/gemini-2.5-flash` at `low` reasoning effort. Because
+`google/gemini-2.5-flash` carries higher per-token rates (`$0.30` input /
+`$2.50` output per 1M tokens on OpenRouter and Google AI Studio as of December
+2026), actual cost varies with contract length and reasoning output (roughly
+`$0.22` to `$1.21` per agreement on the 20-MSA token mix, not a measured Gemini
+run). See
+[Benchmark model vs. default model](providers-and-privacy.md#benchmark-model-vs-default-model)
+for details, and use the pre-run estimate before large batches.
+
 ## Where do my documents go, and what is stored?
 
 Where they go depends on the provider you configure (see the per-provider
@@ -59,13 +73,20 @@ and every application can be reverted with one-click Undo. See
 
 ## What if the review flags an invariant violation?
 
-Remaining numeric or logical inconsistencies (such as an inverted
-super-cap: a specific cap below the general cap) surface on the review
-manifest, the API payload, and a dashboard alert banner, with a
-do-not-send instruction. Fix the flagged clauses with your lawyer
-before sending. Whether edits should be blocked or auto-repaired is a
-separate decision tracked as WC-52, informed by pilot data (see the
-[Pilot protocol](PILOT_PROTOCOL.md)).
+Remaining numeric or logical inconsistencies across the 8 deterministic
+invariant check kinds (such as an inverted super-cap, a capped or removed
+protected exception, a stripped vendor-breach refund carve-out, or a replaced
+redacted span) surface on the review manifest, the API payload, and a dashboard
+alert banner by default (`RULEBOOK_INVARIANT_POLICY=warn`), with a do-not-send
+instruction. Fix the flagged clauses with your lawyer before sending. Opt-in
+hard-block mode (`RULEBOOK_INVARIANT_POLICY=block`, shipped in WC-52) drops
+edits participating in the 5 highest-severity kinds (`inverted_super_cap`,
+`protected_exception_capped`, `protected_exception_removed`,
+`breach_refund_stripped`, `redacted_span_replaced`) and records them as
+`dropped_edits`; the other 3 kinds (`assignment_merger_contradiction`,
+`suspension_days_mismatch`, `split_boundary_orphan`) stay warn-only in both
+modes. See [Providers and privacy](providers-and-privacy.md) and the
+[Pilot protocol](PILOT_PROTOCOL.md).
 
 ## Which languages does the UI support?
 

@@ -131,13 +131,15 @@ Every remaining invariant violation the draft carries (the WC-50
 | False alarm | The detector fired on correct text. This is the precision signal for WC-52. |
 | Unresolved | The reviewer cannot decide. Unresolved counts feed the threshold gate after triage. |
 
-Record counts per invariant kind (`inverted_super_cap`,
+Record counts per v1 scorecard invariant kind (`inverted_super_cap`,
 `assignment_merger_contradiction`, `suspension_days_mismatch`,
 `split_boundary_orphan`): raised, confirmed, false alarm, unresolved.
 The false-alarm rate per kind is `false alarm / raised` and is reported,
-not gated, in this protocol. It is the input to the WC-52 decision on
-whether remaining violations should warn, block, or auto-repair, per
-kind. Do not decide that policy from the synthetic rubric alone.
+not gated, in this protocol. (Note: the redliner now has 8 invariant check
+kinds total, and opt-in `RULEBOOK_INVARIANT_POLICY=block` shipped in WC-52 for
+the 5 highest-severity kinds while `warn` remains the default. Pilot false-alarm
+data still informs whether to change that default per kind; do not change it
+from the synthetic rubric alone.)
 
 **Readability spot checks at split boundaries.** For each deal, accept
 all Track Changes in a working copy outside the repo, then read the
@@ -181,7 +183,7 @@ rejected. The template fields are:
 | `deals[].word_count` | Per deal size in words. |
 | `deals[].edit_count`, `deals[].dispositions` | Proposed-edit count and the accept-as-is / accept-modified / reject counts, which must sum to `edit_count`. |
 | `deals[].missed_traps` | Critical and non-critical missed-trap counts. |
-| `deals[].invariant_violations` | Raised / confirmed / false-alarm / unresolved totals plus the same counts in `by_kind`, keyed by the four invariant kinds. Each block must satisfy `raised = confirmed + false alarm + unresolved`. |
+| `deals[].invariant_violations` | Raised / confirmed / false-alarm / unresolved totals plus the same counts in `by_kind`, keyed by the four v1 scorecard invariant kinds (the redliner now has 8 check kinds total; the four later kinds are outside the v1 scorecard allowlist). Each block must satisfy `raised = confirmed + false alarm + unresolved`. |
 | `deals[].readability_spot_checks` | `checked` and `unreadable` counts from section 6. |
 | `deals[].minutes_saved_reported`, `deals[].model_cost_usd` | Self-reported minutes saved and actual model cost for the deal. |
 

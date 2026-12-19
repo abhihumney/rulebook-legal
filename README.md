@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
 - **Redlines in Word.** Native Track Changes. *Needs Lawyer Decision* is split from routine cleanup, schedule cells group into one-click cards, and **Ready for Customer** strips internal notes.
 - **You stay in control.** Every edit is tracked and reviewable; locked policies never change automatically.
 - **Learns from your edits.** Captures Word edits and signed finals. Plain-English change cards; patterns auto-apply only after 3+ separate deals, with one-click undo.
-- **Catches classic AI mistakes.** Flags inverted liability caps, capped fraud, willful misconduct, or personal injury carve-outs, and broken cross-references. Favorable clauses stay untouched.
+- **Catches classic AI mistakes.** Flags inverted liability caps, capped fraud, willful misconduct, or personal injury carve-outs, stripped breach refunds, replaced redactions, and broken cross-references before anything ships (with optional hard-block mode for the five highest-severity kinds via `RULEBOOK_INVARIANT_POLICY=block`). Favorable clauses stay untouched.
 
 ## Tested on real public SEC filings
 
@@ -35,7 +35,7 @@ https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
 
 </details>
 
-On 20 more public SEC MSAs (2026-12-12): 1,519 edits, $3.55 total ($0.18 per agreement), 19 of 20 with zero corruptions. Grades were simulated, not lawyer verdicts. Full results: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
+On 20 more public SEC MSAs (2026-12-12, Meta `muse-ember-1.1` at `max` reasoning effort): 1,519 edits, $3.55 total ($0.18 per agreement), 19 of 20 with zero corruptions (Sabre/DXC had one inserted paragraph break; zero unreadable files), and 14 of 20 passing all four benchmark gates. Default `.env.example` uses OpenRouter (ZDR requested) with `google/gemini-2.5-flash` at `low` reasoning effort; see [Providers and privacy](docs/providers-and-privacy.md#benchmark-model-vs-default-model). Grades were simulated, not lawyer verdicts. Full results: [`docs/EVALUATION_RESULTS.md`](docs/EVALUATION_RESULTS.md).
 
 ![Expanded 20-agreement benchmark: left edit-quality dot field with one mark per edit by simulated grade; right per-agreement ledger sorted by edits per 10,000 words showing grade mix, edits, density, list cost and verdict; simulated single-agent grading, not lawyer verdicts](docs/assets/expanded-benchmarks.png)
 

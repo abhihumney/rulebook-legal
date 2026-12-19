@@ -216,7 +216,7 @@
           <details class="transcript" id="demo-transcript">
             <summary>Read the demo transcript (1:45)</summary>
             <div class="transcript-body">
-              <p class="transcript-note">Spoken dialogue from the 1:45 demo video, in order.</p>
+              <p class="transcript-note">Spoken dialogue from the v0.3.0-beta.1 (1:45) demo video, in order. Current default <code>warn</code> mode flags invariant violations on the manifest; optional <code>block</code> mode drops edits for five severe kinds.</p>
               <ol class="transcript-cues">
                 <li><span class="c-time mono">00:00</span><div><strong class="c-speaker">Marcus &middot; Legal Ops</strong><p>Another customer-paper enterprise agreement just landed, and sales wants redlines before 5:00!</p></div></li>
                 <li><span class="c-time mono">00:04</span><div><strong class="c-speaker">Claire &middot; Commercial Counsel</strong><p>Normally that's three hours of hunting through old folders. Let me show you how we run it in Rulebook!</p></div></li>
@@ -242,7 +242,7 @@
       <div class="container hero-foot">
         <div class="hero-specs">
           <span>Apache-2.0</span>
-          <span>$0.18 model cost / agreement</span>
+          <span>$0.18 / agreement (benchmark model)</span>
           <span>Runs on 127.0.0.1</span>
         </div>
         <a class="scroll-cue" href="#method"><span>Scroll</span><i aria-hidden="true"></i></a>
@@ -300,7 +300,7 @@
             <article class="method-step" data-step="1">
               <span class="step-no mono">02</span>
               <h3>Redline</h3>
-              <p>Every clause is checked against the playbook and eight invariant checks in code (five can block an edit in block mode). Surgical Word track changes land exactly where they should.</p>
+              <p>Every clause is checked against the playbook and eight deterministic invariant checks in code. By default (<code>warn</code> mode), violations are flagged on the manifest before any redline ships; optional <code>block</code> mode drops edits for the five highest-severity kinds. Surgical Word track changes land where they should.</p>
               <ul class="chips">
                 <li>Two-bucket queue</li>
                 <li>Table Cards for schedules</li>
@@ -471,7 +471,7 @@
             <article class="feature-card" data-reveal>
               <svg class="f-icon" aria-hidden="true"><use href="#i-edit"/></svg>
               <h3>Native track changes</h3>
-              <p>Real <code>&lt;w:ins&gt;</code> and <code>&lt;w:del&gt;</code> in the <code>.docx</code>. Paragraph-scoped, punctuation-clean, with zero corruptions in the 3-agreement SEC run and 19 of 20 documents clean in the 20-MSA run.</p>
+              <p>Real <code>&lt;w:ins&gt;</code> and <code>&lt;w:del&gt;</code> in the <code>.docx</code>. Paragraph-scoped, punctuation-clean: 3 of 3 clean in the Fortune 500 run and 19 of 20 zero-corruption files in the 20-MSA run (one inserted paragraph break; zero unreadable documents).</p>
             </article>
             <article class="feature-card" data-reveal style="--delay:90ms">
               <svg class="f-icon" aria-hidden="true"><use href="#i-split"/></svg>
@@ -514,7 +514,7 @@
           <div class="stat" data-reveal>
             <span class="stat-num"><span data-count="0.18" data-prefix="$" data-decimals="2">$0.18</span></span>
             <span class="stat-label">per agreement at list price</span>
-            <span class="stat-sub">$3.55 for all twenty</span>
+            <span class="stat-sub">$3.55 total &middot; Meta muse-ember-1.1</span>
           </div>
           <div class="stat" data-reveal style="--delay:80ms">
             <span class="stat-num"><b data-count="929">929</b><i>/ 930</i></span>
@@ -524,7 +524,7 @@
           <div class="stat" data-reveal style="--delay:160ms">
             <span class="stat-num"><b data-count="14">14</b><i>/ 20</i></span>
             <span class="stat-label">passed all four benchmark gates</span>
-            <span class="stat-sub">run of 2026-12-12</span>
+            <span class="stat-sub">6 flagged: 1 break, 1 timeout, 4 detector flags</span>
           </div>
           <div class="stat" data-reveal style="--delay:240ms">
             <span class="stat-num"><b data-count="2787">2,787</b></span>
@@ -533,7 +533,7 @@
           </div>
         </div>
 
-        <p class="footnote" data-reveal>Run of 2026-12-12 on Meta muse-ember-1.1 with the pinned cold-start playbook. 14 of 20 agreements passed all four benchmark gates. Six did not: Sabre/DXC (one inserted paragraph break), NSB/Boot Barn (one skipped batch), and GlobalLogic, CrowdEngine, EveMeta and CoreWeave (cross-section contradiction detector flags; the full results note which were false alarms or a pre-existing source inconsistency). Simulated grading marked 1 Harmful edit (NACR). Full per-agreement counts and defect notes: <a href="https://github.com/abhihumney/rulebook-legal/blob/main/docs/EVALUATION_RESULTS.md" target="_blank" rel="noopener">Read the full results <svg class="ico ico-sm"><use href="#i-ext"/></svg></a></p>
+        <p class="footnote" data-reveal>Run of 2026-12-12 on Meta <code>muse-ember-1.1</code> (<code>max</code> reasoning effort; $0.07 input / $0.35 output per 1M tokens list) with the pinned cold-start playbook. By contrast, <code>.env.example</code> defaults to OpenRouter (ZDR requested) + <code>google/gemini-2.5-flash</code> at <code>low</code> reasoning effort (higher per-token list price, $0.30 input / $2.50 output per 1M tokens on OpenRouter and Google AI Studio as of Dec 2026; actual cost depends on reasoning output, roughly ~$0.22&ndash;$1.21 per agreement on this corpus&rsquo;s token mix; not a measured Gemini run). 19 of 20 files passed zero-corruption checks (zero unreadable documents). 14 of 20 passed all four benchmark gates. Six did not: Sabre/DXC (one inserted paragraph break; file parses and zip is intact), NSB/Boot Barn (one skipped batch), and GlobalLogic, CrowdEngine, EveMeta and CoreWeave (cross-section contradiction detector flags; the full results note which were false alarms or a pre-existing source inconsistency). Simulated grading marked 1 Harmful edit (NACR). Full per-agreement counts and defect notes: <a href="https://github.com/abhihumney/rulebook-legal/blob/main/docs/EVALUATION_RESULTS.md" target="_blank" rel="noopener">Read the full results <svg class="ico ico-sm"><use href="#i-ext"/></svg></a></p>
       </div>
     </section>
 
@@ -599,7 +599,7 @@
             </li>
             <li data-reveal style="--delay:160ms">
               <span class="pr-no mono">03</span>
-              <div><h3>Deterministic gates</h3><p>Eight invariant check kinds run in code; five can block an edit in block mode, while warn mode (default) flags them on the manifest. <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">See the threat model</a>.</p></div>
+              <div><h3>Deterministic gates</h3><p>Eight invariant check kinds run in code; default <code>warn</code> mode flags violations on the manifest before any redline ships, and optional hard-block mode (<code>RULEBOOK_INVARIANT_POLICY=block</code>) drops edits for five severe kinds. <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">See the threat model</a>.</p></div>
             </li>
             <li data-reveal style="--delay:240ms">
               <span class="pr-no mono">04</span>
@@ -661,7 +661,7 @@
               </div>
               <div>
                 <dt>Invariant checks</dt>
-                <dd>Deterministic checks in code that flag or block edits that would break document structure or playbook rules; eight kinds exist, five can block in block mode.</dd>
+                <dd>Deterministic checks in code that flag violations before a redline ships (default <code>warn</code> mode) or drop edits for five severe kinds in optional <code>block</code> mode; eight check kinds exist in code.</dd>
               </div>
             </dl>
           </details>

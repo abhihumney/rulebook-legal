@@ -38,7 +38,28 @@ Copy `.env.example` to `.env` (never commit `.env`) and set:
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | empty | Keys for the direct providers |
 | `META_API_KEY` (also accepted as `MODEL_API_KEY`) | empty | Key for `meta` |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama endpoint (`http://localhost:11434` for local `uv`, or `http://host.docker.internal:11434` for Docker Compose); local only when it points at your own machine or private network. See [Run fully local with Ollama](quickstart.md#run-fully-local-with-ollama) |
-| `RULEBOOK_INVARIANT_POLICY` | `warn` | Remaining violations (inverted caps, protected-exception capping, breach-refund stripping, replaced redactions, contradictions) surface on the manifest, API, and dashboard in `warn`. `block` drops edits that create inverted super-caps, cap or remove protected exceptions (fraud, willful misconduct, personal injury), strip vendor-breach refund carve-outs, or replace redacted spans with invented figures; dropped edits are recorded on the manifest for lawyer review |
+| `RULEBOOK_INVARIANT_POLICY` | `warn` | Remaining violations across the 8 deterministic invariant check kinds surface on the manifest, API, and dashboard in `warn` (default). `block` (opt-in) drops edits for the 5 highest-severity kinds (inverted super-caps, capped or removed protected exceptions such as fraud, willful misconduct, or personal injury, stripped vendor-breach refund carve-outs, or replaced redacted spans); dropped edits are recorded on the manifest for lawyer review, and the other 3 kinds stay warn-only |
+
+### Benchmark model vs. default model
+
+The 2026-12-12 20-MSA benchmark (`$3.55` total, `$0.18` per agreement at list
+pricing) ran on Meta `muse-ember-1.1` at `reasoning_effort=max` (`$0.07` input,
+`$0.002` cached input, and `$0.35` output per 1M tokens). By contrast,
+`.env.example` ships `RULEBOOK_PROVIDER=openrouter` (`OPENROUTER_ZDR=true`)
+with `RULEBOOK_MODEL=google/gemini-2.5-flash` and
+`RULEBOOK_REASONING_EFFORT=low`.
+
+On both OpenRouter and Google AI Studio (where `gemini-2.5-flash` auto-routes
+to `gemini-3.5-flash-lite`), standard list pricing as of December 2026 is
+`$0.30` input, `$0.03` cached input, and `$2.50` output per 1M tokens. Actual
+per-contract cost depends heavily on reasoning output: applying those rates to
+the 20-MSA corpus token mix gives roughly `$0.22` per agreement if only
+non-reasoning output tokens were billed and up to `$1.21` per agreement at the
+benchmark's `max` reasoning output (not a measured Gemini run). Note that
+`src/rulebook/llm/client.py`'s local fallback table still lists `$0.15 / $0.60`
+when a provider omits exact cost; OpenRouter responses include provider-reported
+cost when available. Check the pre-run estimate in the dashboard before running
+large batches, and set a spend cap on your key.
 
 Put a spend cap on any dev key you create, and treat keys as secrets:
 they live in the environment or `.env` only, and Rulebook never writes
