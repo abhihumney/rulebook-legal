@@ -153,7 +153,7 @@ document.addEventListener('click', (e) => {
 });
 
 /* --------------------------------------------------------------------------
-   loader + hero
+   hero backdrop (starts immediately — no blocking splash loader)
    -------------------------------------------------------------------------- */
 const heroEl = $('.hero');
 const heroCanvas = $('#hero-canvas');
@@ -161,24 +161,12 @@ let heroApi = { start() {} };
 if (heroEl && heroCanvas) {
   try {
     heroApi = initHero(heroCanvas) || heroApi;
+    heroApi.start();
   } catch (err) {
     console.warn('Hero scene failed, showing fallback artwork.', err);
     heroEl.classList.add('no-webgl');
   }
 }
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-(async () => {
-  const fonts = Promise.allSettled([
-    document.fonts ? document.fonts.load('400 1em "Geist"') : Promise.resolve(),
-    document.fonts ? document.fonts.load('600 1em "Geist"') : Promise.resolve(),
-    document.fonts ? document.fonts.load('1em "Geist Mono"') : Promise.resolve(),
-  ]);
-  await Promise.race([Promise.all([fonts, wait(reduced ? 150 : 1350)]), wait(3200)]);
-  document.body.classList.remove('is-loading');
-  document.body.classList.add('is-loaded');
-  heroApi.start();
-})();
 
 /* --------------------------------------------------------------------------
    split headings + scroll reveals
@@ -364,9 +352,9 @@ const methodPanels = $$('.panel');
 const stageFile = $('[data-stage-file]');
 const stageState = $('[data-stage-state]');
 const STAGES = [
-  { file: 'deal-folders/ \u00b7 4 versions', state: 'Mining history' },
-  { file: 'MSA_Counterparty_v4.docx \u00b7 clause 8', state: 'Redlining against playbook' },
-  { file: 'playbook.yaml \u00b7 Playbook PR #142', state: 'Learning from edits' },
+  { file: 'Past deal folder \u00b7 4 drafts', state: 'Building playbook' },
+  { file: 'MSA_Counterparty_v4.docx \u00b7 Clause 8', state: 'Redlining against playbook' },
+  { file: 'Firm playbook \u00b7 Proposal #142', state: 'Learning from edits' },
 ];
 let activeStep = -1;
 
@@ -518,9 +506,9 @@ const dotField = $('#dot-field');
 if (dotField) {
   const TOTAL = 1519;
   const groups = [
-    { count: 1052, color: '#111110' },
-    { count: 349, color: '#B9AF9D' },
-    { count: 117, color: '#E8432B' },
+    { count: 1052, color: '#0E0E0D' },
+    { count: 349, color: '#A89E8C' },
+    { count: 117, color: '#C9311B' },
     { count: 1, color: '#7A1A10' },
   ];
   const colors = [];
@@ -731,127 +719,19 @@ if (terminal) {
 }
 
 /* --------------------------------------------------------------------------
-   demo: inline screening room (play overlay, chapters, live timecode)
+   demo: inline walkthrough player (overlay, chapters, triggers)
    -------------------------------------------------------------------------- */
 const screening = $('.screening');
 const demoVideo = $('#demo-video');
 if (screening && demoVideo) {
   const playBtn = $('[data-video-play]', screening);
   const playLabel = $('[data-play-label]', screening);
-  const stateEl = $('[data-video-state]', screening);
-  const timeEl = $('[data-video-time]', screening);
   const chapters = $$('[data-seek]', screening);
   const chapterStarts = chapters.map((btn) => parseFloat(btn.dataset.seek) || 0);
-  const FALLBACK_DURATION = 105;
-  const PLAY_LABEL = 'Play \u00b7 1:45 \u00b7 sound on';
-  const REPLAY_LABEL = 'Replay \u00b7 1:45 \u00b7 sound on';
-  const fsBtn = $('[data-video-fs]', screening);
-  const fsLabel = $('[data-fs-label]', screening);
-  const fsElement = () =>
-    document.fullscreenElement ||
-    document.webkitFullscreenElement ||
-    document.mozFullScreenElement ||
-    document.msFullscreenElement ||
-    null;
-  let nativeVideoFs = false;
-  const fsIn = () => Boolean(fsElement()) || nativeVideoFs;
-  const setFsUi = (active) => {
-    if (!fsBtn) return;
-    fsBtn.classList.toggle('is-fullscreen', active);
-    fsBtn.setAttribute('aria-label', active ? 'Exit full screen' : 'Watch the demo full screen');
-    if (fsLabel) fsLabel.textContent = active ? 'Exit full screen' : 'Full screen';
-  };
-  const syncFs = () => setFsUi(fsIn());
-  const enterFs = () => {
-    const request =
-      screening.requestFullscreen ||
-      screening.webkitRequestFullscreen ||
-      screening.mozRequestFullScreen ||
-      screening.msRequestFullscreen;
-    if (request) {
-      try {
-        const result = request.call(screening);
-        if (result && typeof result.catch === 'function') result.catch(syncFs);
-      } catch {
-        /* ignore */
-      }
-      return;
-    }
-    if (typeof demoVideo.webkitEnterFullscreen === 'function') {
-      try {
-        demoVideo.webkitEnterFullscreen();
-      } catch {
-        /* ignore */
-      }
-    }
-  };
-  const leaveFs = () => {
-    if (nativeVideoFs) {
-      try {
-        if (typeof demoVideo.webkitExitFullscreen === 'function') demoVideo.webkitExitFullscreen();
-      } catch {
-        /* ignore */
-      }
-      return;
-    }
-    if (!fsElement()) return;
-    const exit =
-      document.exitFullscreen ||
-      document.webkitExitFullscreen ||
-      document.mozCancelFullScreen ||
-      document.msExitFullscreen;
-    if (!exit) return;
-    try {
-      const result = exit.call(document);
-      if (result && typeof result.catch === 'function') result.catch(syncFs);
-    } catch {
-      /* ignore */
-    }
-  };
-  if (fsBtn) {
-    const fsSupported =
-      Boolean(
-        screening.requestFullscreen ||
-          screening.webkitRequestFullscreen ||
-          screening.mozRequestFullScreen ||
-          screening.msRequestFullscreen,
-      ) || typeof demoVideo.webkitEnterFullscreen === 'function';
-    if (fsSupported) fsBtn.hidden = false;
-    fsBtn.addEventListener('click', () => {
-      if (fsIn()) leaveFs();
-      else enterFs();
-    });
-  }
-  ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach((evt) =>
-    document.addEventListener(evt, syncFs),
-  );
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && fsIn()) {
-      e.preventDefault();
-      leaveFs();
-    }
-  });
-  demoVideo.addEventListener('webkitbeginfullscreen', () => {
-    nativeVideoFs = true;
-    syncFs();
-  });
-  demoVideo.addEventListener('webkitendfullscreen', () => {
-    nativeVideoFs = false;
-    syncFs();
-  });
+  const PLAY_LABEL = 'Play walkthrough (1:45)';
+  const REPLAY_LABEL = 'Replay walkthrough (1:45)';
 
-  const fmtTime = (value) => {
-    const total = Math.max(0, Math.floor(value || 0));
-    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-  };
-  const setVideoState = (label) => {
-    if (stateEl) stateEl.textContent = label;
-  };
   const syncScreen = () => {
-    const duration = Number.isFinite(demoVideo.duration) ? demoVideo.duration : FALLBACK_DURATION;
-    const elapsed = demoVideo.ended ? duration : demoVideo.currentTime;
-    // Floor both values so the bar matches the native player (105.3 s reads 01:45).
-    if (timeEl) timeEl.textContent = `${fmtTime(elapsed)} / ${fmtTime(duration)}`;
     let active = 0;
     chapterStarts.forEach((start, idx) => {
       if (demoVideo.currentTime + 0.3 >= start) active = idx;
@@ -865,7 +745,7 @@ if (screening && demoVideo) {
   };
   const beginPlayback = () => {
     // Native controls stay hidden under the poster button until the first play,
-    // so the overlay is clean. The controls attribute stays in markup for no-JS.
+    // so the frame is clean. The controls attribute stays in markup for no-JS.
     demoVideo.controls = true;
     demoVideo.muted = false;
     screening.classList.add('is-playing');
@@ -873,7 +753,6 @@ if (screening && demoVideo) {
     if (promise && typeof promise.catch === 'function') {
       promise.catch(() => {
         screening.classList.remove('is-playing');
-        setVideoState('Paused');
       });
     }
   };
@@ -914,27 +793,19 @@ if (screening && demoVideo) {
   demoVideo.addEventListener('play', () => {
     screening.classList.add('is-playing');
     if (playLabel) playLabel.textContent = PLAY_LABEL;
-    setVideoState('Playing');
-  });
-  demoVideo.addEventListener('playing', () => setVideoState('Playing'));
-  demoVideo.addEventListener('waiting', () => setVideoState('Buffering'));
-  demoVideo.addEventListener('pause', () => {
-    if (!demoVideo.ended) setVideoState(demoVideo.currentTime > 0.05 ? 'Paused' : 'Ready');
   });
   demoVideo.addEventListener('ended', () => {
     screening.classList.remove('is-playing');
     demoVideo.controls = false;
     if (playLabel) playLabel.textContent = REPLAY_LABEL;
-    setVideoState('Ended');
     syncScreen();
   });
   ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'durationchange'].forEach((evt) =>
     demoVideo.addEventListener(evt, syncScreen)
   );
 
-  // Hero and Start "Watch the demo" buttons: start playback in the click
-  // gesture (so sound is allowed everywhere), then bring the player on screen
-  // if it is not already fully visible.
+  // "Watch the demo" trigger in Start section: start playback in the click
+  // gesture (so sound is allowed everywhere), then bring the player on screen.
   const triggers = $$('[data-play-demo]');
   const startFromTrigger = () => {
     const nearEnd =
@@ -968,120 +839,62 @@ if (screening && demoVideo) {
 }
 
 /* --------------------------------------------------------------------------
-   hero player: subtle 3D tilt toward the pointer (fine pointers only)
+   in-page sample redline preview modal (<dialog>)
    -------------------------------------------------------------------------- */
-const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)');
-const heroPlayer = $('.hero-player');
-const heroScreen = heroPlayer ? $('.screening', heroPlayer) : null;
-if (heroPlayer && heroScreen && finePointer.matches && !reduced) {
-  let tiltRaf = null;
-  let tx = 0;
-  let ty = 0;
-  let cx = 0;
-  let cy = 0;
+const sampleModal = $('#sample-modal');
+if (sampleModal && typeof sampleModal.showModal === 'function') {
+  const openers = $$('[data-open-sample]');
+  const modeButtons = $$('[data-sample-mode]', sampleModal);
+  const statusEl = $('[data-sample-status]', sampleModal);
+  const authorEls = $$('.sm-c-author', sampleModal);
 
-  const renderTilt = () => {
-    tiltRaf = null;
-    // Ease to flat while the video plays so the picture stays crisp.
-    const playing = heroScreen.classList.contains('is-playing');
-    const targetX = playing ? 0 : tx;
-    const targetY = playing ? 0 : ty;
-    cx += (targetX - cx) * 0.12;
-    cy += (targetY - cy) * 0.12;
-    const settle = Math.abs(targetX) < 0.002 && Math.abs(targetY) < 0.002;
-    const rx = -cy * 2.2;
-    const ry = cx * 3.0;
-    if (settle && Math.abs(rx) < 0.012 && Math.abs(ry) < 0.012) {
-      cx = 0;
-      cy = 0;
-      heroScreen.style.transform = '';
-      return;
-    }
-    heroScreen.style.transform = `rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
-    tiltRaf = requestAnimationFrame(renderTilt);
-  };
-  const kickTilt = () => {
-    if (tiltRaf === null) tiltRaf = requestAnimationFrame(renderTilt);
-  };
-
-  heroPlayer.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    const r = heroPlayer.getBoundingClientRect();
-    tx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
-    ty = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1);
-    kickTilt();
-  });
-  heroPlayer.addEventListener('pointerleave', () => {
-    tx = 0;
-    ty = 0;
-    kickTilt();
-  });
-  new MutationObserver(kickTilt).observe(heroScreen, {
-    attributes: true,
-    attributeFilter: ['class'],
-  });
-}
-
-/* --------------------------------------------------------------------------
-   custom redline cursor (fine pointers only)
-   -------------------------------------------------------------------------- */
-const cursor = $('.cursor');
-if (cursor && finePointer.matches && !reduced) {
-  document.body.classList.add('has-cursor');
-  const ring = $('.cursor-ring', cursor);
-  const dot = $('.cursor-dot', cursor);
-  let mx = window.innerWidth / 2;
-  let my = window.innerHeight / 2;
-  let rx = mx;
-  let ry = my;
-  let cursorRaf = null;
-  let cursorVisible = false;
-
-  const renderCursor = () => {
-    cursorRaf = null;
-    rx += (mx - rx) * 0.2;
-    ry += (my - ry) * 0.2;
-    ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-    dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
-    if (Math.abs(mx - rx) > 0.1 || Math.abs(my - ry) > 0.1) {
-      cursorRaf = requestAnimationFrame(renderCursor);
+  const setSampleView = (view) => {
+    const clean = view === 'clean';
+    sampleModal.dataset.sampleView = clean ? 'clean' : 'redlined';
+    selectPressed(
+      modeButtons,
+      modeButtons.find((b) => b.dataset.sampleMode === (clean ? 'clean' : 'redlined'))
+    );
+    authorEls.forEach((el) => {
+      el.textContent = clean ? 'Legal Team' : 'Rulebook AI';
+    });
+    if (statusEl) {
+      statusEl.textContent = clean
+        ? '12 internal notes stripped \u00b7 Ready to send to counterparty'
+        : '12 native Track Changes \u00b7 Internal playbook rationale shown';
     }
   };
-  const kickCursor = () => {
-    if (cursorRaf === null) cursorRaf = requestAnimationFrame(renderCursor);
-  };
 
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      if (e.pointerType === 'touch') return;
-      mx = e.clientX;
-      my = e.clientY;
-      if (!cursorVisible) {
-        cursorVisible = true;
-        rx = mx;
-        ry = my;
-        cursor.style.opacity = '1';
-      }
-      cursor.classList.toggle('is-light', navOnInk);
-      const target = e.target instanceof Element ? e.target : null;
-      cursor.classList.toggle('is-native', Boolean(target && target.closest('.demo-video')));
-      const hover = target ? target.closest('a, button, [role="tab"], .feature-card, .doc-paper, .pr-card, .provider-chips button') : null;
-      cursor.classList.toggle('is-hover', Boolean(hover));
-      kickCursor();
-    },
-    { passive: true }
-  );
-  document.addEventListener('pointerleave', () => {
-    cursorVisible = false;
-    cursor.style.opacity = '0';
+  openers.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!sampleModal.open) sampleModal.showModal();
+    });
   });
-  document.addEventListener('pointerenter', () => {
-    cursorVisible = true;
-    cursor.style.opacity = '1';
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setSampleView(btn.dataset.sampleMode));
   });
-  window.addEventListener('pointerdown', () => cursor.classList.add('is-down'), { passive: true });
-  window.addEventListener('pointerup', () => cursor.classList.remove('is-down'), { passive: true });
+
+  sampleModal.addEventListener('close', () => {
+    sampleModal.returnValue = '';
+  });
+
+  // Light-dismiss fallback for browsers without <dialog closedby="any"> (Safari).
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const r = sampleModal.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    sampleModal.addEventListener('pointerdown', (e) => {
+      pressedOutside = outside(e);
+    });
+    sampleModal.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e)) sampleModal.close();
+    });
+  }
+
+  setSampleView('redlined');
 }
 
 /* --------------------------------------------------------------------------
