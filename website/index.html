@@ -44,7 +44,7 @@
             "width": 512,
             "height": 512
           },
-          "sameAs": ["https://github.com/abhihumney/rulebook-legal"],
+          "sameAs": ["https://github.com/getrulebook/rulebook-legal"],
           "contactPoint": {
             "@type": "ContactPoint",
             "contactType": "customer support",
@@ -103,7 +103,7 @@
         <a href="#privacy">Privacy</a>
       </nav>
       <div class="nav-actions">
-        <a class="nav-gh" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        <a class="nav-gh" href="https://github.com/getrulebook/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
         <a class="btn btn-red btn-small nav-cta" href="#start">Get started</a>
         <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu">
           <span>Menu</span><i aria-hidden="true"></i>
@@ -123,8 +123,8 @@
     </nav>
     <div class="mm-foot">
       <div class="mm-foot-row">
-        <a href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
-        <a href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Docs <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        <a href="https://github.com/getrulebook/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        <a href="https://getrulebook.github.io/rulebook-legal/" target="_blank" rel="noopener">Docs <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
         <span class="mm-license">Apache-2.0</span>
       </div>
       <nav class="mm-legal" aria-label="Legal">
@@ -516,7 +516,7 @@
 
         <div class="footnote" data-reveal>
           <p><strong>Benchmark model vs. default setup:</strong> The December 12, 2026 run used Meta <code>muse-ember-1.1</code> (<code>max</code> reasoning effort; $0.07 input / $0.35 output per 1M tokens list) with the pinned cold-start playbook. By default, <code>.env.example</code> uses OpenRouter (zero-data-retention requested) with <code>google/gemini-3.5-flash-lite</code> at <code>low</code> reasoning effort ($0.30 input / $2.50 output per 1M tokens on OpenRouter and Google AI Studio as of Dec 2026; roughly ~$0.22&ndash;$1.21 per agreement on this corpus&rsquo;s token mix&mdash;not a measured Gemini run).</p>
-          <p><strong>Gate breakdown:</strong> 19 of 20 files passed zero-corruption checks (zero unreadable documents). Six did not pass all four benchmark gates: Sabre/DXC (one extra paragraph break; file parses and zip is intact), NSB/Boot Barn (one skipped batch), and GlobalLogic, CrowdEngine, EveMeta, and CoreWeave (cross-section contradiction detector flags; the full results note which were false alarms or pre-existing source inconsistencies). Automated grading marked 1 Harmful edit (NACR). <a href="https://github.com/abhihumney/rulebook-legal/blob/main/docs/EVALUATION_RESULTS.md" target="_blank" rel="noopener">Read the full results <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a></p>
+          <p><strong>Gate breakdown:</strong> 19 of 20 files passed zero-corruption checks (zero unreadable documents). Six did not pass all four benchmark gates: Sabre/DXC (one extra paragraph break; file parses and zip is intact), NSB/Boot Barn (one skipped batch), and GlobalLogic, CrowdEngine, EveMeta, and CoreWeave (cross-section contradiction detector flags; the full results note which were false alarms or pre-existing source inconsistencies). Automated grading marked 1 Harmful edit (NACR). <a href="https://github.com/getrulebook/rulebook-legal/blob/main/docs/EVALUATION_RESULTS.md" target="_blank" rel="noopener">Read the full results <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a></p>
         </div>
       </div>
     </section>
@@ -575,7 +575,7 @@
           <ul class="principles">
             <li data-reveal>
               <span class="pr-no mono">01</span>
-              <div><h3>Local-first storage</h3><p>Uploaded contracts, SQLite history, and <code>playbook.yaml</code> stay on disk or in your Docker volume. Delete any review in-app. Full local data purges are manual: stop the stack and remove the database, uploads, and sidecar files (<a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/#known-gaps" target="_blank" rel="noopener">see deletion notes</a>).</p></div>
+              <div><h3>Local-first storage</h3><p>Uploaded contracts, SQLite history, and <code>playbook.yaml</code> stay on disk or in your Docker volume. Delete any review in-app. Full local data purges are manual: stop the stack and remove the database, uploads, and sidecar files (<a href="https://getrulebook.github.io/rulebook-legal/PRIVACY_AND_SECURITY/#known-gaps" target="_blank" rel="noopener">see deletion notes</a>).</p></div>
             </li>
             <li data-reveal style="--delay:80ms">
               <span class="pr-no mono">02</span>
@@ -583,7 +583,7 @@
             </li>
             <li data-reveal style="--delay:160ms">
               <span class="pr-no mono">03</span>
-              <div><h3>Automated safety checks</h3><p>Eight invariant checks run in code before redlines ship. Default <code>warn</code> mode flags potential issues in the review summary; optional <code>block</code> mode (<code>RULEBOOK_INVARIANT_POLICY=block</code>) holds back edits for five severe issues. <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">See the threat model</a>.</p></div>
+              <div><h3>Automated safety checks</h3><p>Eight invariant checks run in code before redlines ship. Default <code>warn</code> mode flags potential issues in the review summary; optional <code>block</code> mode (<code>RULEBOOK_INVARIANT_POLICY=block</code>) holds back edits for five severe issues. <a href="https://getrulebook.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">See the threat model</a>.</p></div>
             </li>
             <li data-reveal style="--delay:240ms">
               <span class="pr-no mono">04</span>
@@ -601,7 +601,7 @@
               <li>The Word add-in installs by sideload, not from AppSource.</li>
               <li>Benchmark grades are single-agent simulated checks, not lawyer verdicts.</li>
             </ul>
-            <p>Details: <a href="https://abhihumney.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">privacy and security threat model</a>, <a href="https://abhihumney.github.io/rulebook-legal/faq/" target="_blank" rel="noopener">FAQ</a>, and <a href="/legal/#security">site security and reporting</a>.</p>
+            <p>Details: <a href="https://getrulebook.github.io/rulebook-legal/PRIVACY_AND_SECURITY/" target="_blank" rel="noopener">privacy and security threat model</a>, <a href="https://getrulebook.github.io/rulebook-legal/faq/" target="_blank" rel="noopener">FAQ</a>, and <a href="/legal/#security">site security and reporting</a>.</p>
           </details>
 
           <details class="glossary" data-reveal>
@@ -685,15 +685,15 @@
             <ol class="start-steps">
               <li><span class="mono">01</span><div><strong>Clone and configure</strong><p>Copy <code>.env.example</code> and add your provider key, or point at local Ollama.</p></div></li>
               <li><span class="mono">02</span><div><strong>Open localhost:3000</strong><p>Guided setup builds a 20-clause SaaS playbook in minutes.</p></div></li>
-              <li><span class="mono">03</span><div><strong>Sideload the Word add-in</strong><p>Review the sample MSA inside Word and watch the playbook update. <a href="https://abhihumney.github.io/rulebook-legal/word-addin/" target="_blank" rel="noopener">Sideload guide</a> &middot; <a href="https://github.com/abhihumney/rulebook-legal/blob/main/word-addin/manifest.xml" target="_blank" rel="noopener">manifest.xml</a></p></div></li>
+              <li><span class="mono">03</span><div><strong>Sideload the Word add-in</strong><p>Review the sample MSA inside Word and watch the playbook update. <a href="https://getrulebook.github.io/rulebook-legal/word-addin/" target="_blank" rel="noopener">Sideload guide</a> &middot; <a href="https://github.com/getrulebook/rulebook-legal/blob/main/word-addin/manifest.xml" target="_blank" rel="noopener">manifest.xml</a></p></div></li>
             </ol>
             <div class="start-links">
-              <a class="btn btn-ink" href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">View on GitHub <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-              <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Read the docs <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a class="btn btn-ink" href="https://github.com/getrulebook/rulebook-legal" target="_blank" rel="noopener">View on GitHub <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a class="btn btn-line" href="https://getrulebook.github.io/rulebook-legal/" target="_blank" rel="noopener">Read the docs <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
               <a class="btn btn-line" href="#demo" data-play-demo>Watch the demo <svg class="ico ico-sm" aria-hidden="true"><use href="#i-play"/></svg></a>
             </div>
             <div class="start-fallback">
-              <p><strong>Not setting this up yourself?</strong> Share the <a href="https://abhihumney.github.io/rulebook-legal/deployment/" target="_blank" rel="noopener">IT deployment guide <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a> with your IT team, <button type="button" class="inline-link" data-open-sample>preview the sample redline</button>, download the <a href="./samples/Northstar_SaaS_MSA_Redlined.docx" download>sample MSA (.docx)</a>, or email <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a>.</p>
+              <p><strong>Not setting this up yourself?</strong> Share the <a href="https://getrulebook.github.io/rulebook-legal/deployment/" target="_blank" rel="noopener">IT deployment guide <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a> with your IT team, <button type="button" class="inline-link" data-open-sample>preview the sample redline</button>, download the <a href="./samples/Northstar_SaaS_MSA_Redlined.docx" download>sample MSA (.docx)</a>, or email <a href="mailto:abhishek@getrulebook.com">abhishek@getrulebook.com</a>.</p>
             </div>
           </aside>
         </div>
@@ -703,9 +703,9 @@
             <h3>Evaluating Rulebook for a legal team?</h3>
             <p class="pilot-lede">Test Rulebook on 3 to 5 closed deals right inside the app. Drafts stay private, nothing is sent, and you export a counts-only summary for your GC.</p>
             <div class="pilot-actions">
-              <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/PILOT_PROTOCOL/" target="_blank" rel="noopener">How the pilot works <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a class="btn btn-line" href="https://getrulebook.github.io/rulebook-legal/PILOT_PROTOCOL/" target="_blank" rel="noopener">How the pilot works <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
               <a class="btn btn-line" href="mailto:abhishek@getrulebook.com">Email us <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
-              <a class="btn btn-line" href="https://abhihumney.github.io/rulebook-legal/word-addin/" target="_blank" rel="noopener">Sideload guide <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a class="btn btn-line" href="https://getrulebook.github.io/rulebook-legal/word-addin/" target="_blank" rel="noopener">Sideload guide <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
             </div>
           </div>
           <form class="pilot-form" data-pilot-form action="/api/waitlist" method="post">
@@ -754,12 +754,12 @@
             </div>
             <div>
               <span class="f-head">Resources</span>
-              <a href="https://abhihumney.github.io/rulebook-legal/" target="_blank" rel="noopener">Documentation <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
-              <a href="https://abhihumney.github.io/rulebook-legal/PILOT_PROTOCOL/" target="_blank" rel="noopener">Pilot protocol <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
-              <a href="https://abhihumney.github.io/rulebook-legal/deployment/" target="_blank" rel="noopener">IT deployment guide <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
-              <a href="https://github.com/abhihumney/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
-              <a href="https://github.com/abhihumney/rulebook-legal/releases" target="_blank" rel="noopener">Releases <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
-              <a href="https://github.com/abhihumney/rulebook-legal/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0 license <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a href="https://getrulebook.github.io/rulebook-legal/" target="_blank" rel="noopener">Documentation <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a href="https://getrulebook.github.io/rulebook-legal/PILOT_PROTOCOL/" target="_blank" rel="noopener">Pilot protocol <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a href="https://getrulebook.github.io/rulebook-legal/deployment/" target="_blank" rel="noopener">IT deployment guide <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a href="https://github.com/getrulebook/rulebook-legal" target="_blank" rel="noopener">GitHub <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a href="https://github.com/getrulebook/rulebook-legal/releases" target="_blank" rel="noopener">Releases <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+              <a href="https://github.com/getrulebook/rulebook-legal/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0 license <svg class="ico ico-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
             </div>
             <div>
               <span class="f-head">Legal</span>

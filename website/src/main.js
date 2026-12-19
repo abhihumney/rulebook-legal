@@ -631,7 +631,7 @@ if (terminal) {
     docker: {
       note: 'Ports bind to 127.0.0.1 \u00b7 dashboard :3000 \u00b7 API :8000',
       lines: [
-        { c: 'git clone https://github.com/abhihumney/rulebook-legal.git rulebook' },
+        { c: 'git clone https://github.com/getrulebook/rulebook-legal.git rulebook' },
         { c: 'cd rulebook' },
         { c: 'cp .env.example .env' },
         { k: '# Add your model key, or point at Ollama' },
@@ -642,7 +642,7 @@ if (terminal) {
     local: {
       note: 'Three terminals \u00b7 API :8000 \u00b7 web :3000 \u00b7 Word proxy :3443',
       lines: [
-        { c: 'git clone https://github.com/abhihumney/rulebook-legal.git rulebook' },
+        { c: 'git clone https://github.com/getrulebook/rulebook-legal.git rulebook' },
         { c: 'cd rulebook' },
         { c: 'uv sync --extra dev --extra drive --extra web' },
         { c: 'cp .env.example .env' },

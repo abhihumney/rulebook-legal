@@ -13,9 +13,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 INLINE_VIDEO = "https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249"
-HOSTED_MP4 = "https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4"
+HOSTED_MP4 = "https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.mp4"
 HOSTED_WEBM = (
-    "https://github.com/abhihumney/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm"
+    "https://github.com/getrulebook/rulebook-legal/releases/download/v0.3.0-beta.1/demo.webm"
 )
 
 

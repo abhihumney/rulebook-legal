@@ -459,7 +459,7 @@ class HTTPXLLMClient:
                 headers = {
                     "Authorization": f"Bearer {api_key}",
                     "X-Title": "Rulebook",
-                    "HTTP-Referer": "https://github.com/abhihumney/rulebook-legal",
+                    "HTTP-Referer": "https://github.com/getrulebook/rulebook-legal",
                     "Content-Type": "application/json",
                 }
                 if cache_prefix:

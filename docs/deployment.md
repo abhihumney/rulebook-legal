@@ -210,7 +210,7 @@ the human Word inspection of one generated and one sanitized
 any pilot deployment honestly as what it is: a single-tenant
 instance behind your own authenticated proxy, with a lawyer
 reviewing every output. See
-[`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md)
+[`docs/WORLD_CLASS_PLAN.md`](https://github.com/getrulebook/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md)
 for the tracked status.
 
 ## Operations checklist

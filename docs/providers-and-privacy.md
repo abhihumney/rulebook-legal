@@ -98,4 +98,4 @@ first if you need the data. Word proxy certificates are bind-mounted at
 
 To report a vulnerability privately, use GitHub private vulnerability
 reporting for this repository; see
-[`SECURITY.md`](https://github.com/abhihumney/rulebook-legal/blob/main/SECURITY.md).
+[`SECURITY.md`](https://github.com/getrulebook/rulebook-legal/blob/main/SECURITY.md).

@@ -6,7 +6,7 @@ No. Rulebook is draft assistance. A qualified lawyer must review every
 redline, comment, and Playbook change before anything is sent or
 signed, and responsibility for the final document stays with the
 reviewing lawyer and team. See the legal and privacy section of the
-[README](https://github.com/abhihumney/rulebook-legal/blob/main/README.md)
+[README](https://github.com/getrulebook/rulebook-legal/blob/main/README.md)
 and [Providers and privacy](providers-and-privacy.md).
 
 ## Which LLM providers are supported?

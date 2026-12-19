@@ -1,11 +1,11 @@
 site_name: Rulebook
-site_url: https://abhihumney.github.io/rulebook-legal/
+site_url: https://getrulebook.github.io/rulebook-legal/
 site_description: >-
   Open-source, privacy-first B2B legal contract redlining engine with a
   Microsoft Word add-in and a Living Playbook that learns from negotiation
   history.
-repo_url: https://github.com/abhihumney/rulebook-legal
-repo_name: abhihumney/rulebook-legal
+repo_url: https://github.com/getrulebook/rulebook-legal
+repo_name: getrulebook/rulebook-legal
 docs_dir: docs
 # Internal maintainer documents stay in the repo but are not published as
 # site pages: the readiness tracker, the session handover, and the

@@ -5,7 +5,7 @@ Rulebook, in the form the maintainers will need when they revisit them:
 what was decided, why, what it costs, and what evidence would change it.
 Day-to-day status and dated verification for the open source readiness
 work live in
-[`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md);
+[`docs/WORLD_CLASS_PLAN.md`](https://github.com/getrulebook/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md);
 these records are the durable summary that plan points at.
 
 ## How to read and add records
@@ -48,5 +48,5 @@ these records are the durable summary that plan points at.
 - Tooling and release decisions taken since the audit (for example the
   MkDocs docs site, mypy, signed releases, and the WC-53 web proxy
   shape) are recorded with rationale in the decision log of
-  [`docs/WORLD_CLASS_PLAN.md`](https://github.com/abhihumney/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md),
+  [`docs/WORLD_CLASS_PLAN.md`](https://github.com/getrulebook/rulebook-legal/blob/main/docs/WORLD_CLASS_PLAN.md),
   and each plan item links the record it produced.

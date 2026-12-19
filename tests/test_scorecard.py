@@ -9,8 +9,8 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-BADGE_URL = "https://api.scorecard.dev/projects/github.com/abhihumney/rulebook-legal/badge"
-VIEWER_URL = "https://scorecard.dev/viewer/?uri=github.com/abhihumney/rulebook-legal"
+BADGE_URL = "https://api.scorecard.dev/projects/github.com/getrulebook/rulebook-legal/badge"
+VIEWER_URL = "https://scorecard.dev/viewer/?uri=github.com/getrulebook/rulebook-legal"
 
 # The only steps the Scorecard publishing API allows in the job that
 # runs ossf/scorecard-action (see the workflow header comment).

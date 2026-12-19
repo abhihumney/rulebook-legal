@@ -250,7 +250,7 @@ def test_openrouter_referer_header_points_at_the_real_repo(
     assert client.complete_text("sys", "user") == "ok"
 
     referer = recorder.requests[0].headers["http-referer"]
-    assert referer == "https://github.com/abhihumney/rulebook-legal"
+    assert referer == "https://github.com/getrulebook/rulebook-legal"
     assert referer != "https://github.com/rulebook-legal/rulebook"
 
 

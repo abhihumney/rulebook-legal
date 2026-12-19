@@ -290,7 +290,7 @@ not apply. Keep the known-limitations list honest for this release.
 
 ## 6. After publishing: verify
 
-- `gh release view <tag> --repo abhihumney/rulebook-legal` shows the
+- `gh release view <tag> --repo getrulebook/rulebook-legal` shows the
   notes, the correct target commit, and the pre-release flag state.
 - The tag on the remote points at the merged `main` commit
   (`git ls-remote --tags origin <tag>`).
@@ -302,11 +302,11 @@ not apply. Keep the known-limitations list honest for this release.
 - Provenance, signatures, and SBOMs (WC-41) verify from the
   published artifacts: `provenance.bundle.json` is present beside
   the distributions and
-  `gh attestation verify <wheel-file> --repo abhihumney/rulebook-legal`
+  `gh attestation verify <wheel-file> --repo getrulebook/rulebook-legal`
   succeeds for the wheel and sdist; the three
   `sbom/*.cyclonedx.json` files (Python dependencies, backend
   image, web image) are attached and parse as CycloneDX;
-  `cosign verify ghcr.io/<owner>/rulebook@<digest> --certificate-identity-regexp 'https://github.com/abhihumney/rulebook-legal/.github/workflows/release.yml@.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
+  `cosign verify ghcr.io/<owner>/rulebook@<digest> --certificate-identity-regexp 'https://github.com/getrulebook/rulebook-legal/.github/workflows/release.yml@.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com`
   succeeds for both GHCR image digests (same form for
   `rulebook-web`), and the PyPI project page for the version shows
   PEP 740 attestations. The pushed tag object is annotated and
@@ -341,7 +341,7 @@ not apply. Keep the known-limitations list honest for this release.
   this release (steps 5 and 12).
 - Monthly community cadence (WC-46): post a short update in the
   Discussions Announcements category
-  (`https://github.com/abhihumney/rulebook-legal/discussions`)
+  (`https://github.com/getrulebook/rulebook-legal/discussions`)
   summarizing this release from its changelog section. If no release
   ships in a calendar month, post the monthly update anyway (work merged
   since the last post, groomed `good first issue` items, and how to
@@ -371,7 +371,7 @@ account, so they stay manual even after WC-21:
   verification, and recovering a locked account. The trusted
   publishing configuration itself is done (WC-29): pending
   publishers are registered on both indexes for `rulebook-legal`
-  from `abhihumney/rulebook-legal` via `release.yml` in the
+  from `getrulebook/rulebook-legal` via `release.yml` in the
   `pypi` and `testpypi` GitHub environments, and the environments
   exist in repo settings. No PyPI credential is stored in the
   repo.

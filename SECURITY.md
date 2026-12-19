@@ -18,7 +18,7 @@ Rulebook is pre-1.0 and currently ships as betas.
 
 Use GitHub private vulnerability reporting for this repository:
 
-<https://github.com/abhihumney/rulebook-legal/security/advisories/new>
+<https://github.com/getrulebook/rulebook-legal/security/advisories/new>
 
 Do not open a public issue, pull request, or discussion for a suspected
 vulnerability, and do not attach a suspected malicious sample to any
