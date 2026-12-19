@@ -27,6 +27,7 @@ import {
   parseInternalComment,
 } from "@/lib/format";
 import type {
+  OverviewResponse,
   PlaybookPR,
   ReviewDetail,
   ReviewEstimate,
@@ -40,6 +41,7 @@ type RiskFilter = "all" | "critical" | "high" | "medium";
 export default function ContractsWorkspacePage() {
   const router = useRouter();
   const [reviews, setReviews] = useState<ReviewSummary[]>([]);
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<ReviewDetail | null>(null);
   const [mode, setMode] = useState<"new" | "detail">("new");
   const [dealSearch, setDealSearch] = useState("");
@@ -105,6 +107,7 @@ export default function ContractsWorkspacePage() {
       try {
         const [list, ov] = await Promise.all([fetchReviews(), fetchOverview()]);
         setReviews(list);
+        setOverview(ov);
         const skipped =
           typeof window !== "undefined" &&
           window.sessionStorage.getItem("rulebook_skip_onboarding") === "1";
@@ -364,6 +367,23 @@ export default function ContractsWorkspacePage() {
 
   return (
     <AppShell refreshTrigger={refreshTick}>
+      {overview?.llm?.configured === false && (
+        <div className="banner banner-warning" role="status" aria-live="polite">
+          <span>
+            <strong>AI Model Not Connected:</strong> Connect an AI provider key (or local Ollama)
+            before running a contract review.
+          </span>
+          <div className="btn-row">
+            <Link href="/playbook?tab=ai-model" className="btn btn-primary btn-sm">
+              Set Up AI Model
+            </Link>
+            <Link href="/onboarding" className="btn btn-sm">
+              Setup Wizard
+            </Link>
+          </div>
+        </div>
+      )}
+
       {errorMsg && (
         <div className="banner banner-danger" role="alert">
           <span>{errorMsg}</span>

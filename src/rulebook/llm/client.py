@@ -256,9 +256,16 @@ class HTTPXLLMClient:
     RETRY_STATUS_CODES = (429, 500, 502, 503, 504)
     RETRY_DELAYS = (2.0, 5.0, 10.0)
 
-    def __init__(self, settings: RulebookSettings, timeout: float = 120.0) -> None:
+    def __init__(
+        self,
+        settings: RulebookSettings,
+        timeout: float = 120.0,
+        *,
+        max_retries: int | None = None,
+    ) -> None:
         self.settings = settings
         self.timeout = timeout
+        self._max_retries = len(self.RETRY_DELAYS) if max_retries is None else max(0, max_retries)
         self._usage_lock = threading.Lock()
         self._usage = LLMUsage(provider=settings.provider, model=settings.model)
 
@@ -344,27 +351,26 @@ class HTTPXLLMClient:
         json_payload: dict[str, Any],
     ) -> dict[str, Any]:
         last_exc: Exception | None = None
-        for attempt in range(len(self.RETRY_DELAYS) + 1):
+        for attempt in range(self._max_retries + 1):
             try:
-                with httpx.Client(timeout=self.timeout) as client:
+                with httpx.Client(timeout=self.timeout, follow_redirects=False) as client:
                     resp = client.post(url, headers=headers or {}, json=json_payload)
-                    if resp.status_code in self.RETRY_STATUS_CODES and attempt < len(
-                        self.RETRY_DELAYS
-                    ):
+                    if resp.status_code in self.RETRY_STATUS_CODES and attempt < self._max_retries:
                         time.sleep(self.RETRY_DELAYS[attempt])
                         continue
                     resp.raise_for_status()
                     return cast(dict[str, Any], resp.json())
             except httpx.TimeoutException as exc:
                 last_exc = exc
-                if attempt < len(self.RETRY_DELAYS):
+                if attempt < self._max_retries:
                     time.sleep(self.RETRY_DELAYS[attempt])
                     continue
                 raise
             except httpx.HTTPStatusError as exc:
                 last_exc = exc
-                if exc.response.status_code in self.RETRY_STATUS_CODES and attempt < len(
-                    self.RETRY_DELAYS
+                if (
+                    exc.response.status_code in self.RETRY_STATUS_CODES
+                    and attempt < self._max_retries
                 ):
                     time.sleep(self.RETRY_DELAYS[attempt])
                     continue

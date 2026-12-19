@@ -12,6 +12,7 @@ from fastapi import (
 from rulebook import __version__
 from rulebook.api.context import ApiContext
 from rulebook.api.helpers import _load_or_default_playbook
+from rulebook.llm.settings_store import build_redacted_llm_settings
 
 # Log records keep the pre-split logger name: log tooling and the
 # WC-35 rate-limit guard key off it (see test_rate_limiting.py).
@@ -42,6 +43,8 @@ def build_overview_router(ctx: ApiContext) -> APIRouter:
             drive_inbox = db.list_drive_items(folder_role="inbox")
             profile = db.get_company_profile()
             onboarding_docs = db.list_onboarding_docs()
+        eff = ctx.effective_settings()
+        llm_redacted = build_redacted_llm_settings(ctx.cfg, ctx.get_persisted_llm_settings())
         return {
             "playbook": {
                 "name": playbook.name,
@@ -72,9 +75,13 @@ def build_overview_router(ctx: ApiContext) -> APIRouter:
                 "inbox_items": len(drive_inbox),
             },
             "llm": {
-                "provider": ctx.cfg.provider,
-                "model": ctx.cfg.model,
-                "triage_model": ctx.cfg.triage_model,
+                "provider": eff.provider,
+                "model": eff.model,
+                "triage_model": eff.triage_model,
+                "configured": llm_redacted["configured"],
+                "has_key": llm_redacted["has_key"],
+                "openrouter_zdr": eff.openrouter_zdr,
+                "reasoning_effort": eff.reasoning_effort,
             },
         }
 

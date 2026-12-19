@@ -24,6 +24,11 @@ from fastapi import HTTPException
 from rulebook.api.helpers import SlidingWindowRateLimiter, _format_wait
 from rulebook.config import RulebookSettings
 from rulebook.llm.client import LLMClient, create_llm_client, create_triage_llm_client
+from rulebook.llm.settings_store import (
+    PersistedLLMSettings,
+    load_llm_settings,
+    merge_effective_settings,
+)
 from rulebook.playbook.store import RulebookDB, playbook_write_lock
 
 # Log records keep the pre-split logger name: log tooling and the WC-35
@@ -113,11 +118,38 @@ class ApiContext:
     cfg: RulebookSettings
     review_rate_limiter: SlidingWindowRateLimiter
     onboarding_rate_limiter: SlidingWindowRateLimiter
+    llm_test_rate_limiter: SlidingWindowRateLimiter = field(
+        default_factory=lambda: SlidingWindowRateLimiter(30, 3600)
+    )
     llm_factory: Callable[[], LLMClient] | None = None
     triage_llm_factory: Callable[[], LLMClient | None] | None = None
     jobs_lock: threading.Lock = field(default_factory=threading.Lock)
     playbook_lock: threading.Lock = field(default_factory=threading.Lock)
+    llm_settings_lock: threading.Lock = field(default_factory=threading.Lock)
     jobs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    _persisted_llm_settings: PersistedLLMSettings | None = field(
+        default=None, init=False, repr=False
+    )
+    _llm_settings_loaded: bool = field(default=False, init=False, repr=False)
+
+    @property
+    def llm_settings_path(self) -> Path:
+        return self.sqlite_path.parent / "llm_settings.json"
+
+    def get_persisted_llm_settings(self) -> PersistedLLMSettings | None:
+        with self.llm_settings_lock:
+            if not self._llm_settings_loaded:
+                self._persisted_llm_settings = load_llm_settings(self.llm_settings_path)
+                self._llm_settings_loaded = True
+            return self._persisted_llm_settings
+
+    def set_persisted_llm_settings(self, persisted: PersistedLLMSettings) -> None:
+        """Update the in-memory LLM settings cache; caller holds ``llm_settings_lock``."""
+        self._persisted_llm_settings = persisted
+        self._llm_settings_loaded = True
+
+    def effective_settings(self) -> RulebookSettings:
+        return merge_effective_settings(self.cfg, self.get_persisted_llm_settings())
 
     def prune_jobs_locked(self, now: datetime | None = None) -> int:
         """Evict expired and excess terminal jobs; caller holds ``jobs_lock``."""
@@ -145,12 +177,12 @@ class ApiContext:
     def make_llm(self) -> LLMClient:
         if self.llm_factory is not None:
             return self.llm_factory()
-        return create_llm_client(self.cfg)
+        return create_llm_client(self.effective_settings())
 
     def make_triage_llm(self) -> LLMClient | None:
         if self.triage_llm_factory is not None:
             return self.triage_llm_factory()
-        return create_triage_llm_client(self.cfg)
+        return create_triage_llm_client(self.effective_settings())
 
     def enforce_rate_limit(
         self,

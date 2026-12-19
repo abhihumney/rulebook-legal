@@ -115,6 +115,28 @@ export default function WordTaskpanePage() {
         </div>
       </header>
 
+      {overview?.llm?.configured === false && (
+        <div
+          className="banner banner-warning"
+          role="status"
+          aria-live="polite"
+          style={{ padding: "0.6rem 0.75rem", fontSize: "0.82rem" }}
+        >
+          <span>
+            <strong>AI Model Not Connected:</strong> Connect a provider key or Ollama before
+            starting a review.
+          </span>
+          <a
+            href="/playbook?tab=ai-model"
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-primary btn-sm"
+          >
+            Set Up AI Model
+          </a>
+        </div>
+      )}
+
       {errorMsg && (
         <div
           className="banner banner-danger"

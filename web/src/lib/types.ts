@@ -31,7 +31,64 @@ export interface OverviewResponse {
     provider: string;
     model: string;
     triage_model: string;
+    configured?: boolean;
+    has_key?: boolean;
+    openrouter_zdr?: boolean;
+    reasoning_effort?: string;
   };
+}
+
+export type LLMProvider = "openrouter" | "anthropic" | "openai" | "gemini" | "meta" | "ollama";
+export type ReasoningEffort = "low" | "medium" | "high" | "max";
+
+export interface ProviderKeyHint {
+  has_key: boolean;
+  key_hint: string;
+  source: "ui" | "env" | "none";
+}
+
+export interface LLMSettingsResponse {
+  provider: LLMProvider;
+  model: string;
+  has_key: boolean;
+  key_hint: string;
+  key_source: "ui" | "env" | "none";
+  configured: boolean;
+  requires_key: boolean;
+  openrouter_zdr: boolean;
+  reasoning_effort: ReasoningEffort;
+  ollama_base_url: string;
+  source: "ui" | "env";
+  provider_key_hints: Record<string, ProviderKeyHint>;
+}
+
+export interface LLMSettingsUpdatePayload {
+  provider: LLMProvider;
+  model: string;
+  api_key?: string;
+  clear_api_key?: boolean;
+  openrouter_zdr: boolean;
+  reasoning_effort: ReasoningEffort;
+  ollama_base_url: string;
+}
+
+export interface LLMTestPayload {
+  provider?: LLMProvider;
+  model?: string;
+  api_key?: string;
+  openrouter_zdr?: boolean;
+  reasoning_effort?: ReasoningEffort;
+  ollama_base_url?: string;
+}
+
+export interface LLMTestResponse {
+  ok: boolean;
+  provider: string;
+  model: string;
+  zdr_active: boolean;
+  latency_ms: number;
+  message: string;
+  error_code: string;
 }
 
 export interface LLMUsage {

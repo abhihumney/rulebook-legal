@@ -3,6 +3,7 @@
 import Link from "next/link";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import LLMSettingsPanel from "@/components/LLMSettingsPanel";
 import {
   createPlaybookRule,
   deletePlaybookRule,
@@ -16,7 +17,7 @@ import {
 import { humanizeTopic } from "@/lib/format";
 import type { FallbackBand, Playbook, PlaybookRule, TemplateSummary } from "@/lib/types";
 
-type PlaybookTab = "policies" | "templates";
+type PlaybookTab = "policies" | "templates" | "ai-model";
 
 export default function PlaybookHandbookPage() {
   const [activeTab, setActiveTab] = useState<PlaybookTab>("policies");
@@ -81,6 +82,14 @@ export default function PlaybookHandbookPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "ai-model" || requested === "templates" || requested === "policies") {
+      setActiveTab(requested);
+    }
+  }, []);
 
   const savedRule = useMemo(
     () => playbook?.rules.find((r) => r.clause_id === selectedId) ?? null,
@@ -387,6 +396,16 @@ export default function PlaybookHandbookPage() {
               onClick={() => setActiveTab("templates")}
             >
               Standard Templates ({templates.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="pb-tab-ai-model"
+              className="tab-btn"
+              aria-selected={activeTab === "ai-model"}
+              onClick={() => setActiveTab("ai-model")}
+            >
+              AI Model
             </button>
           </div>
         </div>
@@ -861,6 +880,13 @@ export default function PlaybookHandbookPage() {
               </article>
             ))
           )}
+        </div>
+      </div>
+
+      {/* Tab 3: AI Model */}
+      <div role="tabpanel" aria-labelledby="pb-tab-ai-model" hidden={activeTab !== "ai-model"}>
+        <div style={{ maxWidth: "760px" }}>
+          <LLMSettingsPanel mode="settings" onConfigured={() => setRefreshTick((t) => t + 1)} />
         </div>
       </div>
 

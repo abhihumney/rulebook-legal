@@ -1,5 +1,9 @@
 import type {
   CompanyProfile,
+  LLMSettingsResponse,
+  LLMSettingsUpdatePayload,
+  LLMTestPayload,
+  LLMTestResponse,
   OnboardingCompleteResponse,
   OnboardingJobStatus,
   OnboardingProfileResponse,
@@ -309,5 +313,25 @@ export function deleteOnboardingDoc(
 ): Promise<{ deleted: string; remaining_count: number }> {
   return requestJson(`/api/onboarding/docs/${encodeURIComponent(docId)}`, {
     method: "DELETE",
+  });
+}
+
+export function fetchLLMSettings(): Promise<LLMSettingsResponse> {
+  return requestJson<LLMSettingsResponse>("/api/settings/llm");
+}
+
+export function saveLLMSettings(payload: LLMSettingsUpdatePayload): Promise<LLMSettingsResponse> {
+  return requestJson<LLMSettingsResponse>("/api/settings/llm", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function testLLMSettings(payload?: LLMTestPayload): Promise<LLMTestResponse> {
+  return requestJson<LLMTestResponse>("/api/settings/llm/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload ?? {}),
   });
 }

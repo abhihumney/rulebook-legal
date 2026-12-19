@@ -61,15 +61,17 @@ Details: [Providers and privacy](docs/providers-and-privacy.md), [Privacy and se
 
 ## Try it in 5 minutes
 
+**Zero `.env` editing required.** Clone the repo and double-click the 1-click launcher:
+
 ```bash
 git clone https://github.com/abhihumney/rulebook-legal.git rulebook
-cd rulebook
-cp .env.example .env
-# Add OPENROUTER_API_KEY (or ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, META_API_KEY, or use Ollama)
-docker compose up --build
 ```
 
-Open `http://localhost:3000`, confirm your company profile, and upload the [sample MSA](examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx). Review the cards, apply Track Changes, click **Ready for Customer** to strip internal notes, then **Capture for Playbook** or **Learn from Final Doc** in Word.
+- **macOS:** double-click `Start-Rulebook.command` (stops cleanly with `Stop-Rulebook.command`)
+- **Windows:** double-click `Start-Rulebook.bat` (stops cleanly with `Stop-Rulebook.bat`)
+- **Terminal:** `cd rulebook && docker compose up --build`
+
+Your browser opens `http://localhost:3000` automatically. Connect any AI provider (OpenRouter with Zero Data Retention, Anthropic, OpenAI, Gemini, Meta, or offline Ollama) right inside the setup wizard, confirm your company profile, upload past redlined or executed `.docx` agreements (optional), and test on the [sample MSA](examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx). Review the cards, apply Track Changes, click **Ready for Customer** to strip internal notes, then **Capture for Playbook** or **Learn from Final Doc** in Word.
 
 | I want to... | Start here |
 | :--- | :--- |

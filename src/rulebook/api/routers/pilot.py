@@ -429,12 +429,13 @@ class PilotWorkspaceInput(BaseModel):
 
 
 def _default_workspace(ctx: ApiContext, playbook_version: str, playbook_rev: str) -> dict[str, Any]:
+    eff = ctx.effective_settings()
     return {
         "pilot_code": "PILOT-1",
         "locked": False,
         "locked_on": None,
-        "provider": _sanitize_label(ctx.cfg.provider, "unknown"),
-        "model": _sanitize_label(ctx.cfg.model, "unknown"),
+        "provider": _sanitize_label(eff.provider, "unknown"),
+        "model": _sanitize_label(eff.model, "unknown"),
         "playbook_version": _sanitize_label(playbook_version, "v1"),
         "playbook_revision": playbook_rev,
         "thresholds": dict(DEFAULT_THRESHOLDS),
@@ -1274,14 +1275,15 @@ def build_pilot_router(ctx: ApiContext) -> APIRouter:
             and workspace.get("playbook_revision")
             and workspace["playbook_revision"] != pb_rev
         )
+        eff = ctx.effective_settings()
         return {
             "workspace": workspace,
             "revision": revision,
             "updated_at": updated_at,
             "playbook_changed": playbook_changed,
             "defaults": {
-                "provider": _sanitize_label(ctx.cfg.provider, "unknown"),
-                "model": _sanitize_label(ctx.cfg.model, "unknown"),
+                "provider": _sanitize_label(eff.provider, "unknown"),
+                "model": _sanitize_label(eff.model, "unknown"),
                 "playbook_version": _sanitize_label(playbook.version, "v1"),
                 "playbook_revision": pb_rev,
                 "rule_count": len(playbook.rules),

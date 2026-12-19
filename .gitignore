@@ -33,6 +33,7 @@ private/
 *.db-shm
 *.local.yaml
 *.yaml.lock
+llm_settings.json
 
 # OS
 .DS_Store

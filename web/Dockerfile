@@ -23,10 +23,11 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/next.config.ts ./next.config.ts
+COPY --from=builder /app/src/lib/securityHeaders.ts ./src/lib/securityHeaders.ts
 COPY --from=builder /app/scripts ./scripts
 RUN mkdir -p /home/node/.rulebook-word-certs \
     && chown -R node:node /app /home/node/.rulebook-word-certs
 
 EXPOSE 3000 3443
 USER node
-CMD ["pnpm", "start"]
+CMD ["./node_modules/.bin/next", "start", "-p", "3000"]

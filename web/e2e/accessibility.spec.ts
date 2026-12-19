@@ -28,7 +28,15 @@ function overview(pending = 0) {
     reviews_count: 1,
     prs: { total: pending, pending, auto_accepted: 0, approved: 0, dismissed: 0 },
     drive: { last_sync_at: "", inbox_items: 0 },
-    llm: { provider: "mock", model: "mock-model", triage_model: "" },
+    llm: {
+      provider: "mock",
+      model: "mock-model",
+      triage_model: "",
+      configured: true,
+      has_key: true,
+      openrouter_zdr: true,
+      reasoning_effort: "low",
+    },
   };
 }
 
@@ -210,6 +218,28 @@ async function mockApi(page: Page, withReview: boolean): Promise<void> {
       });
     }
     if (pathname === "/api/templates" && method === "GET") return fulfill([]);
+    if (pathname === "/api/settings/llm" && method === "GET") {
+      return fulfill({
+        provider: "openrouter",
+        model: "google/gemini-3.5-flash-lite",
+        has_key: false,
+        key_hint: "",
+        key_source: "none",
+        configured: false,
+        requires_key: true,
+        openrouter_zdr: true,
+        reasoning_effort: "low",
+        ollama_base_url: "http://localhost:11434",
+        source: "env",
+        provider_key_hints: {
+          openrouter: { has_key: false, key_hint: "", source: "none" },
+          anthropic: { has_key: false, key_hint: "", source: "none" },
+          openai: { has_key: false, key_hint: "", source: "none" },
+          gemini: { has_key: false, key_hint: "", source: "none" },
+          meta: { has_key: false, key_hint: "", source: "none" },
+        },
+      });
+    }
     if (pathname === "/api/prs" && method === "GET") return fulfill([PENDING_PR]);
     return fulfill({ detail: `No a11y mock for ${method} ${pathname}` }, 404);
   });
@@ -242,21 +272,24 @@ test("onboarding route has no axe violations", async ({ page }) => {
   await mockApi(page, false);
   await page.goto("/onboarding");
   await expect(page.getByRole("heading", { name: "5-Minute Rulebook Setup" })).toBeVisible();
-  // Steps 2 and 3 carry the hidden attribute plus a display utility class;
+  await expect(page.getByRole("heading", { name: /Step 1: Connect AI Model/ })).toBeVisible();
+  // Steps 2, 3, and 4 carry the hidden attribute plus a display utility class;
   // the [hidden] guard in globals.css must keep them out of view (WC-38).
   await expect(page.locator('section[aria-labelledby="step2-heading"]')).toBeHidden();
+  await expect(page.locator('section[aria-labelledby="step3-heading"]')).toBeHidden();
   await expectNoAxeViolations(page);
 
-  await page.getByRole("button", { name: "2. Historical Agreements" }).click();
-  await expect(page.getByRole("heading", { name: /Step 2/ })).toBeVisible();
+  await page.getByRole("button", { name: "3. Historical Agreements" }).click();
+  await expect(page.getByRole("heading", { name: /Step 3/ })).toBeVisible();
   await expect(page.locator('section[aria-labelledby="step1-heading"]')).toBeHidden();
+  await expect(page.locator('section[aria-labelledby="step2-heading"]')).toBeHidden();
   await expectNoAxeViolations(page);
 });
 
 test("onboarding file picker shows a visible focus indicator on its label", async ({ page }) => {
   await mockApi(page, false);
   await page.goto("/onboarding");
-  await page.getByRole("button", { name: "2. Historical Agreements" }).click();
+  await page.getByRole("button", { name: "3. Historical Agreements" }).click();
   const input = page.locator(".dropzone input.visually-hidden");
   const label = page.locator(".dropzone label.btn");
   await input.focus();

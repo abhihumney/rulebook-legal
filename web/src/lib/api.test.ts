@@ -5,11 +5,14 @@ import {
   deletePlaybookRule,
   deleteReview,
   estimateReview,
+  fetchLLMSettings,
   fetchOverview,
   fetchReviews,
   isNotFoundError,
   reviewDownloadUrl,
+  saveLLMSettings,
   setRuleLockState,
+  testLLMSettings,
   updatePlaybookRule,
 } from "./api";
 
@@ -194,5 +197,33 @@ describe("Playbook optimistic concurrency headers", () => {
     await deletePlaybookRule("publicity", false);
     const unconditional = fetchSpy.mock.calls[2] as unknown as [string, RequestInit];
     expect(new Headers(unconditional[1].headers).get("if-match")).toBeNull();
+  });
+});
+
+describe("LLM settings helpers", () => {
+  it("fetches, saves, and tests LLM settings via /api/settings/llm", async () => {
+    const fetchSpy = vi.fn(async () =>
+      fakeResponse({ body: '{"provider":"openrouter","ok":true,"has_key":true}' }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    await fetchLLMSettings();
+    expect(fetchSpy).toHaveBeenNthCalledWith(1, "/api/settings/llm", { cache: "no-store" });
+
+    await saveLLMSettings({
+      provider: "openrouter",
+      model: "meta/muse-ember-1.1",
+      openrouter_zdr: true,
+      reasoning_effort: "max",
+      ollama_base_url: "http://localhost:11434",
+    });
+    const saveCall = fetchSpy.mock.calls[1] as unknown as [string, RequestInit];
+    expect(saveCall[0]).toBe("/api/settings/llm");
+    expect(saveCall[1].method).toBe("PUT");
+
+    await testLLMSettings({ provider: "ollama", model: "llama3.1:8b" });
+    const testCall = fetchSpy.mock.calls[2] as unknown as [string, RequestInit];
+    expect(testCall[0]).toBe("/api/settings/llm/test");
+    expect(testCall[1].method).toBe("POST");
   });
 });

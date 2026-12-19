@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
+import LLMSettingsPanel from "@/components/LLMSettingsPanel";
 import {
   completeOnboarding,
   deleteOnboardingDoc,
@@ -20,7 +21,7 @@ import type {
   OnboardingTier,
 } from "@/lib/types";
 
-type WizardStep = 1 | 2 | 3;
+type WizardStep = 1 | 2 | 3 | 4;
 
 interface StagedUpload {
   id: string;
@@ -136,6 +137,7 @@ export default function OnboardingWizardPage() {
   const step1HeadingRef = useRef<HTMLHeadingElement>(null);
   const step2HeadingRef = useRef<HTMLHeadingElement>(null);
   const step3HeadingRef = useRef<HTMLHeadingElement>(null);
+  const step4HeadingRef = useRef<HTMLHeadingElement>(null);
   const companyInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
 
@@ -190,6 +192,7 @@ export default function OnboardingWizardPage() {
       if (next === 1) step1HeadingRef.current?.focus();
       if (next === 2) step2HeadingRef.current?.focus();
       if (next === 3) step3HeadingRef.current?.focus();
+      if (next === 4) step4HeadingRef.current?.focus();
     }, 0);
   }, []);
 
@@ -243,7 +246,7 @@ export default function OnboardingWizardPage() {
         .filter(Boolean),
     };
     setProfile(syncedProfile);
-    moveToStep(2);
+    moveToStep(3);
   };
 
   const addFiles = (incoming: FileList | File[] | null) => {
@@ -350,7 +353,7 @@ export default function OnboardingWizardPage() {
       setStatusMsg(
         `Playbook ready: ${res.playbook_rule_count} policies configured (${tierBadgeLabel(res.tier)}).`,
       );
-      moveToStep(3);
+      moveToStep(4);
     },
     [moveToStep],
   );
@@ -443,9 +446,10 @@ export default function OnboardingWizardPage() {
       <nav aria-label="Onboarding progress">
         <ol className="step-nav">
           {[
-            { num: 1 as WizardStep, label: "1. Company Profile" },
-            { num: 2 as WizardStep, label: "2. Historical Agreements" },
-            { num: 3 as WizardStep, label: "3. Playbook Ready" },
+            { num: 1 as WizardStep, label: "1. Connect AI Model" },
+            { num: 2 as WizardStep, label: "2. Company Profile" },
+            { num: 3 as WizardStep, label: "3. Historical Agreements" },
+            { num: 4 as WizardStep, label: "4. Playbook Ready" },
           ].map((item) => {
             const state = step === item.num ? "active" : step > item.num ? "done" : "todo";
             return (
@@ -457,9 +461,9 @@ export default function OnboardingWizardPage() {
                 <button
                   type="button"
                   className="step-pill-btn"
-                  disabled={item.num === 3 && !result}
+                  disabled={item.num === 4 && !result}
                   onClick={() => {
-                    if (item.num < 3 || result) moveToStep(item.num);
+                    if (item.num < 4 || result) moveToStep(item.num);
                   }}
                 >
                   {item.label}
@@ -496,22 +500,34 @@ export default function OnboardingWizardPage() {
         </div>
       ) : (
         <>
-          {/* STEP 1: Company Profile */}
+          {/* STEP 1: Connect AI Model */}
           <section hidden={step !== 1} aria-labelledby="step1-heading">
+            <LLMSettingsPanel
+              mode="onboarding"
+              headingId="step1-heading"
+              headingRef={step1HeadingRef}
+              onConfigured={() => setRefreshTick((t) => t + 1)}
+              onContinue={() => moveToStep(2)}
+              onSkip={() => moveToStep(2)}
+            />
+          </section>
+
+          {/* STEP 2: Company Profile */}
+          <section hidden={step !== 2} aria-labelledby="step2-heading">
             <form
               noValidate
               className="surface-card form-stack"
-              aria-labelledby="step1-heading"
+              aria-labelledby="step2-heading"
               onSubmit={handleStep1Submit}
             >
               <div>
                 <h2
-                  id="step1-heading"
-                  ref={step1HeadingRef}
+                  id="step2-heading"
+                  ref={step2HeadingRef}
                   tabIndex={-1}
                   style={{ margin: 0, fontSize: "1.45rem" }}
                 >
-                  Step 1: Company Profile (8 Factual Defaults)
+                  Step 2: Company Profile (8 Factual Defaults)
                 </h2>
                 <p className="muted" style={{ margin: "0.25rem 0 0" }}>
                   Pre-filled with standard Series A/B B2B SaaS defaults. Your exact values replace
@@ -857,18 +873,23 @@ export default function OnboardingWizardPage() {
                   paddingTop: "0.25rem",
                 }}
               >
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    if (typeof window !== "undefined") {
-                      window.sessionStorage.setItem("rulebook_skip_onboarding", "1");
-                    }
-                    router.push("/");
-                  }}
-                >
-                  Skip setup for now
-                </button>
+                <div className="btn-row">
+                  <button type="button" className="btn" onClick={() => moveToStep(1)}>
+                    ← Back to AI Model
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      if (typeof window !== "undefined") {
+                        window.sessionStorage.setItem("rulebook_skip_onboarding", "1");
+                      }
+                      router.push("/");
+                    }}
+                  >
+                    Skip setup for now
+                  </button>
+                </div>
                 <button type="submit" className="btn btn-primary" enterKeyHint="next">
                   Continue to Historical Agreements →
                 </button>
@@ -876,8 +897,8 @@ export default function OnboardingWizardPage() {
             </form>
           </section>
 
-          {/* STEP 2: Flexible Historical Agreement Upload */}
-          <section hidden={step !== 2} aria-labelledby="step2-heading" className="form-stack">
+          {/* STEP 3: Flexible Historical Agreement Upload */}
+          <section hidden={step !== 3} aria-labelledby="step3-heading" className="form-stack">
             <div className="surface-card form-stack">
               <div
                 style={{
@@ -890,18 +911,19 @@ export default function OnboardingWizardPage() {
               >
                 <div>
                   <h2
-                    id="step2-heading"
-                    ref={step2HeadingRef}
+                    id="step3-heading"
+                    ref={step3HeadingRef}
                     tabIndex={-1}
                     style={{ margin: 0, fontSize: "1.45rem" }}
                   >
-                    Step 2: Historical Agreements (Optional: 0 to 10+ Docs)
+                    Step 3: Historical Agreements (Optional: 0 to 10+ Docs)
                   </h2>
                   <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-                    Upload your standard MSA template and/or recent deals, or skip with 0 docs to
-                    launch immediately. For the best fallback &amp; rationale extraction (optional),
-                    include the last redlined <code>.docx</code> with Track Changes and comments
-                    alongside clean/executed copies.
+                    Upload past redlined <code>.docx</code> deals (with Track Changes and comments
+                    if you have them) OR finished executed agreements without comments so Rulebook
+                    learns your firm&apos;s real fallback positions, house phrasing, and precedent
+                    citations. You can also upload your standard MSA template or skip with 0 docs to
+                    launch immediately.
                   </p>
                   <p className="hint" style={{ margin: "0.3rem 0 0" }}>
                     Privacy: margin comments stay local in the default $0 mode and are only sent to
@@ -1147,7 +1169,7 @@ export default function OnboardingWizardPage() {
                   type="button"
                   className="btn"
                   disabled={submitting}
-                  onClick={() => moveToStep(1)}
+                  onClick={() => moveToStep(2)}
                 >
                   ← Back to Profile
                 </button>
@@ -1182,8 +1204,8 @@ export default function OnboardingWizardPage() {
             </div>
           </section>
 
-          {/* STEP 3: Playbook Ready */}
-          <section hidden={step !== 3} aria-labelledby="step3-heading" className="form-stack">
+          {/* STEP 4: Playbook Ready */}
+          <section hidden={step !== 4} aria-labelledby="step4-heading" className="form-stack">
             <div className="surface-card form-stack">
               <div
                 style={{
@@ -1196,8 +1218,8 @@ export default function OnboardingWizardPage() {
               >
                 <div>
                   <h2
-                    id="step3-heading"
-                    ref={step3HeadingRef}
+                    id="step4-heading"
+                    ref={step4HeadingRef}
                     tabIndex={-1}
                     style={{ margin: 0, fontSize: "1.55rem" }}
                   >
@@ -1257,7 +1279,7 @@ export default function OnboardingWizardPage() {
                 <Link href="/playbook" className="btn">
                   Inspect &amp; Edit Playbook
                 </Link>
-                <button type="button" className="btn btn-ghost" onClick={() => moveToStep(2)}>
+                <button type="button" className="btn btn-ghost" onClick={() => moveToStep(3)}>
                   Add More Agreements
                 </button>
               </div>

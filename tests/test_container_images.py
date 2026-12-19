@@ -62,3 +62,33 @@ def test_compose_word_certs_volume_under_node_home() -> None:
     volumes = compose["services"]["word-proxy"]["volumes"]
     assert any(str(volume).endswith(":/home/node/.rulebook-word-certs") for volume in volumes)
     assert not any("/root/" in str(volume) for volume in volumes)
+
+
+def test_web_dockerfile_copies_security_headers_and_runs_next_directly() -> None:
+    web = _read("web/Dockerfile")
+    assert "COPY --from=builder /app/src/lib/securityHeaders.ts ./src/lib/securityHeaders.ts" in web
+    assert 'CMD ["./node_modules/.bin/next", "start", "-p", "3000"]' in web
+    assert 'CMD ["pnpm", "start"]' not in web
+
+
+def test_one_click_launchers_exist_and_stop_preserves_data() -> None:
+    import os
+
+    for name in (
+        "Start-Rulebook.command",
+        "Stop-Rulebook.command",
+        "Start-Rulebook.bat",
+        "Stop-Rulebook.bat",
+    ):
+        assert (REPO_ROOT / name).exists(), name
+
+    for mac_script in ("Start-Rulebook.command", "Stop-Rulebook.command"):
+        path = REPO_ROOT / mac_script
+        assert os.access(path, os.X_OK), f"{mac_script} must be executable"
+        text = path.read_text(encoding="utf-8")
+        assert 'cd "$(dirname "$0")"' in text
+
+    for stop_script in ("Stop-Rulebook.command", "Stop-Rulebook.bat"):
+        text = _read(stop_script)
+        assert "docker compose down" in text
+        assert "down -v" not in text

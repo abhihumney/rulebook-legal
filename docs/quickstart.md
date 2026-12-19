@@ -20,19 +20,35 @@ The offline paths below spend nothing.
 
 ## Option A: Docker (recommended for the dashboard)
 
+No `.env` file editing is required. Clone the repository and run the 1-click launcher:
+
 ```bash
 git clone https://github.com/abhihumney/rulebook-legal.git rulebook
-cd rulebook
-cp .env.example .env
-# Add your OPENROUTER_API_KEY (or ANTHROPIC_API_KEY / OPENAI_API_KEY /
-# GEMINI_API_KEY / a local Ollama URL) to .env, then:
-docker compose up --build
 ```
 
+- **macOS:** double-click `Start-Rulebook.command` inside the `rulebook` folder. (If Docker is missing, it opens the Docker Desktop download page; if Docker is installed but stopped, it starts Docker Desktop or Colima automatically.) Use `Stop-Rulebook.command` to stop cleanly without removing your data.
+- **Windows:** double-click `Start-Rulebook.bat` inside the `rulebook` folder. Use `Stop-Rulebook.bat` to stop cleanly without removing your data.
+- **Terminal:**
+
+  ```bash
+  cd rulebook
+  docker compose up --build
+  ```
+
 Open `http://localhost:3000`. On a fresh database the dashboard sends you
-to `/onboarding`, where you confirm your company name, legal notice
-email, governing law, and liability caps, and optionally upload a house
-template or past deals.
+to `/onboarding`:
+
+1. **Connect AI Model:** choose OpenRouter (Zero Data Retention on by
+   default), Anthropic, OpenAI, Gemini, Meta, or offline Ollama, paste
+   your API key (saved locally with `0600` permissions inside `/data`),
+   and click **Test Connection & Continue**. You can also update this
+   anytime under **Playbook > AI Model** without restarting containers.
+2. **Company Profile:** confirm your company name, legal notice email,
+   governing law, and liability caps.
+3. **Historical Agreements (optional):** upload past redlined `.docx`
+   deals (with Track Changes and comments if you have them) or finished
+   executed agreements without comments so Rulebook learns your firm's
+   real fallback positions.
 
 Container notes:
 

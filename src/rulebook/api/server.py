@@ -42,6 +42,7 @@ from rulebook.api.routers.pilot import build_pilot_router
 from rulebook.api.routers.playbook import build_playbook_router
 from rulebook.api.routers.prs import build_prs_router, migrate_legacy_prs
 from rulebook.api.routers.reviews import build_reviews_router
+from rulebook.api.routers.settings import LLM_TEST_RATE_LIMIT, build_settings_router
 from rulebook.api.routers.templates import build_templates_router
 from rulebook.config import RulebookSettings
 from rulebook.llm.client import LLMClient
@@ -153,6 +154,9 @@ def create_app(
         onboarding_rate_limiter=SlidingWindowRateLimiter(
             cfg.rate_limit_onboarding, cfg.rate_limit_window_seconds
         ),
+        llm_test_rate_limiter=SlidingWindowRateLimiter(
+            LLM_TEST_RATE_LIMIT, cfg.rate_limit_window_seconds
+        ),
     )
 
     # Legacy PR backlog consolidation runs once at startup instead of on
@@ -239,5 +243,6 @@ def create_app(
     api.include_router(build_prs_router(ctx))
     api.include_router(build_onboarding_router(ctx))
     api.include_router(build_pilot_router(ctx))
+    api.include_router(build_settings_router(ctx))
 
     return api

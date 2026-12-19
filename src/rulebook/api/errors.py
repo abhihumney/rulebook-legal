@@ -21,8 +21,8 @@ TIMEOUT_MESSAGE = (
     "faster model."
 )
 MISSING_KEY_MESSAGE = (
-    "The model provider is not configured. Add the selected provider API key to .env and "
-    "restart the server."
+    "The model provider is not configured. Open Setup (or Playbook > AI Model) to connect a "
+    "provider and API key, or add the key to .env."
 )
 
 # Env var names accepted by the provider adapters (META_API_KEY and

@@ -33,7 +33,15 @@ function overview(emptyDb: boolean) {
     reviews_count: 0,
     prs: { total: 0, pending: 0, auto_accepted: 0, approved: 0, dismissed: 0 },
     drive: { last_sync_at: "", inbox_items: 0 },
-    llm: { provider: "mock", model: "mock-model", triage_model: "" },
+    llm: {
+      provider: "mock",
+      model: "mock-model",
+      triage_model: "",
+      configured: true,
+      has_key: true,
+      openrouter_zdr: true,
+      reasoning_effort: "low",
+    },
   };
 }
 
@@ -137,6 +145,28 @@ async function mockApi(page: Page, emptyDb: boolean, options: MockApiOptions = {
       });
     }
     if (pathname === "/api/templates" && method === "GET") return fulfill([]);
+    if (pathname === "/api/settings/llm" && method === "GET") {
+      return fulfill({
+        provider: "openrouter",
+        model: "google/gemini-3.5-flash-lite",
+        has_key: false,
+        key_hint: "",
+        key_source: "none",
+        configured: false,
+        requires_key: true,
+        openrouter_zdr: true,
+        reasoning_effort: "low",
+        ollama_base_url: "http://localhost:11434",
+        source: "env",
+        provider_key_hints: {
+          openrouter: { has_key: false, key_hint: "", source: "none" },
+          anthropic: { has_key: false, key_hint: "", source: "none" },
+          openai: { has_key: false, key_hint: "", source: "none" },
+          gemini: { has_key: false, key_hint: "", source: "none" },
+          meta: { has_key: false, key_hint: "", source: "none" },
+        },
+      });
+    }
     return fulfill({ detail: `No Playwright mock for ${method} ${pathname}` }, 404);
   });
 }

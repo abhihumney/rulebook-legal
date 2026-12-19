@@ -97,6 +97,14 @@ do.
 | `POST /api/prs/{pr_id}/revert` | Surgically revert an applied proposal |
 | `POST /api/prs/{pr_id}/dismiss` | Dismiss as a one-off exception |
 
+## AI Model Settings
+
+| Method and path | Purpose |
+| :--- | :--- |
+| `GET /api/settings/llm` | Return active LLM settings with redacted key hints only (`has_key`, `key_hint`, `configured`, `provider`, `model`, `openrouter_zdr`, `reasoning_effort`, `ollama_base_url`); never returns raw API keys |
+| `PUT /api/settings/llm` | Validate and atomically persist UI LLM settings (mode `0600` at `/data/llm_settings.json` or next to the SQLite DB), taking effect immediately without restarting |
+| `POST /api/settings/llm/test` | Rate-limited live connectivity check for the saved or draft provider config (including Ollama `/api/tags` and OpenRouter ZDR routing status) |
+
 ## Onboarding
 
 | Method and path | Purpose |

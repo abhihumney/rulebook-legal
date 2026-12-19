@@ -24,7 +24,9 @@ assets, trust boundaries, controls, and known gaps.
 
 ## Configuration
 
-Copy `.env.example` to `.env` (never commit `.env`) and set:
+You can configure your AI provider either directly in the Web UI (**Setup** wizard `/onboarding` or **Playbook > AI Model**) with no `.env` editing required, or via `.env` (copy `.env.example` to `.env`; never commit `.env`).
+
+**Resolution precedence:** settings saved in the Web UI are written atomically (mode `0600`) to `llm_settings.json` next to your SQLite database (`/data/llm_settings.json` in Docker, `runs/llm_settings.json` locally) and **override `.env`** immediately without restarting the server. When no UI setting or UI-saved key is present for a provider, `.env` / environment variables serve as the fallback. `GET /api/settings/llm` never returns raw API keys (only `has_key` and a masked `key_hint`), and `docker compose down -v` removes `/data/llm_settings.json` along with the rest of the `rulebook_data` volume.
 
 | Variable | Default | Meaning |
 | :--- | :--- | :--- |
@@ -71,6 +73,7 @@ a key into a report, manifest, or log line it produces.
 | Data | Default local path | Docker path |
 | :--- | :--- | :--- |
 | Living Playbook YAML (`--playbook`) | `playbook.yaml` | `/data/playbook.yaml` |
+| Runtime AI model settings (UI-saved, mode `0600`) | `runs/llm_settings.json` | `/data/llm_settings.json` |
 | SQLite database (`--db`): precedent quotes, review manifests and file paths, lawyer feedback text, Playbook PRs, templates, onboarding and Drive sync records, company profile | `runs/rulebook.db` | `/data/rulebook.db` |
 | Uploads folder (`--uploads-dir`): uploaded, generated, feedback, template, and onboarding files | `runs/web_uploads` | `/data/web_uploads` |
 | Google Drive token and cache (only if Drive sync is enabled) | `runs/drive_token.json`, `runs/drive_cache` | Configurable in `.env` |

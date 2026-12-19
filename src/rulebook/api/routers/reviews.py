@@ -278,8 +278,9 @@ def build_reviews_router(ctx: ApiContext) -> APIRouter:
         est_calls = 1 + triage_calls + eval_calls + qa_calls + cross_calls
         est_prompt_tokens = est_calls * 3400
         est_completion_tokens = est_calls * 1200
+        eff = ctx.effective_settings()
         est_cost, cost_source = estimate_cost_usd(
-            ctx.cfg.provider, ctx.cfg.model, est_prompt_tokens, est_completion_tokens
+            eff.provider, eff.model, est_prompt_tokens, est_completion_tokens
         )
         if cost_source == "unknown" and est_cost == 0.0:
             # Conservative fallback estimate when model is not in pricing table
