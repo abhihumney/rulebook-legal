@@ -2,7 +2,7 @@
 
 Turn your past deals into a living playbook. Redline incoming counterparty paper in Microsoft Word, with every edit as a tracked change you accept, reject, or rewrite.
 
-[Docs](https://abhihumney.github.io/rulebook-legal/) · [Try it](#try-it-in-5-minutes) · [Apache-2.0](LICENSE) · [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/abhihumney/rulebook-legal/badge)](https://scorecard.dev/viewer/?uri=github.com/abhihumney/rulebook-legal)
+[Website](https://getrulebook.com/) · [Docs](https://abhihumney.github.io/rulebook-legal/) · [Try it](#try-it-in-5-minutes) · [Apache-2.0](LICENSE) · [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/abhihumney/rulebook-legal/badge)](https://scorecard.dev/viewer/?uri=github.com/abhihumney/rulebook-legal)
 
 https://github.com/user-attachments/assets/67961897-ec0a-424c-b2dc-e68510080249
 
