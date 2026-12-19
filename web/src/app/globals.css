@@ -1390,7 +1390,10 @@ progress.word-progress::-moz-progress-bar {
   color: var(--ink-secondary);
   text-align: left;
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .pilot-step-tab:hover {

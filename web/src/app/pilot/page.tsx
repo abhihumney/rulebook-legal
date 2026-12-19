@@ -267,7 +267,11 @@ export default function PilotWorkspacePage() {
       deal_code: nextDealCode(workspace.deals),
       run_id: suggested ? suggested.run_id : null,
       manual_mode: !suggested,
-      paper_type: suggested ? suggested.paper_type : workspace.deals.length === 1 ? "our_paper" : "customer_paper",
+      paper_type: suggested
+        ? suggested.paper_type
+        : workspace.deals.length === 1
+          ? "our_paper"
+          : "customer_paper",
       word_count: suggested?.word_count || 0,
       pass_a_completed: false,
       edit_grades: {},
@@ -390,7 +394,15 @@ export default function PilotWorkspacePage() {
               check how much time it saves, and export a one-page summary for your General Counsel.
             </p>
           </div>
-          <div className="pilot-hero-actions" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.45rem" }}>
+          <div
+            className="pilot-hero-actions"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+              gap: "0.45rem",
+            }}
+          >
             <span className="pilot-privacy-pill">
               <span aria-hidden="true">&#10003;</span>
               Counts only leave this tool
@@ -415,7 +427,11 @@ export default function PilotWorkspacePage() {
         {conflictMsg && (
           <div className="banner banner-warning pilot-no-print" role="alert">
             <span>{conflictMsg}</span>
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => void loadState()}>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={() => void loadState()}
+            >
               Reload latest
             </button>
           </div>
@@ -549,9 +565,7 @@ export default function PilotWorkspacePage() {
                     value={workspace.pilot_code}
                     disabled={workspace.locked}
                     maxLength={32}
-                    onChange={(e) =>
-                      setWorkspace({ ...workspace, pilot_code: e.target.value })
-                    }
+                    onChange={(e) => setWorkspace({ ...workspace, pilot_code: e.target.value })}
                     placeholder="PILOT-1"
                   />
                   <span className="pilot-field-help">
@@ -601,7 +615,9 @@ export default function PilotWorkspacePage() {
                   <span className="pilot-stat-value">
                     {workspace.thresholds.max_missed_critical_traps}
                   </span>
-                  <span className="pilot-stat-note">Critical risks missed (unlimited liability, etc.)</span>
+                  <span className="pilot-stat-note">
+                    Critical risks missed (unlimited liability, etc.)
+                  </span>
                 </div>
                 <div className="pilot-stat-card pilot-stat-card--pass">
                   <span className="pilot-stat-label">Gate 3</span>
@@ -645,8 +661,8 @@ export default function PilotWorkspacePage() {
                 <div>
                   <h2>2. Pick 3 to 5 closed deals</h2>
                   <p>
-                    Use past deals where your team already finished a final redline. Include at least
-                    one deal on <strong>their template</strong> and one on{" "}
+                    Use past deals where your team already finished a final redline. Include at
+                    least one deal on <strong>their template</strong> and one on{" "}
                     <strong>our template</strong>. Keep nicknames anonymous (D1, D2, D3).
                   </p>
                 </div>
@@ -695,11 +711,11 @@ export default function PilotWorkspacePage() {
                   const missing = Boolean(!deal.manual_mode && deal.run_id && !linked);
                   const mismatched = Boolean(
                     linked &&
-                      workspace.locked &&
-                      ((linked.provider &&
-                        linked.provider.toLowerCase() !== workspace.provider.toLowerCase()) ||
-                        (linked.playbook_version &&
-                          linked.playbook_version !== workspace.playbook_version)),
+                    workspace.locked &&
+                    ((linked.provider &&
+                      linked.provider.toLowerCase() !== workspace.provider.toLowerCase()) ||
+                      (linked.playbook_version &&
+                        linked.playbook_version !== workspace.playbook_version)),
                   );
                   return (
                     <div key={deal.id} className="pilot-deal-row">
@@ -976,7 +992,13 @@ export default function PilotWorkspacePage() {
                   </div>
 
                   {(exportData.readiness_issues.length > 0 || exportData.errors.length > 0) && (
-                    <div className="pilot-deal-row pilot-no-print" style={{ borderColor: "var(--warning-border)", background: "var(--warning-soft)" }}>
+                    <div
+                      className="pilot-deal-row pilot-no-print"
+                      style={{
+                        borderColor: "var(--warning-border)",
+                        background: "var(--warning-soft)",
+                      }}
+                    >
                       <strong>To finish before sharing a final verdict:</strong>
                       <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
                         {[...exportData.readiness_issues, ...exportData.errors].map((msg, i) => (
@@ -989,7 +1011,13 @@ export default function PilotWorkspacePage() {
                   )}
 
                   {exportData.warnings.length > 0 && (
-                    <div className="pilot-deal-row" style={{ borderColor: "var(--border-strong)", background: "var(--surface-subtle)" }}>
+                    <div
+                      className="pilot-deal-row"
+                      style={{
+                        borderColor: "var(--border-strong)",
+                        background: "var(--surface-subtle)",
+                      }}
+                    >
                       <strong>Notes to keep with this report:</strong>
                       <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
                         {exportData.warnings.map((msg, i) => (
@@ -1055,9 +1083,7 @@ export default function PilotWorkspacePage() {
                       <span className="pilot-stat-value">
                         {exportData.totals.unresolved_all_flags}
                       </span>
-                      <span className="pilot-stat-note">
-                        All 8 safety checks (target: 0)
-                      </span>
+                      <span className="pilot-stat-note">All 8 safety checks (target: 0)</span>
                     </div>
                   </div>
 
@@ -1190,11 +1216,7 @@ export default function PilotWorkspacePage() {
             untouched.
           </p>
           <div className="btn-row" style={{ justifyContent: "flex-end" }}>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => resetDialogRef.current?.close()}
-            >
+            <button type="button" className="btn" onClick={() => resetDialogRef.current?.close()}>
               Cancel
             </button>
             <button

@@ -19,7 +19,7 @@ import threading
 import zipfile
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, TypeGuard
 
 from fastapi import APIRouter, HTTPException, Request
 from lxml import etree
@@ -150,11 +150,11 @@ _word_cache_lock = threading.Lock()
 _word_cache: dict[tuple[str, int, int], int] = {}
 
 
-def _is_int(value: Any) -> bool:
+def _is_int(value: Any) -> TypeGuard[int]:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _is_finite_number(value: Any) -> bool:
+def _is_finite_number(value: Any) -> TypeGuard[int | float]:
     if isinstance(value, bool):
         return False
     if isinstance(value, int):
@@ -216,9 +216,7 @@ def _count_docx_words(
         if cache_key in _word_cache:
             return _word_cache[cache_key]
 
-    resolved_bytes, resolved_entries = resolve_zip_limits(
-        max_uncompressed_bytes, max_zip_entries
-    )
+    resolved_bytes, resolved_entries = resolve_zip_limits(max_uncompressed_bytes, max_zip_entries)
     try:
         with zipfile.ZipFile(resolved, "r") as zf:
             infos = zf.infolist()
@@ -374,7 +372,9 @@ class PilotDealInput(BaseModel):
 
     @field_validator("manual_flag_counts")
     @classmethod
-    def _check_flag_kinds(cls, v: dict[str, ManualFlagCountsInput]) -> dict[str, ManualFlagCountsInput]:
+    def _check_flag_kinds(
+        cls, v: dict[str, ManualFlagCountsInput]
+    ) -> dict[str, ManualFlagCountsInput]:
         for kind in v:
             if kind not in ALL_INVARIANT_KINDS:
                 raise ValueError(f"Unknown flag kind: {kind}")
@@ -550,13 +550,21 @@ def validate_v1_scorecard(data: Any) -> list[str]:
         errors.append("scorecard.schema_version must be 1")
     pilot_code = data.get("pilot_code")
     if not isinstance(pilot_code, str) or not _CODE_RE.match(pilot_code):
-        errors.append("Pilot code must start with a letter or number (letters, numbers, _ or - only, max 32 chars).")
+        errors.append(
+            "Pilot code must start with a letter or number (letters, numbers, _ or - only, max 32 chars)."
+        )
     if "synthetic_example" in data and not isinstance(data["synthetic_example"], bool):
         errors.append("scorecard.synthetic_example must be a boolean when present")
-    for key, label in (("provider", "Provider"), ("model", "Model"), ("playbook_version", "Playbook version")):
+    for key, label in (
+        ("provider", "Provider"),
+        ("model", "Model"),
+        ("playbook_version", "Playbook version"),
+    ):
         value = data.get(key)
         if not isinstance(value, str) or not _LABEL_RE.match(value):
-            errors.append(f"{label} must be a short label (letters, digits, spaces, . _ / : # + -, max 80 chars).")
+            errors.append(
+                f"{label} must be a short label (letters, digits, spaces, . _ / : # + -, max 80 chars)."
+            )
     recorded_on = _parse_iso_date(data.get("recorded_on"), "scorecard.recorded_on", errors)
     thresholds_on = _parse_iso_date(
         data.get("thresholds_recorded_on"), "scorecard.thresholds_recorded_on", errors
@@ -593,7 +601,9 @@ def validate_v1_scorecard(data: Any) -> list[str]:
         _check_keys(deal, _DEAL_KEYS, _DEAL_KEYS, f"scorecard.deals[{index}]", errors)
         code = deal.get("deal_code")
         if not isinstance(code, str) or not _CODE_RE.match(code):
-            errors.append(f"{label}: nickname must use letters, numbers, _ or - only (max 32 chars, e.g., D1).")
+            errors.append(
+                f"{label}: nickname must use letters, numbers, _ or - only (max 32 chars, e.g., D1)."
+            )
         elif code in seen_codes:
             errors.append(f"{label}: nickname {code!r} is used more than once.")
         else:
@@ -621,9 +631,7 @@ def validate_v1_scorecard(data: Any) -> list[str]:
                 if key in dispositions
             )
             if disp_total != edit_count:
-                errors.append(
-                    f"{label}: {disp_total} of {edit_count} edits graded."
-                )
+                errors.append(f"{label}: {disp_total} of {edit_count} edits graded.")
 
         missed = deal.get("missed_traps")
         if not isinstance(missed, dict):
@@ -653,7 +661,9 @@ def validate_v1_scorecard(data: Any) -> list[str]:
                 f"{label}.readability_spot_checks",
                 errors,
             )
-            checked = _check_count(readability, "checked", f"{label}.readability_spot_checks", errors)
+            checked = _check_count(
+                readability, "checked", f"{label}.readability_spot_checks", errors
+            )
             unreadable = _check_count(
                 readability, "unreadable", f"{label}.readability_spot_checks", errors
             )
@@ -670,7 +680,9 @@ def validate_v1_scorecard(data: Any) -> list[str]:
             errors.append(f"{label}: AI cost must be a non-negative number.")
 
     if len(deals) >= 3 and paper_types != set(PAPER_TYPES):
-        errors.append("Include at least one deal on their template and at least one on our template.")
+        errors.append(
+            "Include at least one deal on their template and at least one on our template."
+        )
     if isinstance(deals, list) and deals and total_edits == 0:
         errors.append("No proposed edits were found across the selected deals.")
     return errors
@@ -1011,7 +1023,9 @@ def _build_export_payload(
     missed_critical_total = sum(int(d["missed_traps"]["critical"]) for d in scorecard_deals)
     missed_non_critical_total = sum(int(d["missed_traps"]["non_critical"]) for d in scorecard_deals)
     read_checked_total = sum(int(d["readability_spot_checks"]["checked"]) for d in scorecard_deals)
-    read_unreadable_total = sum(int(d["readability_spot_checks"]["unreadable"]) for d in scorecard_deals)
+    read_unreadable_total = sum(
+        int(d["readability_spot_checks"]["unreadable"]) for d in scorecard_deals
+    )
     minutes_total = round(sum(float(d["minutes_saved_reported"]) for d in scorecard_deals), 2)
     cost_total = round(sum(float(d["model_cost_usd"]) for d in scorecard_deals), 4)
     total_words = sum(int(d["word_count"]) for d in scorecard_deals)
@@ -1291,7 +1305,9 @@ def build_pilot_router(ctx: ApiContext) -> APIRouter:
         expected = payload.expected_revision or if_match
 
         workspace_dict = payload.model_dump(mode="json", exclude={"expected_revision"})
-        encoded_ws = json.dumps(workspace_dict, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        encoded_ws = json.dumps(
+            workspace_dict, sort_keys=True, separators=(",", ":"), allow_nan=False
+        )
         now = _utc_now()
         new_rev = _revision_for_payload(f"{now}:{encoded_ws}")
         envelope = {"revision": new_rev, "updated_at": now, "workspace": workspace_dict}

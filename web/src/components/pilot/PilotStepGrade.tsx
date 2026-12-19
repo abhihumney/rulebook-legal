@@ -362,9 +362,7 @@ export default function PilotStepGrade({
                                 type="button"
                                 className="pilot-grade-btn pilot-grade-btn--as-is"
                                 aria-pressed={grade === "accept_as_is"}
-                                onClick={() =>
-                                  onSetEditGrade(activeDeal.id, idx, "accept_as_is")
-                                }
+                                onClick={() => onSetEditGrade(activeDeal.id, idx, "accept_as_is")}
                               >
                                 Keep as-is
                               </button>
@@ -392,7 +390,9 @@ export default function PilotStepGrade({
                       })}
                     </div>
                   ) : (
-                    <p className="pilot-field-help">No proposed edits were generated on this deal.</p>
+                    <p className="pilot-field-help">
+                      No proposed edits were generated on this deal.
+                    </p>
                   )}
 
                   {!activeDeal.pass_a_completed && (
@@ -438,9 +438,9 @@ export default function PilotStepGrade({
                   {activeReview && activeReview.deferred_budget_count > 0 && (
                     <div className="banner banner-info" role="status">
                       <span>
-                        <strong>{activeReview.deferred_budget_count}</strong> suggested edit(s)
-                        were held back automatically by the document-length limit. Do not count
-                        those as missed risks.
+                        <strong>{activeReview.deferred_budget_count}</strong> suggested edit(s) were
+                        held back automatically by the document-length limit. Do not count those as
+                        missed risks.
                       </span>
                     </div>
                   )}
@@ -682,9 +682,7 @@ export default function PilotStepGrade({
                                 type="button"
                                 className="pilot-grade-btn"
                                 aria-pressed={state === "unresolved"}
-                                onClick={() =>
-                                  onSetFlagTriage(activeDeal.id, fl.key, "unresolved")
-                                }
+                                onClick={() => onSetFlagTriage(activeDeal.id, fl.key, "unresolved")}
                               >
                                 Still unsure
                               </button>
@@ -806,7 +804,9 @@ export default function PilotStepGrade({
                           onUpdateDeal(activeDeal.id, (d) => ({
                             ...d,
                             model_cost_usd_override:
-                              e.target.value === "" ? null : Math.max(0, Number(e.target.value) || 0),
+                              e.target.value === ""
+                                ? null
+                                : Math.max(0, Number(e.target.value) || 0),
                           }))
                         }
                       />
