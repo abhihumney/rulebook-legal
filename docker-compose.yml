@@ -14,6 +14,10 @@ services:
       # environment or the project `.env`; empty/unset keeps the local
       # no-key behaviour, a set value enforces it in this stack.
       - RULEBOOK_API_KEY=${RULEBOOK_API_KEY:-}
+    extra_hosts:
+      # Allow the API container to reach a host-side Ollama server via
+      # http://host.docker.internal:11434 on Linux, macOS, and Windows.
+      - "host.docker.internal:host-gateway"
     volumes:
       - rulebook_data:/data
     healthcheck:
@@ -58,11 +62,13 @@ services:
     volumes:
       # The web image runs as the `node` user (WC-30), whose home is
       # /home/node; the proxy writes its certs under $HOME (see
-      # web/scripts/word-https-proxy.mjs).
-      - rulebook_certs:/home/node/.rulebook-word-certs
+      # web/scripts/word-https-proxy.mjs). Bind-mounted so you can trust
+      # ./.rulebook-word-certs/localhost.crt on the host OS. On Linux,
+      # run `mkdir -p .rulebook-word-certs` before the first `up` so the
+      # folder is owned by your user instead of root.
+      - ./.rulebook-word-certs:/home/node/.rulebook-word-certs
     depends_on:
       - web
 
 volumes:
   rulebook_data:
-  rulebook_certs:

@@ -40,6 +40,9 @@ private/
 # Generated production Word manifest (scripts/build_word_manifest.py, WC-31)
 word-addin/manifest.production.xml
 
+# Local Word HTTPS proxy certificates (bind-mounted by docker-compose.yml)
+.rulebook-word-certs/
+
 # MkDocs site build output (mkdocs.yml, WC-32)
 site/
 

@@ -41,8 +41,11 @@ Container notes:
 - If you upgrade a volume created by an older root-run image, hand `/data`
   to the new user once:
   `docker compose run --rm --user root api chown -R 10001:10001 /data`
-- `docker compose down -v` removes the data and certificate volumes.
-  Back up anything you need first.
+- `docker compose down -v` removes the `rulebook_data` volume. Back up
+  anything you need first. Local Word HTTPS proxy certificates live in
+  `./.rulebook-word-certs/` (bind-mounted; on Linux run
+  `mkdir -p .rulebook-word-certs` before the first `up` so the `node`
+  container user can write there).
 
 ## Option B: Local development (`uv` + `pnpm`)
 
@@ -71,6 +74,54 @@ cd web && pnpm run word:https
 ```
 
 Do not run `pnpm build` while `pnpm dev` is running on port 3000.
+
+## Run fully local with Ollama
+
+Ollama lets you run Rulebook with no external model API key. **Privacy
+note:** Ollama is fully local only when `OLLAMA_BASE_URL` points at your
+own machine or private network. Pointing it at a remote host sends
+document clause text to that server.
+
+1. **Install Ollama** from [ollama.com](https://ollama.com/) and confirm
+   it is running.
+2. **Pull a model** locally:
+
+   ```bash
+   ollama pull llama3.1:8b
+   ```
+
+3. **Configure `.env`** (copy `.env.example` to `.env` if you have not
+   yet):
+
+   ```bash
+   RULEBOOK_PROVIDER=ollama
+   RULEBOOK_MODEL=llama3.1:8b
+   # Local development (`uv run rulebook serve`):
+   OLLAMA_BASE_URL=http://localhost:11434
+   # Docker Compose (replaces the line above when Rulebook runs in Docker):
+   # OLLAMA_BASE_URL=http://host.docker.internal:11434
+   ```
+
+   On Linux, if the Docker container cannot reach host Ollama through
+   `host.docker.internal`, bind Ollama on your host interface (for
+   example `OLLAMA_HOST=0.0.0.0` behind your firewall) and verify the
+   container port reachability. `docker-compose.yml` maps
+   `host.docker.internal` to `host-gateway` for Linux, macOS, and Windows.
+
+4. **Start Rulebook:**
+
+   - Local `uv`: `uv run rulebook serve --playbook runs/playbook.yaml --db runs/rulebook.db`
+     (plus `cd web && pnpm dev` for the dashboard).
+   - Docker Compose: `docker compose up --build`.
+
+5. **Complete onboarding with the synthetic sample MSA:** open
+   `http://localhost:3000/onboarding`, finish your company profile, and
+   upload `examples/Sample_Northstar_Enterprise_SaaS_MSA_$250k.docx`
+   (quote the path in shell commands because it contains `$`).
+
+See [Providers and privacy](providers-and-privacy.md) for where text
+goes per provider and [Troubleshooting](troubleshooting.md#ollama-connection-problems)
+if the container cannot reach Ollama.
 
 ## Option C: CLI only via `pipx` (PyPI)
 

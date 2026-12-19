@@ -33,22 +33,21 @@ docker compose up --build
 ```
 
 Persistent data lives in the `rulebook_data` volume (`/data`); the Word
-proxy certificates live in the `rulebook_certs` volume. Both images run
-as non-root users with digest-pinned bases. On upgrade from an older
-root-run image, hand the volumes to the new users once:
+proxy certificates are bind-mounted to `./.rulebook-word-certs/` on the
+host (gitignored) so you can trust `localhost.crt` on macOS or Windows.
+Both images run as non-root users with digest-pinned bases. On upgrade
+from an older root-run image, hand the data volume to the new user once:
 
 ```bash
 docker compose run --rm --user root api chown -R 10001:10001 /data
-docker compose run --rm --user root word-proxy \
-  chown -R 1000:1000 /home/node/.rulebook-word-certs
 ```
 
-Fresh volumes are owned correctly automatically: `rulebook_data` by the
-API user, and the Word certificate volume at
-`/home/node/.rulebook-word-certs` by `node`. Instead of fixing an old
-root-owned certificate volume, you can remove it
-(`docker volume rm <project>_rulebook_certs`) and let the proxy
-regenerate its self-signed certificate.
+Fresh `rulebook_data` volumes are owned correctly automatically by the
+API user. On Linux, run `mkdir -p .rulebook-word-certs` before the first
+`docker compose up` so the directory is owned by your user rather than
+`root` and the `node` container user can write certificates there. To
+regenerate the self-signed Word proxy certificate, delete
+`./.rulebook-word-certs/` and restart `word-proxy`.
 
 ## Optional API key (WC-33)
 

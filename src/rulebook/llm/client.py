@@ -381,7 +381,7 @@ class HTTPXLLMClient:
         return key
 
     def ensure_configured(self) -> None:
-        """Fail fast with ``_require_key``'s error when a provider key is missing.
+        """Fail fast when a required provider key is missing.
 
         Lets the API return a friendly 400 configuration error before starting
         optional work that would fail mid-way on the first provider call. The
@@ -396,8 +396,27 @@ class HTTPXLLMClient:
             "gemini": (self.settings.gemini_api_key, "GEMINI_API_KEY"),
         }
         spec = key_specs.get(provider)
-        if spec is not None:
-            self._require_key(spec[0], spec[1])
+        if spec is None:
+            return
+        key_val, env_name = spec
+        if key_val and key_val.strip():
+            return
+        if provider == "openrouter":
+            configured = self.settings.configured_direct_provider_keys()
+            if len(configured) > 1:
+                names = ", ".join(name for _, name in configured)
+                raise RuntimeError(
+                    f"Missing API key '{env_name}' for provider '{provider}'. "
+                    f"Multiple direct provider keys are set ({names}); Rulebook will not guess. "
+                    "Set RULEBOOK_PROVIDER and RULEBOOK_MODEL (or set OPENROUTER_API_KEY) "
+                    "in your environment or .env file."
+                )
+        raise RuntimeError(
+            f"Missing API key '{env_name}' for provider '{provider}'. "
+            f"Set {env_name} in your environment or .env file, or set "
+            "RULEBOOK_PROVIDER and RULEBOOK_MODEL (for example RULEBOOK_PROVIDER=anthropic "
+            "with ANTHROPIC_API_KEY, or RULEBOOK_PROVIDER=ollama for local Ollama)."
+        )
 
     def complete_text(
         self,
