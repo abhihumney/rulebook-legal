@@ -44,7 +44,7 @@ def _no_key_settings(**overrides: object) -> RulebookSettings:
     values: dict[str, object] = {
         "_env_file": None,
         "provider": "openrouter",
-        "model": "google/gemini-2.5-flash",
+        "model": "google/gemini-3.5-flash-lite",
         "openrouter_api_key": None,
         "openai_api_key": None,
         "meta_api_key": None,

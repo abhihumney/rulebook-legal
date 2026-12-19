@@ -29,17 +29,33 @@ MODEL_PRICING_USD_PER_1M: dict[str, tuple[float, float]] = {
     "muse-ember-1.1": (0.07, 0.35),
     "muse-spark-1.3-contributor": (0.10, 0.20),
     "muse-spark-1.3": (1.25, 4.25),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
     "gemini-2.5-flash": (0.15, 0.60),
     "gemini-2.5-pro": (1.25, 10.00),
     "claude-sonnet-4": (3.00, 15.00),
     "claude-3.5-sonnet": (3.00, 15.00),
     "claude-3-5-haiku": (0.80, 4.00),
+    "gpt-6-luna": (0.10, 0.50),
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4.1": (2.00, 8.00),
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-4o": (2.50, 10.00),
     "o3-mini": (1.10, 4.40),
 }
+
+
+def _is_openai_reasoning_model(model: str) -> bool:
+    """Return True for OpenAI reasoning models that reject temperature with reasoning active."""
+    name = model.strip().lower().rsplit("/", 1)[-1]
+    return name.startswith(("gpt-6", "gpt-5", "o1", "o3", "o4"))
+
+
+def _supports_temperature(provider: str, model: str) -> bool:
+    """Return False for model families that reject or do not support custom temperature."""
+    name = model.strip().lower().rsplit("/", 1)[-1]
+    if provider == "openai" and _is_openai_reasoning_model(name):
+        return False
+    return not (provider in {"gemini", "openrouter"} and name.startswith("gemini-3"))
 
 
 def estimate_cost_usd(
@@ -472,9 +488,10 @@ class HTTPXLLMClient:
 
                 payload: dict[str, Any] = {
                     "model": model,
-                    "temperature": 0.1,
                     "messages": messages_payload,
                 }
+                if _supports_temperature(provider, model):
+                    payload["temperature"] = 0.1
                 if self.settings.openrouter_zdr:
                     payload["provider"] = {"data_collection": "deny"}
                 effective_effort = (
@@ -495,12 +512,24 @@ class HTTPXLLMClient:
                 }
                 payload = {
                     "model": model,
-                    "temperature": 0.1,
                     "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": combined_user},
                     ],
                 }
+                if _is_openai_reasoning_model(model):
+                    # OpenAI /v1/chat/completions rejects temperature when reasoning
+                    # is active on gpt-6/gpt-5/o-series models and expects a top-level
+                    # reasoning_effort string.
+                    effective_effort = (
+                        reasoning_effort
+                        if reasoning_effort is not None
+                        else self.settings.reasoning_effort
+                    )
+                    if effective_effort:
+                        payload["reasoning_effort"] = effective_effort
+                else:
+                    payload["temperature"] = 0.1
             elif provider == "meta":
                 # Meta Model API: OpenAI-compatible chat completions at
                 # api.meta.ai, Bearer auth, top-level reasoning_effort.
@@ -575,8 +604,9 @@ class HTTPXLLMClient:
             payload = {
                 "systemInstruction": {"parts": [{"text": system_prompt}]},
                 "contents": [{"role": "user", "parts": [{"text": combined_user}]}],
-                "generationConfig": {"temperature": 0.1},
             }
+            if _supports_temperature(provider, model):
+                payload["generationConfig"] = {"temperature": 0.1}
             data = self._post_with_retry(url, headers=headers, json_payload=payload)
             self._record_usage(data, provider)
             candidates = data.get("candidates", [])

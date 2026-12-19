@@ -22,8 +22,8 @@ spend cap at the provider.
 The published 2026-12-12 20-MSA benchmark (`$0.18` per agreement, `$3.55` total
 at list pricing) ran on Meta `muse-ember-1.1` at `max` reasoning effort. The
 out-of-the-box `.env.example` default is OpenRouter (with Zero Data Retention
-requested) using `google/gemini-2.5-flash` at `low` reasoning effort. Because
-`google/gemini-2.5-flash` carries higher per-token rates (`$0.30` input /
+requested) using `google/gemini-3.5-flash-lite` at `low` reasoning effort. Because
+`google/gemini-3.5-flash-lite` carries higher per-token rates (`$0.30` input /
 `$2.50` output per 1M tokens on OpenRouter and Google AI Studio as of December
 2026), actual cost varies with contract length and reasoning output (roughly
 `$0.22` to `$1.21` per agreement on the 20-MSA token mix, not a measured Gemini
